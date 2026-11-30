@@ -312,7 +312,6 @@ export type Database = {
           has_saga: boolean | null
           id: string
           notes: string
-          notes_backup: string | null
           price: string | null
           priority: number | null
           saga: string | null
@@ -334,7 +333,6 @@ export type Database = {
           has_saga?: boolean | null
           id?: string
           notes?: string
-          notes_backup?: string | null
           price?: string | null
           priority?: number | null
           saga?: string | null
@@ -356,7 +354,6 @@ export type Database = {
           has_saga?: boolean | null
           id?: string
           notes?: string
-          notes_backup?: string | null
           price?: string | null
           priority?: number | null
           saga?: string | null
