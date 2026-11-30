@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeader } from "@/components/PageHeader";
 import {
   BookOpen,
   Search,
@@ -212,7 +213,7 @@ function SectionCard({ section }: { section: Section }) {
           </div>
           <div>
             <h3 className="font-display font-semibold text-base text-foreground">{section.title}</h3>
-            <p className="text-sm text-muted-foreground font-display">{section.description}</p>
+            <p className="text-sm text-muted-foreground">{section.description}</p>
           </div>
         </div>
         {open
@@ -227,12 +228,12 @@ function SectionCard({ section }: { section: Section }) {
           <div className="space-y-3">
             {section.steps.map((step, i) => (
               <div key={i} className="flex gap-3">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center font-display mt-0.5">
+                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center mt-0.5">
                   {i + 1}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold font-display text-foreground">{step.title}</p>
-                  <p className="text-sm text-muted-foreground font-display mt-0.5">{step.text}</p>
+                  <p className="text-sm font-semibold text-foreground">{step.title}</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">{step.text}</p>
                 </div>
               </div>
             ))}
@@ -240,10 +241,10 @@ function SectionCard({ section }: { section: Section }) {
 
           {/* Tips */}
           {section.tips && section.tips.length > 0 && (
-            <div className="rounded-xl bg-amber-500/5 border border-amber-500/20 p-3 space-y-1.5">
-              <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 font-display uppercase tracking-wide">💡 Consejos</p>
+            <div className="rounded-xl bg-primary/5 border border-primary/20 p-3 space-y-1.5">
+              <p className="text-xs font-semibold text-primary uppercase tracking-wide">💡 Consejos</p>
               {section.tips.map((tip, i) => (
-                <p key={i} className="text-xs text-amber-700 dark:text-amber-300 font-display">• {tip}</p>
+                <p key={i} className="text-xs text-muted-foreground">• {tip}</p>
               ))}
             </div>
           )}
@@ -293,54 +294,48 @@ export default function Help() {
     : sections;
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-3 mb-1">
-          <div className="p-2 rounded-xl bg-primary/10">
-            <Info className="h-6 w-6 text-primary" />
+    <div className="space-y-8 pb-8">
+      <PageHeader
+        icon={Info}
+        eyebrow="Tu guía lectora"
+        title="Guía de uso"
+        description="Todo lo que necesitas saber para sacarle el máximo partido a Book Tracker."
+      >
+        <div className="space-y-5">
+          <label className="flex h-14 items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
+            <Search className="h-5 w-5 text-muted-foreground" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Buscar en la guía..."
+              aria-label="Buscar en la guía"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+            {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
+          </label>
+          <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-5 sm:grid-cols-3">
+            {[
+              { icon: <BookOpen className="h-4 w-4" />, label: "Registra libros", desc: "Leídos, leyendo o pendientes" },
+              { icon: <Star className="h-4 w-4" />, label: "Valora y reseña", desc: "Guarda tus opiniones" },
+              { icon: <TrendingUp className="h-4 w-4" />, label: "Estadísticas", desc: "Ve tu evolución lectora" },
+            ].map((item) => (
+              <div key={item.label} className="flex items-start gap-3">
+                <div className="rounded-xl bg-primary/10 p-2 text-primary">{item.icon}</div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                </div>
+              </div>
+            ))}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight">
-            🚨 Guía de uso
-          </h2>
-
         </div>
-        <p className="text-muted-foreground font-display text-sm ml-14">
-          Todo lo que necesitas saber para sacarle el máximo partido a Book Tracker.
-        </p>
-      </div>
-
-      {/* Quick stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { icon: <BookOpen className="h-4 w-4" />, label: "Registra libros", desc: "Leídos, leyendo o pendientes" },
-          { icon: <Star className="h-4 w-4" />, label: "Valora y reseña", desc: "Guarda tus opiniones" },
-          { icon: <TrendingUp className="h-4 w-4" />, label: "Estadísticas", desc: "Ve tu evolución lectora" },
-        ].map((item, i) => (
-          <div key={i} className="rounded-xl border border-border/30 bg-muted/20 p-3 flex flex-col gap-1.5">
-            <div className="text-primary">{item.icon}</div>
-            <p className="text-xs font-semibold font-display text-foreground">{item.label}</p>
-            <p className="text-[11px] text-muted-foreground font-display">{item.desc}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Buscar en la guía..."
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border/40 bg-card text-sm font-display text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-        />
-      </div>
+      </PageHeader>
 
       {/* Sections */}
       <div className="space-y-3">
         {filtered.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground font-display">
+          <div className="text-center py-12 text-muted-foreground">
             No se encontraron resultados para "{search}"
           </div>
         ) : (
@@ -354,16 +349,16 @@ export default function Help() {
       <div className="rounded-2xl border border-border/30 bg-card p-5 space-y-4">
         <div>
           <h3 className="font-display font-semibold text-base text-foreground">¿Necesitas ayuda? ✉️</h3>
-          <p className="text-sm text-muted-foreground font-display mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             ¿No encuentras un libro en el buscador? ¿Tienes alguna sugerencia? Escríbenos.
           </p>
         </div>
 
         {formSent ? (
           <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-center">
-            <p className="text-sm font-semibold text-emerald-500 font-display">¡Mensaje enviado! ✅</p>
-            <p className="text-xs text-muted-foreground font-display mt-1">Te responderemos lo antes posible.</p>
-            <button onClick={() => setFormSent(false)} className="mt-2 text-xs text-muted-foreground hover:text-foreground underline font-display">Enviar otro mensaje</button>
+            <p className="text-sm font-semibold text-emerald-500">¡Mensaje enviado! ✅</p>
+            <p className="text-xs text-muted-foreground mt-1">Te responderemos lo antes posible.</p>
+            <button onClick={() => setFormSent(false)} className="mt-2 text-xs text-muted-foreground hover:text-foreground underline">Enviar otro mensaje</button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -378,7 +373,7 @@ export default function Help() {
                   key={opt.value}
                   type="button"
                   onClick={() => setFormType(opt.value)}
-                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-display border transition-colors ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs border transition-colors ${
                     formType === opt.value
                       ? "bg-primary/15 text-primary border-primary/30"
                       : "text-muted-foreground border-border/40 hover:border-border"
@@ -397,7 +392,7 @@ export default function Help() {
                 value={formName}
                 onChange={e => setFormName(e.target.value)}
                 required
-                className="px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm font-display text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <input
                 type="email"
@@ -405,7 +400,7 @@ export default function Help() {
                 value={formEmail}
                 onChange={e => setFormEmail(e.target.value)}
                 required
-                className="px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm font-display text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -416,13 +411,13 @@ export default function Help() {
               onChange={e => setFormMessage(e.target.value)}
               required
               rows={3}
-              className="w-full px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm font-display text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              className="w-full px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none"
             />
 
             <button
               type="submit"
               disabled={formSending}
-              className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-sm font-display font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+              className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {formSending ? "Enviando..." : "Enviar mensaje"}
             </button>

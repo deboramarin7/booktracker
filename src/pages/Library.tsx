@@ -11,6 +11,7 @@ import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
+import { PageHeader } from "@/components/PageHeader";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { getBookYear, getBookMonth, getBookDate } from "@/lib/dateUtils";
@@ -555,17 +556,12 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-8 pb-8">
-      <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card px-5 py-5 sm:px-8 sm:py-6 shadow-[0_18px_70px_rgba(0,0,0,0.18)]">
-        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-32 left-1/3 h-52 w-52 rounded-full bg-cyan-400/10 blur-3xl" aria-hidden="true" />
-        <div className="relative space-y-5">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div className="max-w-2xl">
-              <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary"><Sparkles className="h-3.5 w-3.5" /> Tu rincón lector</p>
-              <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Mi Biblioteca</h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        icon={Sparkles}
+        eyebrow="Tu rincón lector"
+        title="Mi Biblioteca"
+        description="Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."
+        actions={<>
               <Select value={yearFilter} onValueChange={setYearFilter}>
                 <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
@@ -576,8 +572,9 @@ export default function LibraryPage() {
               </Select>
               <ExportBooksButton books={books} />
               <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} />
-            </div>
-          </div>
+        </>}
+      >
+        <div className="space-y-5">
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]">
             <label className="group flex h-14 items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
@@ -625,7 +622,7 @@ export default function LibraryPage() {
             <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${totalSpent.toFixed(0)}€` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
           </div>}
         </div>
-      </section>
+      </PageHeader>
 
       {selectedYear && (
         <section className="rounded-3xl border border-border/40 bg-card p-5 sm:p-6">

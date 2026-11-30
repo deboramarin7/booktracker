@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { PageHeader } from "@/components/PageHeader";
 import { useBooksContext } from "@/components/BooksContext";
 import { useMonthlyGoals } from "@/hooks/useMonthlyGoals";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
@@ -255,18 +256,19 @@ export default function Achievements() {
   const yearReadTotal = monthlyData.reduce((s, m) => s + m.read, 0);
 
   return (
-    <div className="space-y-10 pb-8">
-      <section className="relative overflow-hidden rounded-3xl border border-amber-400/20 bg-card px-5 py-7 sm:p-8 shadow-[0_18px_70px_rgba(0,0,0,0.18)]">
-        <div className="absolute -right-14 -top-20 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" aria-hidden="true" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300"><Sparkles className="h-3.5 w-3.5" /> Tu historia en progreso</p><h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Logros y Retos</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Cada capítulo cuenta. Aquí quedan guardadas las pequeñas victorias que convierten leer en un ritual.</p></div>
-          <Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}><SelectTrigger aria-label="Seleccionar año" className="h-11 w-28 border-border/50 bg-background/60"><SelectValue /></SelectTrigger><SelectContent>{years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>
-        </div>
-        <div className="relative mt-7 grid gap-3 border-t border-border/40 pt-5 sm:grid-cols-[0.7fr_1.3fr]">
-          <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 px-5 py-4"><p className="text-[10px] font-semibold uppercase tracking-widest text-amber-200">Colección</p><p className="mt-1 font-display text-3xl font-semibold text-amber-300">{unlockedCount}<span className="ml-1 text-sm text-muted-foreground">/ {achievements.length}</span></p><div className="mt-3 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-amber-400 transition-all duration-700" style={{ width: `${achievementProgress}%` }} /></div></div>
+    <div className="space-y-8 pb-8">
+      <PageHeader
+        icon={Sparkles}
+        eyebrow="Tu historia en progreso"
+        title="Logros y Retos"
+        description="Cada capítulo cuenta. Aquí quedan guardadas las pequeñas victorias que convierten leer en un ritual."
+        actions={<Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}><SelectTrigger aria-label="Seleccionar año" className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger><SelectContent>{years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>}
+      >
+        <div className="grid gap-3 border-t border-border/40 pt-5 sm:grid-cols-[0.7fr_1.3fr]">
+          <div className="rounded-2xl border border-primary/25 bg-primary/10 px-5 py-4"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Colección</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{unlockedCount}<span className="ml-1 text-sm text-muted-foreground">/ {achievements.length}</span></p><div className="mt-3 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${achievementProgress}%` }} /></div></div>
           {nextAchievement && <div className="flex items-center gap-4 rounded-2xl border border-border/45 bg-background/40 px-5 py-4"><div className="grid h-12 w-12 place-items-center rounded-xl text-white shadow-lg" style={{ backgroundColor: nextAchievement.color }}><span>{nextAchievement.icon}</span></div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Tu próximo logro</p><p className="truncate font-display text-lg font-semibold">{nextAchievement.title}</p><p className="text-xs text-muted-foreground">{nextAchievement.progress.current} de {nextAchievement.progress.target} · {nextAchievement.description}</p></div></div>}
         </div>
-      </section>
+      </PageHeader>
 
       {/* ——— SUMMARY + CATEGORY STATS ——— */}
       {/* ── AVISO LOCALSTORAGE ── */}

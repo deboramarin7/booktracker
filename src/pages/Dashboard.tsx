@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { GENRE_COLORS } from "@/lib/constants";
 import { useBooksContext } from "@/components/BooksContext";
+import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -201,21 +202,21 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
   const pickedMonths = Object.values(monthlyPicks).filter(Boolean).length;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-amber-400/20 bg-gradient-to-br from-amber-300/[0.10] via-card to-primary/[0.08] p-5 sm:p-7">
-      <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-amber-300/15 blur-3xl" />
+    <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/[0.10] via-card to-primary/[0.08] p-5 sm:p-7">
+      <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-primary/15 blur-3xl" />
       <div className="relative">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
               <Trophy className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400">Tu historia favorita</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Tu historia favorita</p>
               <h3 className="mt-1 font-display text-2xl font-semibold">El libro del año</h3>
               <p className="mt-1 text-sm text-muted-foreground">Elige una lectura de cada mes y deja que tus finalistas se encuentren aquí.</p>
             </div>
           </div>
-          <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-300">{pickedMonths}/12 meses</span>
+          <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">{pickedMonths}/12 meses</span>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -223,7 +224,7 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
             const monthBooks = books.filter((book) => getBookMonth(book) === index);
             const pickedBook = books.find((book) => book.id === monthlyPicks[String(index)]);
             return (
-              <div key={month} className={`min-h-[102px] rounded-2xl border p-2.5 ${pickedBook ? "border-amber-400/30 bg-background/45" : "border-border/30 bg-muted/15"}`}>
+              <div key={month} className={`min-h-[102px] rounded-2xl border p-2.5 ${pickedBook ? "border-primary/30 bg-background/45" : "border-border/30 bg-muted/15"}`}>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{month}</p>
                 {monthBooks.length > 0 ? (
                   <Select value={monthlyPicks[String(index)] || "none"} onValueChange={(value) => selectMonth(index, value === "none" ? "" : value)}>
@@ -244,7 +245,7 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
 
         <div className="mt-6 grid gap-5 border-t border-border/35 pt-5 lg:grid-cols-3">
           <div>
-            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">1 · Semifinales</p><span className="text-xs text-amber-300">{semifinalists.length}/4</span></div>
+            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">1 · Semifinales</p><span className="text-xs text-primary">{semifinalists.length}/4</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Elige tus cuatro favoritos del mes.</p>
             <div className="mt-3 space-y-2">
               {nominees.map((book) => {
@@ -257,30 +258,30 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
           </div>
 
           <div>
-            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">2 · La final</p><span className="text-xs text-amber-300">{finalists.length}/2</span></div>
+            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">2 · La final</p><span className="text-xs text-primary">{finalists.length}/2</span></div>
             <p className="mt-1 text-xs text-muted-foreground">De los cuatro, escoge los dos finalistas.</p>
             <div className="mt-3 space-y-2">
               {semiBooks.map((book) => {
                 const selected = finalists.includes(book.id);
                 const blocked = !selected && finalists.length >= 2;
-                return <button type="button" key={book.id} disabled={blocked} onClick={() => toggleFinalist(book.id)} className={`flex w-full items-center gap-2 rounded-xl border p-2 text-left transition-all disabled:opacity-40 ${selected ? "border-violet-400 bg-violet-400/10" : "border-border/35 bg-background/35 hover:border-violet-400/45"}`}><BookCoverImage src={book.coverUrl} alt="" title={book.title} className="h-10 w-7 shrink-0 rounded object-cover" fallbackClassName="h-10 w-7 shrink-0 rounded" /><span className="line-clamp-2 text-xs font-medium">{book.title}</span></button>;
+                return <button type="button" key={book.id} disabled={blocked} onClick={() => toggleFinalist(book.id)} className={`flex w-full items-center gap-2 rounded-xl border p-2 text-left transition-all disabled:opacity-40 ${selected ? "border-primary bg-primary/10" : "border-border/35 bg-background/35 hover:border-violet-400/45"}`}><BookCoverImage src={book.coverUrl} alt="" title={book.title} className="h-10 w-7 shrink-0 rounded object-cover" fallbackClassName="h-10 w-7 shrink-0 rounded" /><span className="line-clamp-2 text-xs font-medium">{book.title}</span></button>;
               })}
               {semiBooks.length === 0 && <p className="rounded-xl bg-muted/20 p-3 text-xs text-muted-foreground">Primero necesitas cuatro semifinalistas.</p>}
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">3 · Libro del año</p>{winner && <Trophy className="h-4 w-4 text-amber-300" />}</div>
+            <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">3 · Libro del año</p>{winner && <Trophy className="h-4 w-4 text-primary" />}</div>
             <p className="mt-1 text-xs text-muted-foreground">La elección definitiva entre tus dos finalistas.</p>
             <div className="mt-3 space-y-2">
               {finalBooks.map((book) => {
                 const selected = winnerId === book.id;
-                return <button type="button" key={book.id} onClick={() => { const nextWinner = selected ? "" : book.id; setWinnerId(nextWinner); saveSelection(monthlyPicks, semifinalists, finalists, nextWinner); }} className={`flex w-full items-center gap-2 rounded-xl border p-2 text-left transition-all ${selected ? "border-amber-400 bg-amber-400/15 shadow-md shadow-amber-400/10" : "border-border/35 bg-background/35 hover:border-amber-400/45"}`}><BookCoverImage src={book.coverUrl} alt="" title={book.title} className="h-12 w-8 shrink-0 rounded object-cover" fallbackClassName="h-12 w-8 shrink-0 rounded" /><span className="min-w-0"><span className="line-clamp-2 block text-xs font-semibold">{book.title}</span><span className={`mt-1 block text-[10px] ${selected ? "text-amber-300" : "text-muted-foreground"}`}>{selected ? "Tu libro del año" : "Elegir ganador"}</span></span></button>;
+                return <button type="button" key={book.id} onClick={() => { const nextWinner = selected ? "" : book.id; setWinnerId(nextWinner); saveSelection(monthlyPicks, semifinalists, finalists, nextWinner); }} className={`flex w-full items-center gap-2 rounded-xl border p-2 text-left transition-all ${selected ? "border-primary bg-primary/15 shadow-md shadow-primary/10" : "border-border/35 bg-background/35 hover:border-primary/45"}`}><BookCoverImage src={book.coverUrl} alt="" title={book.title} className="h-12 w-8 shrink-0 rounded object-cover" fallbackClassName="h-12 w-8 shrink-0 rounded" /><span className="min-w-0"><span className="line-clamp-2 block text-xs font-semibold">{book.title}</span><span className={`mt-1 block text-[10px] ${selected ? "text-primary" : "text-muted-foreground"}`}>{selected ? "Tu libro del año" : "Elegir ganador"}</span></span></button>;
               })}
               {winner && (
-                <div className="relative mt-4 overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-b from-amber-400/[0.13] to-background/20 p-4 text-center">
-                  <div className="absolute -top-10 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full bg-amber-300/20 blur-2xl" />
-                  <p className="relative text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">Ganador del año</p>
+                <div className="relative mt-4 overflow-hidden rounded-2xl border border-primary/35 bg-gradient-to-b from-primary/[0.13] to-background/20 p-4 text-center">
+                  <div className="absolute -top-10 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full bg-primary/20 blur-2xl" />
+                  <p className="relative text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Ganador del año</p>
                   <BookCoverImage
                     src={winner.coverUrl}
                     alt={winner.title}
@@ -453,16 +454,22 @@ export default function Dashboard() {
   }, [yearBooks]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 pb-8">
       {/* ═══ HEADER ═══ */}
-      <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card px-5 py-7 shadow-[0_18px_70px_rgba(0,0,0,0.18)] sm:p-8"><div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" /><div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary"><TrendingUp className="h-3.5 w-3.5" /> Tu historia en cifras</p><h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Dashboard</h2><p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Descubre el ritmo de tus lecturas y guarda los capítulos más especiales de tu año.</p></div><div className="flex flex-wrap items-center gap-2"><Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}>
+      <PageHeader
+        icon={TrendingUp}
+        eyebrow="Tu historia en cifras"
+        title="Dashboard"
+        description="Descubre el ritmo de tus lecturas y guarda los capítulos más especiales de tu año."
+        actions={<><Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}>
             <SelectTrigger className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
             <SelectContent>
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
             </SelectContent>
           </Select>{yearReadingEvents.length > 0 && (
           <ShareableStats year={selectedYear} books={yearReadingEvents} />
-        )}</div></div></section>
+        )}</>}
+      />
 
       {/* ═══ OBJETIVO ANUAL ═══ */}
       <Card className="border-border/30">
@@ -611,13 +618,13 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="relative overflow-hidden rounded-3xl border border-rose-400/20 bg-gradient-to-br from-rose-400/15 via-violet-500/10 to-card p-6">
-                <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-rose-400/20 blur-3xl" />
+              <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-card p-6">
+                <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-primary/20 blur-3xl" />
                 <div className="relative">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-300">Tu universo favorito</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Tu universo favorito</p>
                   <p className="mt-4 font-display text-3xl font-semibold leading-tight">{genreData[0]?.name || "Aún por descubrir"}</p>
                   <p className="mt-2 text-sm text-muted-foreground">{genreData[0] ? `${genreData[0].value} de ${yearBooks.length} libros este año` : "Termina un libro para verlo aquí."}</p>
-                  {genreData[0] && <div className="mt-6 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-rose-400" style={{ width: `${Math.round((genreData[0].value / yearBooks.length) * 100)}%` }} /></div>}
+                  {genreData[0] && <div className="mt-6 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((genreData[0].value / yearBooks.length) * 100)}%` }} /></div>}
                   <div className="mt-6 space-y-2">
                     {genreData.slice(0, 4).map((genre, index) => (
                       <div key={genre.name} className="flex items-center justify-between text-xs">

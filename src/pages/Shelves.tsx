@@ -23,7 +23,8 @@ import type { Book } from "@/hooks/useBooks";
 import { useRereads } from "@/hooks/useRereads";
 import { useShelfOrders } from "@/hooks/useShelfOrders";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
-import { BookOpen } from "lucide-react";
+import { BookOpen, LibraryBig } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { StarRating } from "@/components/RatingStars";
 import { formatRating } from "@/lib/rating";
 
@@ -319,8 +320,12 @@ export default function Shelves() {
   }, [orderedBooks, booksPerShelf]);
 
   return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card px-5 py-7 shadow-[0_18px_70px_rgba(0,0,0,0.18)] sm:p-8"><div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" /><div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary"><BookOpen className="h-3.5 w-3.5" /> Tu refugio lector</p><h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Mi Estantería</h2><p className="mt-3 text-sm text-muted-foreground sm:text-base">
+    <div className="space-y-8 pb-8">
+      <PageHeader
+        icon={BookOpen}
+        eyebrow="Tu refugio lector"
+        title="Mi Estantería"
+        description={<>
             <span className="font-semibold text-foreground">{viewEntries.length}</span>{" "}
             {yearFilter === "all"
               ? `libro${viewEntries.length !== 1 ? "s" : ""} leído${viewEntries.length !== 1 ? "s" : ""}`
@@ -331,9 +336,8 @@ export default function Shelves() {
             <span className="mx-2 opacity-30">·</span>
             <span className="opacity-60 hidden sm:inline">arrastra para reorganizar</span>
             <span className="opacity-60 sm:hidden">mantén pulsado para mover</span>
-          </p></div>
-
-        <div className="flex items-center gap-3">
+        </>}
+        actions={<>
           <Select value={yearFilter} onValueChange={setYearFilter}>
             <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm">
               <SelectValue />
@@ -348,19 +352,21 @@ export default function Shelves() {
 
           <button
             onClick={() => setGroupBySaga(!groupBySaga)}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+            className={`flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition-colors ${
               groupBySaga
-                ? "bg-primary/15 text-primary border-primary/30"
-                : "text-muted-foreground border-border/40 hover:text-foreground hover:border-border"
+                ? "border-primary/40 bg-primary/15 text-primary"
+                : "border-border/50 bg-background/50 text-muted-foreground hover:text-foreground"
             }`}
           >
-            {groupBySaga ? "📚 Agrupado por saga" : "📚 Agrupar por saga"}
+            <LibraryBig className="h-4 w-4" />
+            {groupBySaga ? "Agrupado por saga" : "Agrupar por saga"}
           </button>
 
           <span className="text-right text-xs text-muted-foreground/50 hidden sm:block">
             {shelves.length} estante{shelves.length !== 1 ? "s" : ""}
           </span>
-        </div></div></section>
+        </>}
+      />
 
       {finishedBooks.length > 0 && viewEntries.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center space-y-2 rounded-2xl border border-border/30 bg-card/30">

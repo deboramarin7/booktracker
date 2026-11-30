@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
+import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,7 @@ function StreakBadge({
             <Icon
               className={cn(
                 isLarge ? "h-5 w-5 mb-0.5" : "h-4 w-4 mb-0.5",
-                value > 0 ? "text-orange-500" : "text-muted-foreground/30"
+                value > 0 ? "text-primary" : "text-muted-foreground/30"
               )}
             />
             <span
@@ -376,13 +377,13 @@ export default function ReadingHabits() {
 
   return (
     <div className="space-y-8 pb-8">
-      <section className="relative overflow-hidden rounded-3xl border border-orange-400/20 bg-card px-5 py-7 sm:p-8 shadow-[0_18px_70px_rgba(0,0,0,0.18)]">
-        <div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-orange-500/15 blur-3xl" aria-hidden="true" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-orange-400"><Flame className="h-3.5 w-3.5" /> Tu ritual lector</p><h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Hábitos y Calendario</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Los pequeños días de lectura son los que acaban construyendo tu historia.</p></div>
-          <div className="flex flex-wrap items-center gap-3"><div className="rounded-2xl border border-orange-400/20 bg-orange-500/10 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-orange-300">Racha actual</p><p className="mt-1 font-display text-3xl font-semibold text-orange-400">{streak}<span className="ml-1 text-sm text-muted-foreground">días</span></p></div><button type="button" onClick={() => toggleDay(today2)} className={`h-12 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${readToday ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>{readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}</button></div>
-        </div>
-      </section>
+      <PageHeader
+        icon={Flame}
+        eyebrow="Tu ritual lector"
+        title="Hábitos y Calendario"
+        description="Los pequeños días de lectura son los que acaban construyendo tu historia."
+        actions={<><div className="rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Racha actual</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{streak}<span className="ml-1 text-sm text-muted-foreground">días</span></p></div><button type="button" onClick={() => toggleDay(today2)} className={`h-12 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${readToday ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>{readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}</button></>}
+      />
 
       <Tabs defaultValue="habits" className="w-full">
         <TabsList className="grid w-full grid-cols-2 rounded-xl border border-border/40 bg-card p-1">
@@ -395,12 +396,12 @@ export default function ReadingHabits() {
             className={cn(
               "border-none overflow-hidden relative",
               streak > 0
-                ? "bg-gradient-to-br from-orange-500/15 via-amber-500/10 to-yellow-500/5"
+                ? "bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5"
                 : "bg-gradient-to-br from-muted/40 to-muted/20"
             )}
           >
             {streak > 0 && (
-              <div className="absolute top-0 right-0 w-48 h-48 bg-orange-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
+              <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
             )}
 
             <CardContent className="p-8 sm:p-10 relative">
@@ -409,14 +410,14 @@ export default function ReadingHabits() {
                   value={streak}
                   label="Racha actual"
                   icon={Flame}
-                  color="from-orange-500/30 to-amber-500/20"
+                  color="from-primary/40 to-primary/20"
                   size="lg"
                 />
                 <StreakBadge
                   value={bestStreak}
                   label="Mejor racha"
                   icon={Trophy}
-                  color="from-amber-500/30 to-yellow-500/20"
+                  color="from-primary/30 to-primary/10"
                   size="sm"
                 />
               </div>
