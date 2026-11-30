@@ -15,7 +15,6 @@ y un dashboard con estadísticas y una tarjeta para compartir el año lector.
 | Biblioteca | `/biblioteca` | Libros por año y mes, lecturas en curso, objetivo anual, relecturas |
 | Autores y Sagas | `/autores-sagas` | Libros agrupados por autor/a y por saga |
 | Wish List | `/wishlist` | Libros que quieres leer, con prioridad y estado |
-| Colecciones | `/colecciones` | Agrupaciones libres de libros |
 | Estantería | `/estanterias` | Portadas por año, ordenables arrastrando (el orden se guarda en la cuenta) |
 | Hábitos | `/reading-habits` | Calendario de días leídos y rachas |
 | Logros | `/logros` | Logros por año y logros personalizados («Tus retos») |

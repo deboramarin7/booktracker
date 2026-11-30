@@ -365,7 +365,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
               <section className={`${sectionClass} space-y-3`}>
                 <p className={labelClass}><Download className="h-3.5 w-3.5 text-primary" /> Tus datos</p>
-                <p className="text-sm text-muted-foreground">Descarga en un archivo todo lo que guardas: libros, wish list, relecturas, colecciones, objetivos, hábitos y tu perfil.</p>
+                <p className="text-sm text-muted-foreground">Descarga en un archivo todo lo que guardas: libros, wish list, relecturas, objetivos, hábitos y tu perfil.</p>
                 <button type="button" onClick={handleExport} disabled={exporting}
                   className="flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-4 text-sm font-medium hover:bg-background disabled:opacity-50">
                   <Download className="h-4 w-4" /> {exporting ? "Preparando..." : "Descargar mis datos"}
