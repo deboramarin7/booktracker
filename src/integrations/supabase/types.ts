@@ -236,6 +236,42 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_achievements: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          rule_type: string
+          rule_value: string
+          target: number
+          title: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          rule_type: string
+          rule_value?: string
+          target: number
+          title: string
+          user_id?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          rule_type?: string
+          rule_value?: string
+          target?: number
+          title?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
       monthly_goals: {
         Row: {
           goal: number | null

@@ -165,7 +165,7 @@ const sections: Section[] = [
       },
      {
         title: "Retos personalizados",
-        text: "Crea tus propios retos: leer X libros de un género, leer X páginas en un mes, etc."
+        text: "Pulsa «Crear logro» en Logros y elige qué contar: libros de un género, de una autora o autor, de una saga, con una etiqueta, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con tus libros terminados de ese año. Aparecen en «Tus retos»."
       }
     ],
   },

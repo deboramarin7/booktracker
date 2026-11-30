@@ -12,6 +12,7 @@ const USER_TABLES = [
   "reading_habits",
   "book_of_year_selections",
   "shelf_orders",
+  "custom_achievements",
 ] as const;
 
 /** Descarga un archivo JSON con todos los datos del usuario. */

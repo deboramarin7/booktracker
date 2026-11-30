@@ -93,7 +93,7 @@ Proyecto: `unpoiewhxciisrxymuev`.
 
 Tablas principales: `books`, `wishlist`, `book_rereads`, `active_rereads`,
 `reading_goals`, `monthly_goals`, `reading_habits`, `collections`,
-`collection_books`, `book_of_year_selections` y `shelf_orders`.
+`collection_books`, `book_of_year_selections`, `shelf_orders` y `custom_achievements`.
 Todas tienen RLS: cada persona sólo ve y modifica sus propios datos.
 
 El esquema completo está en `supabase/migrations/`:
@@ -102,6 +102,7 @@ El esquema completo está en `supabase/migrations/`:
   (tablas, restricciones, índices, seguridad y Storage de avatares).
 - `20261130190100_shelf_orders.sql`: orden de la estantería guardado en la cuenta.
 - `20261130210000_delete_my_account.sql`: función para que cada persona elimine su cuenta.
+- `20261130220000_custom_achievements.sql`: logros personalizados.
 
 ### Cómo hacer un cambio en la base de datos
 
