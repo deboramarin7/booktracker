@@ -116,7 +116,6 @@ export function RichNotesDisplay({ text }: { text: string }) {
   const elements: React.ReactNode[] = [];
   
   lines.forEach((line, i) => {
-    let content: React.ReactNode = line;
     
     // Process inline formatting
     const processInline = (text: string): React.ReactNode[] => {

@@ -1,39 +1,31 @@
-import { createContext, useContext, useState, Suspense } from "react";
+import { useState, Suspense } from "react";
+import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
-import { Outlet, NavLink, Link, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, Link } from "react-router-dom";
 import {
-  BookOpen, Library, Users, Heart, BookMarked, CalendarDays,
-  Trophy, Sparkles, Menu, X, Layers,
-  TrendingUp, HelpCircle, LogOut,
+  BookOpen,
+  Library,
+  Users,
+  Heart,
+  BookMarked,
+  CalendarDays,
+  Trophy,
+  Menu,
+  Layers,
+  TrendingUp,
+  HelpCircle,
+  LogOut,
 } from "lucide-react";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
-import type { WishItem } from "@/hooks/useWishlist";
-import { useTheme } from "@/hooks/useTheme";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { useProfile } from "@/hooks/useProfile";
-import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
-interface BooksContextType {
-  books: Book[];
-  loading: boolean;
-  addBook: (data: Omit<Book, "id" | "addedAt">) => void;
-  addBooksInBatch: (data: Omit<Book, "id" | "addedAt">[]) => Promise<Book[]>;
-  updateBook: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void;
-  deleteBook: (id: string) => void;
-  addWishItem: (data: Omit<WishItem, "id">) => void;
-}
 
-const BooksContext = createContext<BooksContextType | null>(null);
-
-export function useBooksContext() {
-  const ctx = useContext(BooksContext);
-  if (!ctx) throw new Error("useBooksContext must be used inside Layout");
-  return ctx;
-}
 
 const navLinks = [
   { to: "/biblioteca", label: "Biblioteca", icon: <Library className="h-5 w-5" /> },
@@ -132,7 +124,6 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
 
 export default function Layout() {
   const { books, loading, addBook, addBooksInBatch, updateBook, deleteBook } = useBooks();
-  const { themeId } = useTheme();
   const { addItem: addWishItem } = useWishlist();
   const [searchEditBook, setSearchEditBook] = useState<Book | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);

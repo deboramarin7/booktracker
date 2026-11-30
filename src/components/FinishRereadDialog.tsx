@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, RotateCcw, Star } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import type { Book } from "@/hooks/useBooks";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { RatingInput } from "@/components/RatingStars";
 
 interface FinishRereadDialogProps {
   book: Book | null;

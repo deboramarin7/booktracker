@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useRereads } from "@/hooks/useRereads";
 import { supabase } from "@/integrations/supabase/client";
@@ -155,7 +155,7 @@ export default function ReadingHabits() {
   useEffect(() => { fetchHabits(); }, [fetchHabits]);
 
   const yearKey = String(selectedYear);
-  const readDays = habits[yearKey] || [];
+  const readDays = useMemo(() => habits[yearKey] || [], [habits, yearKey]);
 
   const toggleDay = async (date: Date | undefined) => {
     if (!date || !user) return;

@@ -9,43 +9,41 @@ export interface ActiveReread {
   pagesRead: number;
 }
 
-const db = supabase as any;
 
 export function useActiveReread() {
   const { user } = useAuth();
+  const userId = user?.id;
   const [activeRereads, setActiveRereads] = useState<ActiveReread[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchActiveReread = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setActiveRereads([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const { data, error } = await db
-      .from("active_rereads")
+    const { data, error } = await supabase.from("active_rereads")
       .select("id, book_id, started_at, pages_read")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .order("started_at", { ascending: false });
 
     if (error) {
       console.error("Error loading active reread:", error);
       setActiveRereads([]);
     } else {
-      setActiveRereads((data || []).map((item: any) => ({ id: item.id, bookId: item.book_id, startedAt: item.started_at, pagesRead: item.pages_read || 0 })));
+      setActiveRereads((data || []).map((item) => ({ id: item.id, bookId: item.book_id, startedAt: item.started_at, pagesRead: item.pages_read || 0 })));
     }
     setLoading(false);
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => { fetchActiveReread(); }, [fetchActiveReread]);
 
   const startReread = useCallback(async (bookId: string) => {
     if (!user || activeRereads.some((item) => item.bookId === bookId)) return false;
     const startedAt = new Date().toLocaleDateString("en-CA");
-    const { data, error } = await db
-      .from("active_rereads")
+    const { data, error } = await supabase.from("active_rereads")
       .insert({ user_id: user.id, book_id: bookId, started_at: startedAt, pages_read: 0 })
       .select("id, book_id, started_at, pages_read")
       .single();
@@ -61,8 +59,7 @@ export function useActiveReread() {
   const updatePages = useCallback(async (id: string, pagesRead: number) => {
     if (!user) return false;
     const safePages = Math.max(0, pagesRead || 0);
-    const { error } = await db
-      .from("active_rereads")
+    const { error } = await supabase.from("active_rereads")
       .update({ pages_read: safePages })
       .eq("id", id)
       .eq("user_id", user.id);
@@ -73,7 +70,7 @@ export function useActiveReread() {
 
   const clearActiveReread = useCallback(async (id: string) => {
     if (!user) return false;
-    const { error } = await db.from("active_rereads").delete().eq("id", id).eq("user_id", user.id);
+    const { error } = await supabase.from("active_rereads").delete().eq("id", id).eq("user_id", user.id);
     if (error) return false;
     setActiveRereads((current) => current.filter((item) => item.id !== id));
     return true;

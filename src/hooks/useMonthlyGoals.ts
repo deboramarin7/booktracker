@@ -16,19 +16,20 @@ function readLocalGoals(userId: string): Record<string, number> {
 
 export function useMonthlyGoals() {
   const { user } = useAuth();
+  const currentUserId = user?.id;
   const [goals, setGoals] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!user) {
+    if (!currentUserId) {
       setGoals({});
       setLoading(false);
       return;
     }
 
-    const userId = user.id;
+    const userId = currentUserId;
     setGoals(readLocalGoals(userId));
     setLoading(true);
 
@@ -60,7 +61,7 @@ export function useMonthlyGoals() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [currentUserId]);
 
   const saveGoals = useCallback(async (updated: Record<string, number>) => {
     if (!user) return;

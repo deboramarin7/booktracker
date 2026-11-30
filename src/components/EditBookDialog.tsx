@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import { GENRES, FORMATS, SOURCES, STATUSES } from "@/lib/constants";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { RatingInput } from "@/components/RatingStars";
+import { normalizeRating } from "@/lib/rating";
 
 interface EditBookDialogProps {
   book: Book;

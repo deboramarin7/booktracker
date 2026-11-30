@@ -1,16 +1,12 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { GENRE_COLORS } from "@/lib/constants";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, CalendarRange, Star, Flame, BookMarked, Target, Pencil, Check, Trophy, RotateCcw, Trash2 } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
-import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
-  BarChart, Bar, XAxis, YAxis, LineChart, Line, CartesianGrid, Legend,
-} from "recharts";
-import { ShareableStats, BestOfYearExport } from "@/components/ShareableStats";
+import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth } from "@/lib/dateUtils";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import type { Book } from "@/hooks/useBooks";
@@ -18,15 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads } from "@/hooks/useRereads";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
-
-const GOALS_KEY = "book-tracker-reading-goals";
-function loadGoals(): Record<number, number> {
-  try { return JSON.parse(localStorage.getItem(GOALS_KEY) || "{}"); } catch { return {}; }
-}
-function saveGoals(goals: Record<number, number>) {
-  localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
-}
+import { formatRating } from "@/lib/rating";
 
 const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -41,10 +29,7 @@ function rereadMonth(date: string) {
 type ReadingEvent = Book & { rereadFinishedAt?: string };
 
 // Una relectura tiene su propia fecha de lectura. Nunca se deben reutilizar
-// startDate, addedAt ni otras fechas del libro original para colocarla en el año.
-function getReadingEventYear(event: ReadingEvent): number {
-  return event.rereadFinishedAt ? rereadYear(event.rereadFinishedAt) : getBookYear(event);
-}
+// startDate, addedAt ni otras fechas del libro original para colocarla en el mes.
 
 function getReadingEventMonth(event: ReadingEvent): number {
   return event.rereadFinishedAt ? rereadMonth(event.rereadFinishedAt) : getBookMonth(event);
@@ -144,8 +129,8 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
   useEffect(() => {
     const load = async () => { try {
       if (userId) {
-        const { data } = await (supabase as any).from("book_of_year_selections").select("*").eq("user_id", userId).eq("year", year).maybeSingle();
-        if (data) { setMonthlyPicks(data.monthly_picks || {}); setSemifinalists(data.semifinalists || []); setFinalists(data.finalists || []); setWinnerId(data.winner_id || ""); return; }
+        const { data } = await supabase.from("book_of_year_selections").select("*").eq("user_id", userId).eq("year", year).maybeSingle();
+        if (data) { setMonthlyPicks((data.monthly_picks as Record<string, string>) || {}); setSemifinalists((data.semifinalists as string[]) || []); setFinalists((data.finalists as string[]) || []); setWinnerId(data.winner_id || ""); return; }
       }
       const allSelections = JSON.parse(localStorage.getItem(BOOK_OF_YEAR_KEY) || "{}");
       const selection = allSelections[String(year)] || {};
@@ -154,7 +139,7 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
       setFinalists(selection.finalists || []);
       setWinnerId(selection.winnerId || "");
       if (userId && (Object.keys(selection.monthlyPicks || {}).length || (selection.semifinalists || []).length || (selection.finalists || []).length || selection.winnerId)) {
-        await (supabase as any).from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: selection.monthlyPicks || {}, semifinalists: selection.semifinalists || [], finalists: selection.finalists || [], winner_id: selection.winnerId || "", updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
+        await supabase.from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: selection.monthlyPicks || {}, semifinalists: selection.semifinalists || [], finalists: selection.finalists || [], winner_id: selection.winnerId || "", updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
       }
     } catch {
       setMonthlyPicks({});
@@ -172,7 +157,7 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
     } catch {
       // Si el navegador no permite guardar localmente, la selección sigue viva durante esta sesión.
     }
-    if (userId) (supabase as any).from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winner_id: nextWinner, updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
+    if (userId) supabase.from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winner_id: nextWinner, updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
   };
 
   const selectMonth = (month: number, bookId: string) => {
@@ -458,57 +443,9 @@ export default function Dashboard() {
   );
   const FALLBACK_COLORS = ["hsl(28,56%,36%)", "hsl(38,72%,50%)", "hsl(142,52%,36%)", "hsl(270,50%,50%)"];
 
-  // Monthly books bar chart data
-  const monthlyBarData = useMemo(() => {
-    return MONTH_SHORT.map((month, i) => ({
-      month,
-      libros: yearReadingEvents.filter((book) => getReadingEventMonth(book) === i).length,
-    }));
-  }, [yearReadingEvents]);
 
-  // Evolution line chart (multi-year)
-  const evolutionData = useMemo(() => {
-    const finishedBooks = books.filter(b => b.status === "finished");
-    const rereadEvents = rereads.flatMap((reread) => {
-      const originalBook = books.find((book) => book.id === reread.bookId);
-      return originalBook ? [makeRereadEvent(originalBook, reread)] : [];
-    });
-    const allReadings = [...finishedBooks, ...rereadEvents];
-    const yearsInData = new Set<number>();
-    allReadings.forEach((book) => yearsInData.add(getReadingEventYear(book)));
-    const sortedYears = Array.from(yearsInData).sort();
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    return MONTH_SHORT.map((month, i) => {
-      const row: Record<string, string | number | null> = { month };
-      sortedYears.forEach(y => {
-        // No dibujar meses futuros del año en curso: antes se rellenaban
-        // con 0 (sin libros), lo que Recharts conectaba con el resto de
-        // la línea y daba la falsa impresión de que ya había datos para
-        // meses que todavía no han pasado.
-        if (y === currentYear && i > currentMonth) {
-          row[String(y)] = null;
-        } else {
-          row[String(y)] = allReadings.filter((book) => getReadingEventYear(book) === y && getReadingEventMonth(book) === i).length;
-        }
-      });
-      return row;
-    });
-  }, [books, rereads]);
 
-  const evolutionYears = useMemo(() => {
-    const finishedBooks = books.filter(b => b.status === "finished");
-    const rereadEvents = rereads.flatMap((reread) => {
-      const originalBook = books.find((book) => book.id === reread.bookId);
-      return originalBook ? [makeRereadEvent(originalBook, reread)] : [];
-    });
-    const yearsInData = new Set<number>();
-    [...finishedBooks, ...rereadEvents].forEach((book) => yearsInData.add(getReadingEventYear(book)));
-    return Array.from(yearsInData).sort();
-  }, [books, rereads]);
 
-  const LINE_COLORS = ["hsl(28,56%,36%)", "hsl(38,72%,50%)", "hsl(142,52%,36%)", "hsl(340,65%,55%)", "hsl(270,50%,50%)"];
 
   const avgRating = useMemo(() => {
     const rated = yearBooks.filter(b => b.rating > 0);
@@ -524,10 +461,7 @@ export default function Dashboard() {
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
             </SelectContent>
           </Select>{yearReadingEvents.length > 0 && (
-          <div className="flex items-center gap-2">
-            <ShareableStats year={selectedYear} books={yearReadingEvents} />
-            <BestOfYearExport year={selectedYear} books={yearBooks} />
-          </div>
+          <ShareableStats year={selectedYear} books={yearReadingEvents} />
         )}</div></div></section>
 
       {/* ═══ OBJETIVO ANUAL ═══ */}

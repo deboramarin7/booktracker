@@ -2,10 +2,10 @@ import { useRef, useCallback, useState, useMemo } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Share2, Download, Star, BookOpen, Loader2 } from "lucide-react";
+import { Share2, Download, BookOpen, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Book } from "@/hooks/useBooks";
-import { formatRating } from "@/components/RatingStars";
+import { formatRating } from "@/lib/rating";
 import { getBookDate, parseFlexibleDate } from "@/lib/dateUtils";
 
 /**
@@ -277,142 +277,6 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
           {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {isGenerating ? "Generando imagen..." : "Descargar imagen"}
         </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-interface BestOfYearProps {
-  year: number;
-  books: Book[];
-}
-
-export function BestOfYearExport({ year, books }: BestOfYearProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const topBooks = books
-    .filter(b => b.rating > 0)
-    .sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title))
-    .slice(0, 10);
-
-  const handleDownloadImage = useCallback(async () => {
-    if (!cardRef.current) return;
-    setIsGenerating(true);
-    try {
-      await shareOrDownloadImage(cardRef.current, `mejores-libros-${year}.png`);
-    } catch (err) {
-      console.error("Error generating image", err);
-      toast({
-        title: "No se pudo generar la imagen",
-        description: "Puede que alguna portada haya bloqueado la descarga. Inténtalo de nuevo en unos segundos.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [year, toast]);
-
-  const handleDownloadCSV = useCallback(() => {
-    const headers = ["Puesto", "Título", "Autor/a", "Puntuación", "Género", "Páginas"];
-    const rows = topBooks.map((b, i) => [
-      i + 1, b.title, b.author, formatRating(b.rating), b.genre, b.totalPages,
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `mejores-libros-${year}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [topBooks, year]);
-
-  if (topBooks.length === 0) return null;
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <Star className="h-4 w-4" />
-          <span className="hidden sm:inline">Mejores del año</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-display">Mejores Libros de {year}</DialogTitle>
-        </DialogHeader>
-
-        <div
-          ref={cardRef}
-          className="rounded-xl overflow-hidden"
-          style={{
-            background: "linear-gradient(135deg, hsl(220,40%,15%) 0%, hsl(250,35%,20%) 100%)",
-            padding: "28px",
-            color: "white",
-            fontFamily: "system-ui, -apple-system, sans-serif",
-          }}
-        >
-          <div style={{ textAlign: "center", marginBottom: "20px" }}>
-            <p style={{ fontSize: "12px", letterSpacing: "2px", textTransform: "uppercase", opacity: 0.6 }}>⭐ Mis mejores libros</p>
-            <p style={{ fontSize: "36px", fontWeight: "800", lineHeight: 1.2 }}>{year}</p>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {topBooks.map((book, i) => (
-              <div
-                key={book.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  background: i === 0 ? "rgba(255,215,0,0.15)" : "rgba(255,255,255,0.06)",
-                  borderRadius: "8px",
-                  padding: "8px 12px",
-                }}
-              >
-                <span style={{
-                  fontSize: i === 0 ? "20px" : "14px",
-                  fontWeight: "800",
-                  opacity: 0.5,
-                  minWidth: "24px",
-                }}>
-                  {i === 0 ? "🏆" : `${i + 1}`}
-                </span>
-                {book.coverUrl && (
-                  <CoverImg
-                    url={book.coverUrl}
-                    onFail={() => undefined}
-                    style={{ width: "28px", height: "42px", objectFit: "cover", borderRadius: "3px", flexShrink: 0 }}
-                  />
-                )}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: "13px", fontWeight: "700", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{book.title}</p>
-                  <p style={{ fontSize: "11px", opacity: 0.6 }}>{book.author}</p>
-                </div>
-                <span style={{ fontSize: "12px", color: "gold", flexShrink: 0 }}>
-                  ★ {formatRating(book.rating)}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <p style={{ textAlign: "center", fontSize: "10px", opacity: 0.3, marginTop: "16px", letterSpacing: "1px" }}>
-            📚 Book Tracker
-          </p>
-        </div>
-
-        <div className="flex gap-2 mt-2">
-          <Button onClick={handleDownloadImage} disabled={isGenerating} className="flex-1 gap-2">
-            {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Imagen
-          </Button>
-          <Button onClick={handleDownloadCSV} variant="outline" className="flex-1 gap-2">
-            <Download className="h-4 w-4" />
-            CSV
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

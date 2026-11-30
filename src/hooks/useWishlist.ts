@@ -70,7 +70,7 @@ interface ExtraFields {
 
 function dbToWish(db: DbWish): WishItem {
   let extra: ExtraFields = {};
-  try { extra = JSON.parse(db.notes || "{}"); } catch {}
+  try { extra = JSON.parse(db.notes || "{}"); } catch { /* notas en texto plano, sin campos extra */ }
   return {
     id: db.id,
     title: db.title,
@@ -121,8 +121,11 @@ export function useWishlist() {
   const [loading, setLoading] = useState(true);
   const enrichingRef = useRef(false);
 
+  // Busca portadas para los deseos que no tienen y las guarda en la cuenta.
+  // (Antes no dependía de userId y guardaba con un usuario vacío, así que la
+  // portada no llegaba a guardarse y se volvía a buscar en cada visita.)
   const enrichMissingCovers = useCallback(async (loadedItems: WishItem[]) => {
-    if (enrichingRef.current) return;
+    if (enrichingRef.current || !userId) return;
     const missing = loadedItems.filter((i) => !i.coverUrl);
     if (!missing.length) return;
     enrichingRef.current = true;
@@ -142,7 +145,7 @@ export function useWishlist() {
     }
 
     enrichingRef.current = false;
-  }, []);
+  }, [userId]);
 
   const fetchItems = useCallback(async () => {
   if (!userId) {

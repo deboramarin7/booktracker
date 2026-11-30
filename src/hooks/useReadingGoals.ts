@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
 
 /**
  * Tabla `reading_goals` en Supabase: id, user_id, year, goal.
@@ -35,8 +33,7 @@ function writeLocalGoals(userId: string, goals: Record<number, number>) {
 
 /** Guarda un objetivo: actualiza la fila del año si existe y si no la crea. */
 async function persistGoal(userId: string, year: number, goal: number) {
-  const { data: existing, error: readError } = await db
-    .from("reading_goals")
+  const { data: existing, error: readError } = await supabase.from("reading_goals")
     .select("id")
     .eq("user_id", userId)
     .eq("year", year)
@@ -44,10 +41,10 @@ async function persistGoal(userId: string, year: number, goal: number) {
   if (readError) return readError;
 
   if (existing && existing.length > 0) {
-    const { error } = await db.from("reading_goals").update({ goal }).eq("id", existing[0].id);
+    const { error } = await supabase.from("reading_goals").update({ goal }).eq("id", existing[0].id);
     return error;
   }
-  const { error } = await db.from("reading_goals").insert({ user_id: userId, year, goal });
+  const { error } = await supabase.from("reading_goals").insert({ user_id: userId, year, goal });
   return error;
 }
 
@@ -68,8 +65,7 @@ export function useReadingGoals() {
     setGoals(readLocalGoals(userId));
 
     const loadGoals = async () => {
-      const { data, error } = await db
-        .from("reading_goals")
+      const { data, error } = await supabase.from("reading_goals")
         .select("year, goal")
         .eq("user_id", userId);
 

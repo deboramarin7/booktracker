@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, useMemo } from "react";
 
 export interface ThemeColors {
   "--background": string;
@@ -70,13 +70,7 @@ export function generateCustomTheme(accentHex: string, bgHex: string): ThemeDefi
   const accent = hexToHSL(accentHex);
   const bg = hexToHSL(bgHex);
 
-  // Determine if bg is dark or light
-  const bgIsDark = bg.l < 50;
 
-  // Text color: auto-contrast
-  const fgLight = bgIsDark
-    ? hslToHex(bg.h, Math.max(bg.s - 20, 5), 90)
-    : hslToHex(bg.h, Math.min(bg.s, 20), 10);
 
   const fgDark = hslToHex(bg.h, Math.max(bg.s - 20, 5), 90);
   const fgLightMode = hslToHex(bg.h, Math.min(bg.s, 20), 10);
@@ -287,10 +281,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
   const setTitleStyle = useCallback((style: string) => { setTitleStyleState(style); localStorage.setItem("booktracker-title-style", style); }, []);
 
-  const allThemes: Record<string, ThemeDefinition> = {
+  const allThemes: Record<string, ThemeDefinition> = useMemo(() => ({
     ...THEMES,
     custom: generateCustomTheme(customAccent, customBg),
-  };
+  }), [customAccent, customBg]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -299,7 +293,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyVars(vars);
     document.documentElement.setAttribute("data-theme", themeId);
     document.documentElement.setAttribute("data-title-style", titleStyle);
-  }, [dark, themeId, customAccent, customBg, titleStyle]);
+  }, [dark, themeId, allThemes, titleStyle]);
 
   const currentTheme = allThemes[themeId] || allThemes.night;
 

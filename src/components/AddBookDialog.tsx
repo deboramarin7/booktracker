@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, ChevronDown, Heart, Image, Plus, Search, Sparkles, Star } from "lucide-react";
+import { BookOpen, ChevronDown, Heart, Image, Plus, Search, Sparkles } from "lucide-react";
 import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import type { WishItem } from "@/hooks/useWishlist";
-import { GENRES, FORMATS, SOURCES, STATUSES } from "@/lib/constants";
+import { GENRES, FORMATS, SOURCES } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { RatingInput } from "@/components/RatingStars";
+import { normalizeRating } from "@/lib/rating";
 
 interface AddBookDialogProps {
   onAdd: (data: Omit<Book, "id" | "addedAt">) => void;

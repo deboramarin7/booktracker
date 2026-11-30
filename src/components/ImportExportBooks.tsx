@@ -135,7 +135,9 @@ async function fetchCover(book: ParsedBook): Promise<string | undefined> {
 
     const { data, error } = await supabase.functions.invoke("search-books", { body });
     if (!error && data?.books?.length) return data.books[0]?.coverUrl ?? undefined;
-  } catch { }
+  } catch {
+    // Si falla la búsqueda de portada, el libro se importa sin ella.
+  }
   return undefined;
 }
 
@@ -190,7 +192,8 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
       }
     };
 
-    isExcel ? reader.readAsArrayBuffer(file) : reader.readAsText(file);
+    if (isExcel) reader.readAsArrayBuffer(file);
+    else reader.readAsText(file);
   };
 
   const handleImport = async () => {
@@ -202,6 +205,7 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
     try {
       enriched = await enrichWithCovers(preview, (current, total) => setProgress({ current, total }));
     } catch {
+      // Sin portadas no se pierde nada: se importan los libros tal cual.
     } finally {
       setFetching(false);
     }

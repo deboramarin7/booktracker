@@ -18,6 +18,17 @@ interface BookSearchGoogleProps {
   onSelect: (result: BookSearchResult) => void;
 }
 
+/** Resultado tal como lo devuelve la edge function "search-books". */
+interface RawSearchBook {
+  title?: string;
+  author?: string;
+  coverUrl?: string;
+  totalPages?: number;
+  genre?: string;
+  sagaName?: string;
+  [key: string]: unknown;
+}
+
 // Búsqueda via edge function — soporta título, autor, o ambos combinados
 async function searchBooks(query: string): Promise<BookSearchResult[]> {
   try {
@@ -26,7 +37,7 @@ async function searchBooks(query: string): Promise<BookSearchResult[]> {
     });
 const books = Array.isArray(data) ? data : (data?.books || []);
 if (error || !books.length) return [];
-return books.map((b: any) => ({
+return (books as RawSearchBook[]).map((b) => ({
       title:      b.title      || "",
       author:     b.author     || "",
       coverUrl:   b.coverUrl   || undefined,

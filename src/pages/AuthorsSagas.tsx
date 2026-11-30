@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { BookOpen, LibraryBig, Search, Sparkles, UsersRound, X } from "lucide-react";
 
 type CollectionEntry = { name: string; total: number; titles: string[] };

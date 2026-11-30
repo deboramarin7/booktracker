@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Book } from "@/hooks/useBooks";
-import { Trash2, Star, Pencil, ChevronDown, ChevronUp, BookmarkPlus } from "lucide-react";
+import { Trash2, Pencil, ChevronDown, ChevronUp, BookmarkPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -11,7 +11,7 @@ import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { STATUS_LABELS, STATUS_COLORS, GENRE_COLORS, FORMAT_COLORS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { StarRating } from "@/components/RatingStars";
 
 interface BookCardProps {
   book: Book;

@@ -13,32 +13,31 @@ export interface Reread {
 }
 
 type NewReread = Omit<Reread, "id">;
-const db = supabase as any;
 
 export function useRereads() {
   const { user } = useAuth();
+  const userId = user?.id;
   const [rereads, setRereads] = useState<Reread[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchRereads = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setRereads([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const { data, error } = await db
-      .from("book_rereads")
+    const { data, error } = await supabase.from("book_rereads")
       .select("id, book_id, started_at, finished_at, pages_read, rating, notes")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .order("finished_at", { ascending: false });
 
     if (error) {
       console.error("Error loading rereads:", error);
       setRereads([]);
     } else {
-      setRereads((data || []).map((item: any) => ({
+      setRereads((data || []).map((item) => ({
         id: item.id,
         bookId: item.book_id,
         startedAt: item.started_at || item.finished_at,
@@ -49,7 +48,7 @@ export function useRereads() {
       })));
     }
     setLoading(false);
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     fetchRereads();
@@ -58,8 +57,7 @@ export function useRereads() {
   const addReread = useCallback(async (reread: NewReread) => {
     if (!user) return false;
 
-    const { data, error } = await db
-      .from("book_rereads")
+    const { data, error } = await supabase.from("book_rereads")
       .insert({
         user_id: user.id,
         book_id: reread.bookId,
@@ -92,8 +90,7 @@ export function useRereads() {
   const deleteReread = useCallback(async (rereadId: string) => {
     if (!user) return false;
 
-    const { error } = await db
-      .from("book_rereads")
+    const { error } = await supabase.from("book_rereads")
       .delete()
       .eq("id", rereadId)
       .eq("user_id", user.id);

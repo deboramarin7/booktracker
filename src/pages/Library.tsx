@@ -6,7 +6,7 @@ import { ExportBooksButton } from "@/components/ImportExportBooks";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Star, Image, Trash2, Search, SlidersHorizontal, Sparkles, RotateCcw } from "lucide-react";
+import { BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image, Trash2, Search, SlidersHorizontal, Sparkles, RotateCcw } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
@@ -18,15 +18,8 @@ import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads, type Reread } from "@/hooks/useRereads";
 import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
-
-const GOALS_KEY = "book-tracker-reading-goals";
-function loadGoals(): Record<number, number> {
-  try { return JSON.parse(localStorage.getItem(GOALS_KEY) || "{}"); } catch { return {}; }
-}
-function saveGoals(goals: Record<number, number>) {
-  localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
-}
+import { RatingInput, StarRating } from "@/components/RatingStars";
+import { formatRating } from "@/lib/rating";
 
 const MONTHS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -381,7 +374,7 @@ function CoverCard({ book, onUpdate, onDelete, onReread }: { book: Book; onUpdat
 }
 
 export default function LibraryPage() {
-  const { books, loading, addBook, addBooksInBatch, updateBook, deleteBook } = useBooks();
+  const { books, loading, addBook, updateBook, deleteBook } = useBooks();
   const { addItem } = useWishlist();
   const { rereads, addReread } = useRereads();
   const { activeRereads, startReread, updatePages: updateActiveRereadPages, clearActiveReread } = useActiveReread();
@@ -427,15 +420,6 @@ export default function LibraryPage() {
     setGoalInput(String(currentGoal || ""));
     setEditingGoal(true);
     setTimeout(() => goalInputRef.current?.focus(), 0);
-  };
-
-  const handleImportWishlist = async (items: { title: string; author: string; coverUrl?: string; totalPages: number }[]) => {
-    for (const item of items) {
-      await addItem({
-        title: item.title, author: item.author, coverUrl: item.coverUrl,
-        hasSaga: false, genre: "", priority: 3, status: "Buscar", totalPages: item.totalPages,
-      });
-    }
   };
 
   const handleMoveToWishlist = async (book: Book) => {

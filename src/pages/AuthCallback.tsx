@@ -1,3 +1,4 @@
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,7 +21,7 @@ export default function AuthCallback() {
       }
 
       if (token_hash && type) {
-        const { error } = await supabase.auth.verifyOtp({ token_hash, type: type as any });
+        const { error } = await supabase.auth.verifyOtp({ token_hash, type: type as EmailOtpType });
         if (error) { navigate("/auth", { replace: true }); return; }
         navigate("/biblioteca", { replace: true });
         return;

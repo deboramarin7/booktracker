@@ -1,20 +1,17 @@
 import { useState } from "react";
 import { useWishlist } from "@/hooks/useWishlist";
 import type { WishItem, WishStatus } from "@/hooks/useWishlist";
-import { Heart, Plus, Pencil, Trash2, BookHeart, BookOpen, Loader as Loader2, Search, Filter, BookMarked, Flame, Library, Sparkles, SlidersHorizontal } from "lucide-react";
+import { Heart, Plus, Pencil, Trash2, BookHeart, Loader as Loader2, Search, Filter, BookMarked, Flame, Sparkles, SlidersHorizontal } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { GENRE_COLORS, GENRES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { GENRES } from "@/lib/constants";
 
 const STATUSES: WishStatus[] = ["Comprado", "Buscar", "En biblioteca", "En kindle"];
 

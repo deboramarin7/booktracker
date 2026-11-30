@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { useMonthlyGoals } from "@/hooks/useMonthlyGoals";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import { getBookYear, getBookMonth } from "@/lib/dateUtils";
@@ -14,8 +14,6 @@ import {
   BookMarked, Library, Calendar, Medal, Sparkles, Check,
   Lock, Globe, Heart, Compass, TrendingUp,
 } from "lucide-react";
-
-const MONTHLY_GOALS_KEY = "book-tracker-monthly-goals";
 
 const MONTH_NAMES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 

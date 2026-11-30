@@ -1,8 +1,17 @@
 import { useState } from "react";
 import {
-  BookOpen, Search, BookMarked, TrendingUp,
-  Sparkles, Info, ChevronDown, ChevronUp,
-  Star, Upload, Calendar, Trophy, LayoutGrid, Heart
+  BookOpen,
+  Search,
+  BookMarked,
+  TrendingUp,
+  Info,
+  ChevronDown,
+  ChevronUp,
+  Star,
+  Calendar,
+  Trophy,
+  LayoutGrid,
+  Heart,
 } from "lucide-react";
 
 interface Section {
@@ -269,7 +278,9 @@ export default function Help() {
       });
       setFormSent(true);
       setFormName(""); setFormEmail(""); setFormMessage("");
-    } catch { }
+    } catch {
+      // Si falla el envío, el formulario se queda con lo escrito para reintentar.
+    }
     setFormSending(false);
   };
 

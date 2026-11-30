@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useBooksContext } from "@/components/Layout";
+import { useBooksContext } from "@/components/BooksContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -24,7 +24,8 @@ import { useRereads } from "@/hooks/useRereads";
 import { useShelfOrders } from "@/hooks/useShelfOrders";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen } from "lucide-react";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { StarRating } from "@/components/RatingStars";
+import { formatRating } from "@/lib/rating";
 
 /** Un hueco en la estantería: un libro, o una relectura de un libro (con su propia fecha). */
 type ShelfEntry = Book & { rereadFinishedAt?: string };

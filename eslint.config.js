@@ -5,7 +5,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist"] },
+  // supabase/functions es código de Deno (Edge Functions), con su propio entorno.
+  { ignores: ["dist", "supabase/functions"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -21,6 +22,14 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
+  {
+    // Los componentes de la plantilla (shadcn/ui) y los proveedores de contexto
+    // exportan a propósito un componente junto a sus variantes o su hook.
+    files: ["src/components/ui/**/*.tsx", "src/hooks/useAuth.tsx", "src/hooks/useTheme.tsx"],
+    rules: {
+      "react-refresh/only-export-components": "off",
     },
   },
 );
