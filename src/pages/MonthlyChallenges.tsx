@@ -120,7 +120,7 @@ function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: 
       )}
 
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted/40">
-        <div className={cn("h-full rounded-full transition-all duration-500", m.completed ? "bg-emerald-500" : missed ? "bg-muted-foreground/40" : "bg-primary")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-all duration-500", m.completed ? "bg-emerald-500" : missed ? "bg-muted-foreground opacity-50" : "bg-primary")} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
