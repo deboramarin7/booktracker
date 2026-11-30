@@ -620,12 +620,12 @@ export default function Dashboard() {
             </div>
 
             {/* Secondary stats row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div className="grid grid-cols-3 gap-3 mt-4">
               {[
                 { label: `Autores · ${selectedYear}`, value: new Set(yearBooks.map(b => b.author)).size },
                 { label: `Géneros · ${selectedYear}`, value: new Set(yearBooks.filter(b => b.genre).map(b => b.genre)).size },
                 { label: "Valoración media", value: avgRating > 0 ? `${avgRating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : "—" },
-              ].filter(s => s.show !== false).map(stat => (
+              ].map(stat => (
                 <div key={stat.label} className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
                   <p className="text-lg font-bold font-display text-foreground">{stat.value}</p>
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>

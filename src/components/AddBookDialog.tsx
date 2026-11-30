@@ -308,7 +308,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
                 <div className="mt-2 grid gap-4 rounded-2xl border border-border/35 bg-muted/[0.16] p-4 animate-fade-in sm:grid-cols-3">
                   <div className="space-y-1.5 sm:col-span-2"><Label className="font-body text-sm">Nombre de saga</Label><Input value={sagaName} onChange={(event) => setSagaName(event.target.value)} placeholder="Ej.: Empíreo" /></div>
                   <div className="space-y-1.5"><Label className="font-body text-sm">Orden</Label><Input value={sagaOrder} onChange={(event) => setSagaOrder(event.target.value)} placeholder="1" /></div>
-                  {status !== "want-to-read" && <div className="space-y-1.5 sm:col-span-3"><Label className="font-body text-sm">Etiquetas</Label><TagInput tags={tags} onChange={setTags} placeholder="vacaciones, recomendado..." /></div>}
+                  <div className="space-y-1.5 sm:col-span-3"><Label className="font-body text-sm">Etiquetas</Label><TagInput tags={tags} onChange={setTags} placeholder="vacaciones, recomendado..." /></div>
                 </div>
               )}
             </div>

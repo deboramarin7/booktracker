@@ -2,7 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
+
+/**
+ * Tabla `reading_goals` en Supabase: id, user_id, year, goal.
+ * (Antes el código usaba columnas `target` y `updated_at`, que no existen,
+ * así que el objetivo nunca llegaba a guardarse y sólo quedaba en el navegador.)
+ */
+type GoalRow = { year: number; goal: number };
 
 /** La copia local debe incluir el usuario: antes se compartía entre perfiles. */
 function localKey(userId: string) {
@@ -15,6 +23,32 @@ function readLocalGoals(userId: string): Record<number, number> {
   } catch {
     return {};
   }
+}
+
+function writeLocalGoals(userId: string, goals: Record<number, number>) {
+  try {
+    localStorage.setItem(localKey(userId), JSON.stringify(goals));
+  } catch {
+    /* almacenamiento no disponible */
+  }
+}
+
+/** Guarda un objetivo: actualiza la fila del año si existe y si no la crea. */
+async function persistGoal(userId: string, year: number, goal: number) {
+  const { data: existing, error: readError } = await db
+    .from("reading_goals")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("year", year)
+    .limit(1);
+  if (readError) return readError;
+
+  if (existing && existing.length > 0) {
+    const { error } = await db.from("reading_goals").update({ goal }).eq("id", existing[0].id);
+    return error;
+  }
+  const { error } = await db.from("reading_goals").insert({ user_id: userId, year, goal });
+  return error;
 }
 
 export function useReadingGoals() {
@@ -36,49 +70,52 @@ export function useReadingGoals() {
     const loadGoals = async () => {
       const { data, error } = await db
         .from("reading_goals")
-        .select("year, target")
+        .select("year, goal")
         .eq("user_id", userId);
 
-      if (cancelled || error) {
-        if (error) console.error("Error loading reading goals:", error);
+      if (cancelled) return;
+      if (error) {
+        console.error("Error loading reading goals:", error);
         return;
       }
 
-      // Supabase es la fuente de verdad. Si la cuenta no tiene datos todavía,
-      // solo se conserva su propia copia local, nunca la de otro perfil.
+      // Supabase es la fuente de verdad.
       const remoteGoals = Object.fromEntries(
-        (data || []).map((item: { year: number; target: number }) => [item.year, item.target])
+        ((data || []) as GoalRow[]).map((item) => [item.year, item.goal])
       ) as Record<number, number>;
-      const mergedGoals = { ...readLocalGoals(userId), ...remoteGoals };
+      const localGoals = readLocalGoals(userId);
+      const mergedGoals = { ...localGoals, ...remoteGoals };
 
       setGoals(mergedGoals);
-      localStorage.setItem(localKey(userId), JSON.stringify(mergedGoals));
+      writeLocalGoals(userId, mergedGoals);
+
+      // Objetivos que sólo estaban en este navegador (de cuando no se guardaban
+      // en Supabase): se suben una vez para que aparezcan en todos tus dispositivos.
+      const pending = Object.entries(localGoals).filter(
+        ([year, goal]) => !(Number(year) in remoteGoals) && Number(goal) > 0
+      );
+      for (const [year, goal] of pending) {
+        if (cancelled) return;
+        const saveError = await persistGoal(userId, Number(year), Number(goal));
+        if (saveError) console.error("Error syncing reading goal:", saveError);
+      }
     };
 
     loadGoals();
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveGoal = useCallback(async (year: number, target: number) => {
     if (!user) return;
 
-    const safeTarget = Math.max(0, Math.floor(target));
-    const nextGoals = { ...goals, [year]: safeTarget };
+    const safeGoal = Math.max(0, Math.floor(target));
+    const nextGoals = { ...goals, [year]: safeGoal };
     setGoals(nextGoals);
-    localStorage.setItem(localKey(user.id), JSON.stringify(nextGoals));
+    writeLocalGoals(user.id, nextGoals);
 
-    const { error } = await db.from("reading_goals").upsert(
-      {
-        user_id: user.id,
-        year,
-        target: safeTarget,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,year" }
-    );
-
+    const error = await persistGoal(user.id, year, safeGoal);
     if (error) console.error("Error saving reading goal:", error);
   }, [goals, user]);
 

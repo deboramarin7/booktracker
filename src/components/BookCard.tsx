@@ -220,7 +220,7 @@ export function BookCard({ book, onUpdate, onDelete, onMoveToWishlist, index }: 
             ))}
           </div>
           <button
-            onClick={(e) => { e.stopPropagation(); setShowDetail(!showDetail); }}ver
+            onClick={(e) => { e.stopPropagation(); setShowDetail(!showDetail); }}
             className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors shrink-0"
           >
             {showDetail ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toaster";
 import Layout from "./components/Layout";
 import Auth from "./pages/Auth";
 import AuthCallback from "./pages/AuthCallback";
@@ -43,6 +44,8 @@ function ProtectedRoutes() {
         <Route path="logros" element={<Achievements />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="ayuda" element={<Help />} />
+        {/* Cualquier dirección desconocida vuelve a la Biblioteca en vez de quedarse en negro. */}
+        <Route path="*" element={<Navigate to="/biblioteca" replace />} />
       </Route>
     </Routes>
   );
@@ -60,6 +63,7 @@ function App() {
       <Route path="/" element={<ProtectedRoutes />} />
       <Route path="/*" element={<ProtectedRoutes />} />
     </Routes>
+    <Toaster />
   </TooltipProvider>
 </AuthProvider>
       </BrowserRouter>

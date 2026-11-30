@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import { useBooksContext } from "@/components/Layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EditBookDialog } from "@/components/EditBookDialog";
 import {
   DndContext,
   closestCenter,
@@ -212,11 +211,10 @@ function SortableBook({ book }: { book: ShelfEntry }) {
 }
 
 export default function Shelves() {
-  const { books, updateBook } = useBooksContext();
+  const { books } = useBooksContext();
   const { rereads } = useRereads();
   const currentYear = new Date().getFullYear();
   const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
-  const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [booksPerShelf, setBooksPerShelf] = useState(getBooksPerShelf);
   const [groupBySaga, setGroupBySaga] = useState(false);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
@@ -446,19 +444,6 @@ export default function Shelves() {
         </DndContext>
       )}
 
-      {editingBook && (
-        <EditBookDialog
-          book={editingBook}
-          open={!!editingBook}
-          onOpenChange={(open) => {
-            if (!open) setEditingBook(null);
-          }}
-          onSave={(id, data) => {
-            updateBook(id, data);
-            setEditingBook(null);
-          }}
-        />
-      )}
     </div>
   );
 }
