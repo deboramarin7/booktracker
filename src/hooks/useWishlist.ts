@@ -52,8 +52,6 @@ interface DbWish {
   notes: string;
   total_pages: number;
   added_at: string;
-  created_at: string;
-  updated_at: string;
 }
 
 // We store saga/genre/status info in the notes field as JSON since the DB table is simpler

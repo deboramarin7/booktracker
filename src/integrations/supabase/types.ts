@@ -14,155 +14,201 @@ export type Database = {
   }
   public: {
     Tables: {
+      active_rereads: {
+        Row: {
+          book_id: string
+          created_at: string
+          id: string
+          pages_read: number
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          id?: string
+          pages_read?: number
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          id?: string
+          pages_read?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      book_of_year_selections: {
+        Row: {
+          finalists: Json
+          id: string
+          monthly_picks: Json
+          semifinalists: Json
+          updated_at: string
+          user_id: string
+          winner_id: string | null
+          year: number
+        }
+        Insert: {
+          finalists?: Json
+          id?: string
+          monthly_picks?: Json
+          semifinalists?: Json
+          updated_at?: string
+          user_id: string
+          winner_id?: string | null
+          year: number
+        }
+        Update: {
+          finalists?: Json
+          id?: string
+          monthly_picks?: Json
+          semifinalists?: Json
+          updated_at?: string
+          user_id?: string
+          winner_id?: string | null
+          year?: number
+        }
+        Relationships: []
+      }
+      book_rereads: {
+        Row: {
+          book_id: string
+          created_at: string
+          finished_at: string
+          id: string
+          notes: string | null
+          pages_read: number
+          rating: number
+          started_at: string | null
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          finished_at?: string
+          id?: string
+          notes?: string | null
+          pages_read?: number
+          rating?: number
+          started_at?: string | null
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          finished_at?: string
+          id?: string
+          notes?: string | null
+          pages_read?: number
+          rating?: number
+          started_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       books: {
         Row: {
-          added_at: string
+          added_at: string | null
           author: string
           cover_url: string | null
-          created_at: string
           end_date: string | null
-          format: string
-          genre: string
-          has_saga: boolean
+          format: string | null
+          genre: string | null
+          has_saga: boolean | null
           id: string
-          notes: string
-          pages_read: number
+          notes: string | null
+          pages_read: number | null
           price: string | null
-          rating: number
+          rating: number | null
           saga: string | null
           saga_order: string | null
-          source: string
+          source: string | null
           start_date: string | null
-          status: string
+          status: string | null
+          synopsis: string | null
           tags: string[] | null
           title: string
-          total_pages: number
-          updated_at: string
-          user_id: string
+          total_pages: number | null
+          user_id: string | null
         }
         Insert: {
-          added_at?: string
+          added_at?: string | null
           author: string
           cover_url?: string | null
-          created_at?: string
           end_date?: string | null
-          format?: string
-          genre?: string
-          has_saga?: boolean
+          format?: string | null
+          genre?: string | null
+          has_saga?: boolean | null
           id?: string
-          notes?: string
-          pages_read?: number
+          notes?: string | null
+          pages_read?: number | null
           price?: string | null
-          rating?: number
+          rating?: number | null
           saga?: string | null
           saga_order?: string | null
-          source?: string
+          source?: string | null
           start_date?: string | null
-          status?: string
+          status?: string | null
+          synopsis?: string | null
           tags?: string[] | null
           title: string
-          total_pages?: number
-          updated_at?: string
-          user_id: string
+          total_pages?: number | null
+          user_id?: string | null
         }
         Update: {
-          added_at?: string
+          added_at?: string | null
           author?: string
           cover_url?: string | null
-          created_at?: string
           end_date?: string | null
-          format?: string
-          genre?: string
-          has_saga?: boolean
+          format?: string | null
+          genre?: string | null
+          has_saga?: boolean | null
           id?: string
-          notes?: string
-          pages_read?: number
+          notes?: string | null
+          pages_read?: number | null
           price?: string | null
-          rating?: number
+          rating?: number | null
           saga?: string | null
           saga_order?: string | null
-          source?: string
+          source?: string | null
           start_date?: string | null
-          status?: string
+          status?: string | null
+          synopsis?: string | null
           tags?: string[] | null
           title?: string
-          total_pages?: number
-          updated_at?: string
-          user_id?: string
+          total_pages?: number | null
+          user_id?: string | null
         }
         Relationships: []
       }
-      profiles: {
-        Row: {
-          avatar_url: string | null
-          bio: string | null
-          created_at: string
-          display_name: string | null
-          id: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string
-          display_name?: string | null
-          id?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string
-          display_name?: string | null
-          id?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      shelf_books: {
+      collection_books: {
         Row: {
           added_at: string
           book_id: string
-          id: string
-          shelf_id: string
+          collection_id: string
         }
         Insert: {
           added_at?: string
           book_id: string
-          id?: string
-          shelf_id: string
+          collection_id: string
         }
         Update: {
           added_at?: string
           book_id?: string
-          id?: string
-          shelf_id?: string
+          collection_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "shelf_books_book_id_fkey"
-            columns: ["book_id"]
-            isOneToOne: false
-            referencedRelation: "books"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "shelf_books_shelf_id_fkey"
-            columns: ["shelf_id"]
-            isOneToOne: false
-            referencedRelation: "shelves"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
-      shelves: {
+      collections: {
         Row: {
           color: string
           created_at: string
           description: string
+          emoji: string
           id: string
           name: string
           updated_at: string
@@ -172,6 +218,7 @@ export type Database = {
           color?: string
           created_at?: string
           description?: string
+          emoji?: string
           id?: string
           name: string
           updated_at?: string
@@ -181,6 +228,7 @@ export type Database = {
           color?: string
           created_at?: string
           description?: string
+          emoji?: string
           id?: string
           name?: string
           updated_at?: string
@@ -188,45 +236,117 @@ export type Database = {
         }
         Relationships: []
       }
-      wishlist: {
+      monthly_goals: {
         Row: {
-          added_at: string
-          author: string
-          cover_url: string | null
-          created_at: string
+          goal: number | null
           id: string
-          notes: string
-          priority: number
-          title: string
-          total_pages: number
-          updated_at: string
+          month: string | null
           user_id: string
         }
         Insert: {
-          added_at?: string
-          author: string
-          cover_url?: string | null
-          created_at?: string
+          goal?: number | null
           id?: string
-          notes?: string
-          priority?: number
-          title: string
-          total_pages?: number
-          updated_at?: string
+          month?: string | null
           user_id: string
         }
         Update: {
-          added_at?: string
-          author?: string
+          goal?: number | null
+          id?: string
+          month?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reading_goals: {
+        Row: {
+          goal: number | null
+          id: string
+          user_id: string
+          year: number | null
+        }
+        Insert: {
+          goal?: number | null
+          id?: string
+          user_id?: string
+          year?: number | null
+        }
+        Update: {
+          goal?: number | null
+          id?: string
+          user_id?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
+      reading_habits: {
+        Row: {
+          date: string | null
+          id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          date?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          date?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      wishlist: {
+        Row: {
+          added_at: string | null
+          author: string
+          cover_url: string | null
+          genre: string | null
+          has_saga: boolean | null
+          id: string
+          notes: string
+          priority: number | null
+          saga: string | null
+          saga_order: string | null
+          status: string | null
+          synopsis: string | null
+          title: string
+          total_pages: number | null
+          user_id: string | null
+        }
+        Insert: {
+          added_at?: string | null
+          author: string
           cover_url?: string | null
-          created_at?: string
+          genre?: string | null
+          has_saga?: boolean | null
           id?: string
           notes?: string
-          priority?: number
+          priority?: number | null
+          saga?: string | null
+          saga_order?: string | null
+          status?: string | null
+          synopsis?: string | null
+          title: string
+          total_pages?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          added_at?: string | null
+          author?: string
+          cover_url?: string | null
+          genre?: string | null
+          has_saga?: boolean | null
+          id?: string
+          notes?: string
+          priority?: number | null
+          saga?: string | null
+          saga_order?: string | null
+          status?: string | null
+          synopsis?: string | null
           title?: string
-          total_pages?: number
-          updated_at?: string
-          user_id?: string
+          total_pages?: number | null
+          user_id?: string | null
         }
         Relationships: []
       }

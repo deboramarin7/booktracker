@@ -50,8 +50,6 @@ interface DbBook {
   status: string;
   tags: string[] | null;
   added_at: string;
-  created_at: string;
-  updated_at: string;
 }
 
 function dbToBook(db: DbBook): Book {
