@@ -355,7 +355,7 @@ function WishListContent() {
         eyebrow="Próximas obsesiones"
         title="Wish List"
         description="Los mundos que todavía no has abierto, pero que ya tienen un hueco reservado para ti."
-        actions={<WishForm onSave={addItem} trigger={<button className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90"><Plus className="h-4 w-4" /> Añadir deseo</button>} />}
+        actions={<WishForm onSave={addItem} trigger={<button className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90"><Plus className="h-4 w-4" /> Añadir deseo</button>} />}
       >
         <div className="space-y-5">
           <label className="flex h-14 max-w-2xl items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20"><Search className="h-5 w-5 text-muted-foreground" /><input placeholder="Busca por título, autor o saga" value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" aria-label="Buscar en Wish List" />{search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}</label>

@@ -105,10 +105,10 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg" className="gap-2 font-body">
-          <Plus className="h-5 w-5" />
+        <button type="button" className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90">
+          <Plus className="h-4 w-4" />
           Añadir libro
-        </Button>
+        </button>
       </DialogTrigger>
 
       <DialogContent className="max-h-[92vh] overflow-hidden p-0 sm:max-w-2xl">

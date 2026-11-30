@@ -382,7 +382,7 @@ export default function ReadingHabits() {
         eyebrow="Tu ritual lector"
         title="Hábitos y Calendario"
         description="Los pequeños días de lectura son los que acaban construyendo tu historia."
-        actions={<><div className="rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Racha actual</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{streak}<span className="ml-1 text-sm text-muted-foreground">días</span></p></div><button type="button" onClick={() => toggleDay(today2)} className={`h-12 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${readToday ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>{readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}</button></>}
+        actions={<><div className="rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Racha actual</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{streak}<span className="ml-1 text-sm text-muted-foreground">días</span></p></div><button type="button" onClick={() => toggleDay(today2)} className={`h-10 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${readToday ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>{readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}</button></>}
       />
 
       <Tabs defaultValue="habits" className="w-full">
