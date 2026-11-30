@@ -2,10 +2,41 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
+/** Preferencias de lectura que se usan como valores por defecto en la web. */
+export interface ReadingPreferences {
+  /** Formato al añadir un libro: "Físico", "Digital" o "Audiolibro". */
+  defaultFormat: string;
+  /** Vista de la Biblioteca al entrar. */
+  defaultView: "covers" | "grid" | "spine";
+  /** Objetivo de libros que se pone solo al empezar un año nuevo (0 = ninguno). */
+  defaultGoal: number;
+}
+
+export const DEFAULT_PREFERENCES: ReadingPreferences = {
+  defaultFormat: "Físico",
+  defaultView: "covers",
+  defaultGoal: 0,
+};
+
 export interface ProfileData {
   displayName: string;
   birthday: string;
   avatarUrl: string;
+  /** Frase o lema lector. */
+  motto: string;
+  favoriteGenres: string[];
+  preferences: ReadingPreferences;
+}
+
+/** Lee el perfil desde los datos del usuario de Supabase Auth. */
+export function readProfileMeta(meta: Record<string, unknown> | undefined) {
+  const m = meta || {};
+  const prefs = (m.preferences as Partial<ReadingPreferences>) || {};
+  return {
+    motto: typeof m.motto === "string" ? m.motto : "",
+    favoriteGenres: Array.isArray(m.favorite_genres) ? (m.favorite_genres as string[]) : [],
+    preferences: { ...DEFAULT_PREFERENCES, ...prefs },
+  };
 }
 
 export function useProfile() {
@@ -14,6 +45,7 @@ export function useProfile() {
     displayName: "",
     birthday: "",
     avatarUrl: "",
+    ...readProfileMeta(user?.user_metadata),
   });
   const [saving, setSaving] = useState(false);
 
@@ -34,6 +66,7 @@ export function useProfile() {
       displayName: meta.display_name || "",
       birthday: meta.birthday || "",
       avatarUrl,
+      ...readProfileMeta(meta),
     });
   }, [user]);
 
@@ -79,10 +112,13 @@ export function useProfile() {
     setSaving(true);
 
     try {
-      const updateData: Record<string, string> = {};
+      const updateData: Record<string, unknown> = {};
 
       if (data.displayName !== undefined) updateData.display_name = data.displayName;
       if (data.birthday !== undefined) updateData.birthday = data.birthday;
+      if (data.motto !== undefined) updateData.motto = data.motto;
+      if (data.favoriteGenres !== undefined) updateData.favorite_genres = data.favoriteGenres;
+      if (data.preferences !== undefined) updateData.preferences = data.preferences;
 
       // Handle avatar upload/delete
       if (data.avatarUrl !== undefined) {
@@ -108,7 +144,7 @@ export function useProfile() {
       let newAvatarUrl = profile.avatarUrl;
       if (data.avatarUrl !== undefined) {
         if (data.avatarUrl && updateData.avatar_path) {
-          const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(updateData.avatar_path);
+          const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(String(updateData.avatar_path));
           newAvatarUrl = urlData?.publicUrl ? urlData.publicUrl + "?t=" + updateData.avatar_updated : "";
         } else {
           newAvatarUrl = "";
@@ -119,6 +155,9 @@ export function useProfile() {
         ...prev,
         displayName: data.displayName !== undefined ? data.displayName : prev.displayName,
         birthday: data.birthday !== undefined ? data.birthday : prev.birthday,
+        motto: data.motto !== undefined ? data.motto : prev.motto,
+        favoriteGenres: data.favoriteGenres !== undefined ? data.favoriteGenres : prev.favoriteGenres,
+        preferences: data.preferences !== undefined ? data.preferences : prev.preferences,
         avatarUrl: newAvatarUrl,
       }));
 

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useBooksContext } from "@/components/BooksContext";
 import { useMonthlyGoals } from "@/hooks/useMonthlyGoals";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
-import { getBookYear, getBookMonth } from "@/lib/dateUtils";
+import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
 import {
   Trophy, Target, BookOpen, Flame, Star, Crown, Zap,
   BookMarked, Library, Calendar, Medal, Sparkles, Check,
-  Lock, Globe, Heart, Compass, TrendingUp,
+  Lock, Globe, Heart, Compass, TrendingUp, Cake,
 } from "lucide-react";
+import { useProfile } from "@/hooks/useProfile";
 
 const MONTH_NAMES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -169,6 +170,15 @@ export default function Achievements() {
   const uniqueSagas = useMemo(() => new Set(yearFinished.filter(b => b.hasSaga && b.saga).map(b => b.saga)).size, [yearFinished]);
   const formatsUsed = useMemo(() => new Set(yearFinished.filter(b => b.format).map(b => b.format)).size, [yearFinished]);
 
+  // Logro de cumpleaños: haber leído (marcado en Hábitos) o terminado un libro ese día.
+  const { profile } = useProfile();
+  const birthdayMatch = profile.birthday.match(/^\d{4}-(\d{2})-(\d{2})/);
+  const birthdayThisYear = birthdayMatch ? `${selectedYear}-${birthdayMatch[1]}-${birthdayMatch[2]}` : "";
+  const readOnBirthday = useMemo(() => {
+    if (!birthdayThisYear) return false;
+    return yearDays.includes(birthdayThisYear) || yearFinished.some((b) => parseFlexibleDate(b.endDate)?.toLocaleDateString("en-CA") === birthdayThisYear);
+  }, [birthdayThisYear, yearDays, yearFinished]);
+
   const achievements: Achievement[] = useMemo(() => [
     // —— CONSTANCIA ——
     { id: "streak_3", icon: <Flame className="h-6 w-6" />, title: "Chispa", description: "3 días seguidos leyendo", unlocked: maxStreak >= 3, progress: { current: Math.min(maxStreak, 3), target: 3 }, color: "hsl(25, 80%, 55%)", category: "constancia" as const },
@@ -178,6 +188,7 @@ export default function Achievements() {
     { id: "50_days", icon: <Calendar className="h-6 w-6" />, title: "Medio Centenar", description: `50 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 50, progress: { current: Math.min(totalReadDays, 50), target: 50 }, color: "hsl(30, 70%, 50%)", category: "constancia" as const },
     { id: "100_days", icon: <Calendar className="h-6 w-6" />, title: "Centenario", description: `100 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 100, progress: { current: Math.min(totalReadDays, 100), target: 100 }, color: "hsl(20, 75%, 45%)", category: "constancia" as const },
     { id: "200_days", icon: <Sparkles className="h-6 w-6" />, title: "Leyenda", description: `200 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 200, progress: { current: Math.min(totalReadDays, 200), target: 200 }, color: "hsl(10, 80%, 40%)", category: "constancia" as const },
+    { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, color: "hsl(330, 70%, 55%)", category: "constancia" as const },
 
     // —— VOLUMEN ——
     { id: "first_book", icon: <BookOpen className="h-6 w-6" />, title: "Primer Libro", description: `Termina tu primer libro en ${selectedYear}`, unlocked: yearFinished.length >= 1, progress: { current: Math.min(yearFinished.length, 1), target: 1 }, color: "hsl(210, 70%, 55%)", category: "volumen" as const },
@@ -198,7 +209,7 @@ export default function Achievements() {
     { id: "five_star", icon: <Star className="h-6 w-6" />, title: "Exigente", description: "Da 5 estrellas a 3 libros", unlocked: fiveStarBooks >= 3, progress: { current: Math.min(fiveStarBooks, 3), target: 3 }, color: "hsl(45, 100%, 50%)", category: "exploración" as const },
     { id: "saga_lover", icon: <Heart className="h-6 w-6" />, title: "Saga Lover", description: "Lee libros de 3 sagas diferentes", unlocked: uniqueSagas >= 3, progress: { current: Math.min(uniqueSagas, 3), target: 3 }, color: "hsl(340, 60%, 50%)", category: "exploración" as const },
     { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: "Lee en 2 formatos (físico + digital)", unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, color: "hsl(190, 55%, 42%)", category: "exploración" as const },
-  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear]);
+  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday]);
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
   const nextAchievement = [...achievements]

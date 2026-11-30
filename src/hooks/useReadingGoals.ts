@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -50,6 +50,8 @@ async function persistGoal(userId: string, year: number, goal: number) {
 
 export function useReadingGoals() {
   const { user } = useAuth();
+  const defaultGoalRef = useRef(0);
+  defaultGoalRef.current = Number((user?.user_metadata?.preferences as { defaultGoal?: number } | undefined)?.defaultGoal) || 0;
   const [goals, setGoals] = useState<Record<number, number>>({});
 
   useEffect(() => {
@@ -81,6 +83,17 @@ export function useReadingGoals() {
       ) as Record<number, number>;
       const localGoals = readLocalGoals(userId);
       const mergedGoals = { ...localGoals, ...remoteGoals };
+
+      // Objetivo por defecto (Perfil → Lectura): si el año en curso no tiene
+      // objetivo, se pone el que hayas elegido.
+      const defaultGoal = Number(defaultGoalRef.current) || 0;
+      const thisYear = new Date().getFullYear();
+      if (defaultGoal > 0 && !(thisYear in mergedGoals)) {
+        mergedGoals[thisYear] = defaultGoal;
+        const saveError = await persistGoal(userId, thisYear, defaultGoal);
+        if (saveError) console.error("Error saving default reading goal:", saveError);
+        remoteGoals[thisYear] = defaultGoal;
+      }
 
       setGoals(mergedGoals);
       writeLocalGoals(userId, mergedGoals);

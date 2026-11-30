@@ -12,6 +12,7 @@ import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
+import { useProfile } from "@/hooks/useProfile";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { getBookYear, getBookMonth, getBookDate } from "@/lib/dateUtils";
@@ -383,7 +384,10 @@ export default function LibraryPage() {
   const currentYear = new Date().getFullYear();
   const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
   const [monthFilter, setMonthFilter] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"covers" | "grid" | "spine">("covers");
+  const { profile } = useProfile();
+  const [viewMode, setViewMode] = useState<"covers" | "grid" | "spine">(profile.preferences.defaultView);
+  // Si la preferencia llega o cambia (p. ej. al guardar el perfil), se aplica.
+  useEffect(() => { setViewMode(profile.preferences.defaultView); }, [profile.preferences.defaultView]);
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [formatFilter, setFormatFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<ReadingStatus | "all">("all");

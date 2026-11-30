@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useProfile } from "@/hooks/useProfile";
 import { TagInput } from "@/components/TagInput";
 import { BookSearchGoogle } from "@/components/BookSearchGoogle";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -40,6 +41,13 @@ function FormSection({ title, description, children }: { title: string; descript
 export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const { profile } = useProfile();
+  const defaultFormat = FORMATS.includes(profile.preferences.defaultFormat) ? profile.preferences.defaultFormat : FORMATS[0];
+  // Tus géneros favoritos primero; después el resto, en el orden de siempre.
+  const genreOptions = useMemo(() => {
+    const favs = GENRES.filter((g) => profile.favoriteGenres.includes(g));
+    return [...favs, ...GENRES.filter((g) => !favs.includes(g))];
+  }, [profile.favoriteGenres]);
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
@@ -62,9 +70,15 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
   const [showCoverEditor, setShowCoverEditor] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
 
+  // Al abrir el diálogo, partir de tus preferencias (formato y género favorito).
+  useEffect(() => {
+    if (open) { setFormat(defaultFormat); setGenre(genreOptions[0]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const reset = () => {
     setTitle(""); setAuthor(""); setCoverUrl(""); setSagaName(""); setSagaOrder("");
-    setGenre(GENRES[0]); setFormat(FORMATS[0]); setSource(SOURCES[0]); setPrice("");
+    setGenre(genreOptions[0]); setFormat(defaultFormat); setSource(SOURCES[0]); setPrice("");
     setStatus("reading"); setTotalPages(""); setPagesRead("");
     setStartDate(new Date().toISOString().slice(0, 10)); setEndDate(""); setRating("0"); setReview("");
     setTags([]); setWishStatus("Buscar"); setWishPriority(3); setShowCoverEditor(false); setShowMoreDetails(false);
@@ -174,7 +188,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
                   <Label className="font-body text-sm">Género</Label>
                   <Select value={genre} onValueChange={setGenre}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{GENRES.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                    <SelectContent>{genreOptions.map((item) => <SelectItem key={item} value={item}>{item}{profile.favoriteGenres.includes(item) ? " ♥" : ""}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               </div>

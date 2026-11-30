@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Calendar, Camera, Check, Download, KeyRound, Moon, PaintBucket, Sun, Trash2, Type, X } from "lucide-react";
+import { AlignJustify, BookHeart, BookOpen, Calendar, Camera, Check, Download, Image as ImageIcon, KeyRound, LayoutGrid, Moon, PaintBucket, Quote, Sun, Target, Trash2, Type, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useProfile } from "@/hooks/useProfile";
+import { useProfile, DEFAULT_PREFERENCES, type ReadingPreferences } from "@/hooks/useProfile";
+import { FORMATS, GENRES } from "@/lib/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,9 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
+  const [motto, setMotto] = useState("");
+  const [favoriteGenres, setFavoriteGenres] = useState<string[]>([]);
+  const [preferences, setPreferences] = useState<ReadingPreferences>(DEFAULT_PREFERENCES);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const accentInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
@@ -66,6 +70,9 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       setName(profile.displayName);
       setBirthday(profile.birthday);
       setAvatarPreview(profile.avatarUrl);
+      setMotto(profile.motto);
+      setFavoriteGenres(profile.favoriteGenres);
+      setPreferences(profile.preferences);
       initialAppearance.current = { dark, accent: customAccent, bg: customBg, titleStyle };
       savedRef.current = false;
       setNewPassword(""); setConfirmPassword(""); setDeleteText("");
@@ -118,6 +125,9 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
     await saveProfile({
       displayName: name.trim(),
       birthday,
+      motto: motto.trim(),
+      favoriteGenres,
+      preferences,
       ...(avatarChanged ? { avatarUrl: avatarPreview } : {}),
     });
     await saveAppearance({ dark, accent: customAccent, bg: customBg, titleStyle });
@@ -189,8 +199,9 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
         </div>
 
         <Tabs defaultValue="perfil" className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="mx-5 mt-4 grid grid-cols-3 rounded-xl border border-border/40 bg-background/40 p-1 sm:mx-6">
+          <TabsList className="mx-5 mt-4 grid grid-cols-4 rounded-xl border border-border/40 bg-background/40 p-1 sm:mx-6">
             <TabsTrigger value="perfil" className="rounded-lg">Perfil</TabsTrigger>
+            <TabsTrigger value="lectura" className="rounded-lg">Lectura</TabsTrigger>
             <TabsTrigger value="apariencia" className="rounded-lg">Apariencia</TabsTrigger>
             <TabsTrigger value="cuenta" className="rounded-lg">Cuenta</TabsTrigger>
           </TabsList>
@@ -233,6 +244,70 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                 <label htmlFor="profile-birthday" className={labelClass}><Calendar className="h-3.5 w-3.5 text-primary" /> Fecha de nacimiento</label>
                 <input id="profile-birthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={inputClass} />
                 <p className="mt-2 text-xs text-muted-foreground">El día de tu cumpleaños, Book Tracker te felicitará. 🎂</p>
+              </section>
+
+              <section className={sectionClass}>
+                <label htmlFor="profile-motto" className={labelClass}><Quote className="h-3.5 w-3.5 text-primary" /> Tu lema lector</label>
+                <input id="profile-motto" type="text" maxLength={120} value={motto} onChange={(e) => setMotto(e.target.value)}
+                  placeholder="Ej.: Un capítulo más y me duermo" className={inputClass} />
+                <p className="mt-2 text-xs text-muted-foreground">Aparece debajo de tu nombre en el menú.</p>
+              </section>
+
+              <section className={sectionClass}>
+                <p className={labelClass}><BookHeart className="h-3.5 w-3.5 text-primary" /> Tus géneros favoritos</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {GENRES.map((g) => {
+                    const on = favoriteGenres.includes(g);
+                    return (
+                      <button key={g} type="button" aria-pressed={on}
+                        onClick={() => setFavoriteGenres((prev) => (on ? prev.filter((x) => x !== g) : [...prev, g]))}
+                        className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${on ? "border-primary bg-primary/15 text-primary" : "border-border/50 text-muted-foreground hover:text-foreground"}`}>
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Saldrán los primeros al elegir el género de un libro nuevo.</p>
+              </section>
+            </TabsContent>
+
+            {/* ── LECTURA ── */}
+            <TabsContent value="lectura" className="mt-0 space-y-4">
+              <section className={`${sectionClass} space-y-2`}>
+                <p className={labelClass}><BookOpen className="h-3.5 w-3.5 text-primary" /> Formato al añadir un libro</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {FORMATS.map((f) => (
+                    <button key={f} type="button" aria-pressed={preferences.defaultFormat === f}
+                      onClick={() => setPreferences((p) => ({ ...p, defaultFormat: f }))}
+                      className={`rounded-xl border px-2 py-2 text-xs transition-colors ${preferences.defaultFormat === f ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-background/50 text-muted-foreground hover:text-foreground"}`}>
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className={`${sectionClass} space-y-2`}>
+                <p className={labelClass}><LayoutGrid className="h-3.5 w-3.5 text-primary" /> Vista de la Biblioteca</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {([["covers", "Portadas", ImageIcon], ["grid", "Detallada", LayoutGrid], ["spine", "Lomos", AlignJustify]] as const).map(([id, label, Icon]) => (
+                    <button key={id} type="button" aria-pressed={preferences.defaultView === id}
+                      onClick={() => setPreferences((p) => ({ ...p, defaultView: id }))}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs transition-colors ${preferences.defaultView === id ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-background/50 text-muted-foreground hover:text-foreground"}`}>
+                      <Icon className="h-3.5 w-3.5" /> {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className={sectionClass}>
+                <label htmlFor="pref-goal" className={labelClass}><Target className="h-3.5 w-3.5 text-primary" /> Objetivo anual por defecto</label>
+                <div className="flex items-center gap-3">
+                  <input id="pref-goal" type="number" min={0} max={999} value={preferences.defaultGoal || ""}
+                    onChange={(e) => setPreferences((p) => ({ ...p, defaultGoal: Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))) }))}
+                    placeholder="0" className={`${inputClass} w-24`} />
+                  <span className="text-sm text-muted-foreground">libros</span>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Al empezar un año nuevo, si no has puesto objetivo, se pondrá este. Déjalo vacío para no poner ninguno.</p>
               </section>
             </TabsContent>
 

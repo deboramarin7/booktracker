@@ -109,7 +109,9 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
           )}
           <div className="flex-1 min-w-0 text-left">
             <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
-            <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>
+            {profile.motto
+              ? <p className="text-[11px] italic text-muted-foreground truncate" title={profile.motto}>«{profile.motto}»</p>
+              : <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>}
           </div>
         </button>
         <button
