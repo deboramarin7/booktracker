@@ -296,6 +296,27 @@ export type Database = {
         }
         Relationships: []
       }
+      shelf_orders: {
+        Row: {
+          book_ids: string[]
+          updated_at: string
+          user_id: string
+          view: string
+        }
+        Insert: {
+          book_ids?: string[]
+          updated_at?: string
+          user_id?: string
+          view: string
+        }
+        Update: {
+          book_ids?: string[]
+          updated_at?: string
+          user_id?: string
+          view?: string
+        }
+        Relationships: []
+      }
       wishlist: {
         Row: {
           added_at: string | null

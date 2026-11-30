@@ -21,6 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { Book } from "@/hooks/useBooks";
 import { useRereads } from "@/hooks/useRereads";
+import { useShelfOrders } from "@/hooks/useShelfOrders";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen } from "lucide-react";
 import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
@@ -28,7 +29,6 @@ import { RatingInput, StarRating, formatRating, normalizeRating } from "@/compon
 /** Un hueco en la estantería: un libro, o una relectura de un libro (con su propia fecha). */
 type ShelfEntry = Book & { rereadFinishedAt?: string };
 
-const SHELF_ORDER_KEY = "book-tracker-shelf-order";
 
 function getBooksPerShelf() {
   const w = window.innerWidth;
@@ -37,29 +37,6 @@ function getBooksPerShelf() {
   if (w < 768) return 8;
   if (w < 1024) return 11;
   return 14;
-}
-
-// "Todos" conserva la clave de siempre (así no se pierde el orden que ya tenías);
-// cada año guarda su propio orden.
-function orderKey(view: string) {
-  return view === "all" ? SHELF_ORDER_KEY : `${SHELF_ORDER_KEY}-${view}`;
-}
-
-function loadOrder(view: string): string[] | null {
-  try {
-    const raw = localStorage.getItem(orderKey(view));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveOrder(view: string, order: string[]) {
-  try {
-    localStorage.setItem(orderKey(view), JSON.stringify(order));
-  } catch {
-    /* almacenamiento no disponible: el orden sólo dura esta sesión */
-  }
 }
 
 function entryTime(entry: ShelfEntry): number {
@@ -213,6 +190,7 @@ function SortableBook({ book }: { book: ShelfEntry }) {
 export default function Shelves() {
   const { books } = useBooksContext();
   const { rereads } = useRereads();
+  const { loaded: ordersLoaded, remote: remoteOrders, getOrder, saveOrder } = useShelfOrders();
   const currentYear = new Date().getFullYear();
   const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
   const [booksPerShelf, setBooksPerShelf] = useState(getBooksPerShelf);
@@ -257,7 +235,8 @@ export default function Shelves() {
   }, [yearFilter, finishedBooks, books, rereads]);
 
   useEffect(() => {
-    const saved = loadOrder(yearFilter) ?? [];
+    if (!ordersLoaded) return;
+    const saved = getOrder(yearFilter) ?? [];
     const viewIds = new Set(viewEntries.map((b) => b.id));
     const existing = saved.filter((id) => viewIds.has(id));
     const existingSet = new Set(existing);
@@ -269,8 +248,11 @@ export default function Shelves() {
     const merged = [...existing, ...newIds];
     setOrderedIds(merged);
 
-    if (newIds.length > 0) saveOrder(yearFilter, merged);
-  }, [viewEntries, yearFilter]);
+    // Se guarda si hay libros nuevos, o si este orden sólo existía en el navegador
+    // (así se sube a tu cuenta la primera vez y lo ves igual en el móvil).
+    const onlyLocal = remoteOrders !== null && !(yearFilter in remoteOrders) && merged.length > 0;
+    if (newIds.length > 0 || onlyLocal) saveOrder(yearFilter, merged);
+  }, [viewEntries, yearFilter, ordersLoaded, remoteOrders, getOrder, saveOrder]);
 
   const orderedBooks = useMemo(() => {
     const bookMap = new Map(viewEntries.map((b) => [b.id, b]));
@@ -317,14 +299,12 @@ export default function Shelves() {
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
-      setOrderedIds((prev) => {
-        const oldIndex = prev.indexOf(String(active.id));
-        const newIndex = prev.indexOf(String(over.id));
-        if (oldIndex < 0 || newIndex < 0) return prev;
-        const newOrder = arrayMove(prev, oldIndex, newIndex);
-        saveOrder(yearFilter, newOrder);
-        return newOrder;
-      });
+      const oldIndex = orderedIds.indexOf(String(active.id));
+      const newIndex = orderedIds.indexOf(String(over.id));
+      if (oldIndex < 0 || newIndex < 0) return;
+      const newOrder = arrayMove(orderedIds, oldIndex, newIndex);
+      setOrderedIds(newOrder);
+      saveOrder(yearFilter, newOrder);
     }
   };
 
