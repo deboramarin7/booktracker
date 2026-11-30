@@ -31,7 +31,7 @@ interface Entry {
   avgRating: number | null;
   pages: number;
   lastRead: string | null;
-  saga?: { items: SagaItem[]; read: number; known: number; nextWish?: SagaItem };
+  saga?: { items: SagaItem[]; read: number; known: number; nextWish?: SagaItem; nextIsAfter: boolean };
 }
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -115,7 +115,7 @@ function EntryCard({ entry, kind, onOpen }: { entry: Entry; kind: Kind; onOpen: 
           {entry.avgRating !== null && (
             <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-primary text-primary" />{formatRating(entry.avgRating)}</span>
           )}
-          {entry.pages > 0 && <span>{entry.pages.toLocaleString("es-ES")} págs.</span>}
+          {entry.pages > 0 && <span>· {entry.pages.toLocaleString("es-ES")} págs.</span>}
           {entry.lastRead && <span>· último en {formatMonth(entry.lastRead)}</span>}
         </p>
       </div>
@@ -123,7 +123,7 @@ function EntryCard({ entry, kind, onOpen }: { entry: Entry; kind: Kind; onOpen: 
       {saga && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{complete ? "¡Saga completa!" : `${saga.read} de ${saga.known} que tienes registrados`}</span>
+            <span>{complete ? "¡Al día! Has leído todos los que tienes" : `${saga.read} de ${saga.known} que tienes registrados`}</span>
             <span className="font-semibold text-primary">{saga.known ? Math.round((saga.read / saga.known) * 100) : 0}%</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted/50">
@@ -132,7 +132,7 @@ function EntryCard({ entry, kind, onOpen }: { entry: Entry; kind: Kind; onOpen: 
           {saga.nextWish && (
             <p className="flex items-center gap-1.5 pt-1 text-[11px] text-primary">
               <Heart className="h-3 w-3 fill-primary" />
-              <span className="truncate">El siguiente, <em>{saga.nextWish.title}</em>, te espera en la Wish List</span>
+              <span className="truncate">{saga.nextIsAfter ? "El siguiente" : "Te falta"}, <em>{saga.nextWish.title}</em>, {saga.nextIsAfter ? "te espera" : "está"} en la Wish List</span>
             </p>
           )}
         </div>
@@ -183,8 +183,8 @@ function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: K
             <DialogTitle className="pr-8 font-display text-3xl font-semibold">{entry.name}</DialogTitle>
             <DialogDescription className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
               <span>{plural(entry.books.length, "libro terminado", "libros terminados")}</span>
-              {entry.avgRating !== null && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-primary text-primary" />{formatRating(entry.avgRating)} de media</span>}
-              {entry.pages > 0 && <span>{entry.pages.toLocaleString("es-ES")} páginas</span>}
+              {entry.avgRating !== null && <span className="flex items-center gap-1">·<Star className="h-3.5 w-3.5 fill-primary text-primary" />{formatRating(entry.avgRating)} de media</span>}
+              {entry.pages > 0 && <span>· {entry.pages.toLocaleString("es-ES")} páginas</span>}
             </DialogDescription>
 
             {isSaga && entry.saga && (
@@ -321,9 +321,10 @@ export default function AuthorsSagas() {
       const list = [...items.values()].sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title, "es"));
       const read = list.filter((item) => item.state === "read").length;
       const lastReadOrder = Math.max(-Infinity, ...list.filter((item) => item.state === "read" && item.order !== null).map((item) => item.order!));
-      const nextWish = list.find((item) => item.state === "wish" && (item.order === null || item.order > lastReadOrder));
+      const after = list.find((item) => item.state === "wish" && item.order !== null && item.order > lastReadOrder);
+      const nextWish = after || list.find((item) => item.state === "wish");
 
-      return { ...summarize(group.name, group.read), saga: { items: list, read, known: list.length, nextWish } };
+      return { ...summarize(group.name, group.read), saga: { items: list, read, known: list.length, nextWish, nextIsAfter: !!after } };
     });
      
   }, [finished, books, wishItems]);
