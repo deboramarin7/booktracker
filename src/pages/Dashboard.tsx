@@ -583,19 +583,22 @@ function TopList({ icon: Icon, title, total, items, empty }: {
   return (
     <Card className="border-border/30">
       <CardContent className="flex h-full flex-col p-6">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <p className="flex items-center gap-2 font-display text-base font-semibold"><Icon className="h-4 w-4 text-primary" /> {title}</p>
-          <span className="text-xs text-muted-foreground">{total}</span>
+        <div className="mb-4">
+          <p className="flex items-center gap-2 font-display text-base font-semibold"><Icon className="h-4 w-4 shrink-0 text-primary" /> {title}</p>
+          <p className="ml-6 text-xs text-muted-foreground">{total}</p>
         </div>
         {items.length ? (
           <ol className="space-y-3">
             {items.map((item, i) => (
-              <li key={item.key}>
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-2"><span className="w-4 text-xs text-muted-foreground">{i + 1}</span><span className="truncate font-medium">{item.name}</span></span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{item.extra && <span className="mr-2 text-amber-500">{item.extra}</span>}{item.count} {item.count === 1 ? "libro" : "libros"}</span>
+              <li key={item.key} className="flex gap-2">
+                <span className="w-4 shrink-0 pt-0.5 text-xs text-muted-foreground">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium" title={item.name}>{item.name}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-primary/70" style={{ width: `${(item.count / max) * 100}%` }} /></div>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">{item.count} {item.count === 1 ? "libro" : "libros"}{item.extra && <span className="ml-1.5 text-amber-500">{item.extra}</span>}</span>
+                  </div>
                 </div>
-                <div className="ml-6 mt-1 h-1 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-primary/70" style={{ width: `${(item.count / max) * 100}%` }} /></div>
               </li>
             ))}
           </ol>
