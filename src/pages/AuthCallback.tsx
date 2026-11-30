@@ -37,7 +37,7 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: "#020812" }}>
       <div className="fixed inset-0 pointer-events-none">
-        <img src="/login.png" alt="" className="w-full h-full object-cover" style={{ opacity: 0.85 }} />
+        <img src="/login.webp" alt="" className="w-full h-full object-cover" style={{ opacity: 0.85 }} />
       </div>
       <div className="relative z-10 flex flex-col items-center gap-4">
         <div className="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />

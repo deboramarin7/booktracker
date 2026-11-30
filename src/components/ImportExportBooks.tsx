@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import type { Book } from "@/hooks/useBooks";
-import * as XLSX from "xlsx";
+// La librería de Excel pesa mucho: se descarga sólo al importar o exportar.
+const loadXLSX = () => import("xlsx");
 import { supabase } from "@/integrations/supabase/client";
 
 interface WishlistImportItem {
@@ -118,7 +119,8 @@ function parseCSV(text: string): ParsedBook[] {
   return normalizeRows(text.split(/\r?\n/).map(parseCSVLine));
 }
 
-function parseExcel(buffer: ArrayBuffer): ParsedBook[] {
+async function parseExcel(buffer: ArrayBuffer): Promise<ParsedBook[]> {
+  const XLSX = await loadXLSX();
   const wb = XLSX.read(buffer, { type: "array" });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" });
@@ -173,10 +175,10 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
     const isExcel = file.name.endsWith(".xlsx") || file.name.endsWith(".xls");
     const reader = new FileReader();
 
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const books = isExcel
-          ? parseExcel(reader.result as ArrayBuffer)
+          ? await parseExcel(reader.result as ArrayBuffer)
           : parseCSV(reader.result as string);
 
         if (!books.length) {
@@ -308,7 +310,7 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
 export function ExportBooksButton({ books }: { books: Book[] }) {
   const { toast } = useToast();
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!books.length) {
       toast({ title: "No hay libros para exportar", variant: "destructive" });
       return;
@@ -331,6 +333,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
       "Notas":         b.notes || "",
     }));
 
+    const XLSX = await loadXLSX();
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Mis libros");

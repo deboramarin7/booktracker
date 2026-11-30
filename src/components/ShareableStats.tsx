@@ -187,7 +187,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             aspectRatio: "9 / 16",
             width: "100%",
             maxWidth: "420px",
-            backgroundImage: "linear-gradient(180deg, rgba(4, 8, 16, 0.55) 0%, rgba(4, 8, 16, 0.78) 45%, rgba(4, 8, 16, 0.92) 100%), url('/login.png')",
+            backgroundImage: "linear-gradient(180deg, rgba(4, 8, 16, 0.55) 0%, rgba(4, 8, 16, 0.78) 45%, rgba(4, 8, 16, 0.92) 100%), url('/login.webp')",
             backgroundPosition: "center",
             backgroundSize: "cover",
             border: "1px solid rgba(255, 255, 255, 0.18)",

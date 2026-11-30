@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, Suspense } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link, useNavigate } from "react-router-dom";
 import {
@@ -173,7 +173,16 @@ export default function Layout() {
         {/* Main Content */}
         <div className="lg:pl-64">
           <main className="px-4 py-6 md:px-8 md:py-8">
-            <Outlet />
+            {/* La barra lateral se queda mientras se descarga la página. */}
+            <Suspense
+              fallback={
+                <div className="flex min-h-[40vh] items-center justify-center">
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </main>
         </div>
 

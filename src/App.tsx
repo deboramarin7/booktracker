@@ -4,17 +4,49 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import Layout from "./components/Layout";
-import Auth from "./pages/Auth";
-import AuthCallback from "./pages/AuthCallback";
-import Library from "./pages/Library";
-import AuthorsSagas from "./pages/AuthorsSagas";
-import WishList from "./pages/WishList";
-import Shelves from "./pages/Shelves";
-import ReadingHabits from "./pages/ReadingHabits";
-import Achievements from "./pages/Achievements";
-import Dashboard from "./pages/Dashboard";
-import Help from "./pages/Help";
-import Collections from "./pages/Collections";
+import { lazy, Suspense, type ComponentType } from "react";
+
+/**
+ * Cada página se descarga sólo cuando se abre: la primera carga es mucho más ligera.
+ * Si mientras tenías la web abierta se publicó una versión nueva, el archivo de la
+ * página antigua ya no existe; en ese caso se recarga una vez para coger la nueva.
+ */
+function lazyPage<T extends ComponentType>(load: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    try {
+      const page = await load();
+      sessionStorage.removeItem("page-reloaded");
+      return page;
+    } catch (error) {
+      if (!sessionStorage.getItem("page-reloaded")) {
+        sessionStorage.setItem("page-reloaded", "1");
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw error;
+    }
+  });
+}
+
+const Auth = lazyPage(() => import("./pages/Auth"));
+const AuthCallback = lazyPage(() => import("./pages/AuthCallback"));
+const Library = lazyPage(() => import("./pages/Library"));
+const AuthorsSagas = lazyPage(() => import("./pages/AuthorsSagas"));
+const WishList = lazyPage(() => import("./pages/WishList"));
+const Shelves = lazyPage(() => import("./pages/Shelves"));
+const ReadingHabits = lazyPage(() => import("./pages/ReadingHabits"));
+const Achievements = lazyPage(() => import("./pages/Achievements"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Help = lazyPage(() => import("./pages/Help"));
+const Collections = lazyPage(() => import("./pages/Collections"));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+    </div>
+  );
+}
 
 const queryClient = new QueryClient();
 
@@ -57,12 +89,14 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
   <TooltipProvider>
+    <Suspense fallback={<PageLoader />}>
     <Routes>
       <Route path="/auth" element={<Auth />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/" element={<ProtectedRoutes />} />
       <Route path="/*" element={<ProtectedRoutes />} />
     </Routes>
+    </Suspense>
     <Toaster />
   </TooltipProvider>
 </AuthProvider>
