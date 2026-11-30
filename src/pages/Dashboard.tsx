@@ -5,10 +5,11 @@ import { useBooksContext } from "@/components/BooksContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers } from "lucide-react";
+import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Clock, Zap, Hourglass, Wallet } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
-import { getBookYear, getBookMonth } from "@/lib/dateUtils";
+import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
+import { parsePrice } from "@/lib/money";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import type { Book } from "@/hooks/useBooks";
 import { useAuth } from "@/hooks/useAuth";
@@ -398,6 +399,55 @@ export default function Dashboard() {
   }, [yearReadingEvents]);
   const sagaCount = useMemo(() => new Set(yearReadingEvents.filter((b) => b.hasSaga && b.saga).map((b) => b.saga)).size, [yearReadingEvents]);
 
+  // —— Cómo lees: ritmo (sólo libros con fecha de inicio y fin; las relecturas no la tienen fiable) ——
+  const pace = useMemo(() => {
+    const durations = yearReadingEvents
+      .filter((b) => !b.rereadFinishedAt)
+      .map((b) => {
+        const start = parseFlexibleDate(b.startDate);
+        const end = parseFlexibleDate(b.endDate);
+        if (!start || !end || end < start) return null;
+        const days = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+        return { book: b, days };
+      })
+      .filter((x): x is { book: ReadingEvent; days: number } => Boolean(x));
+    if (!durations.length) return null;
+    const totalDays = durations.reduce((s, d) => s + d.days, 0);
+    const pages = durations.reduce((s, d) => s + (d.book.totalPages || 0), 0);
+    const sorted = [...durations].sort((a, b) => a.days - b.days);
+    return {
+      count: durations.length,
+      avgDays: totalDays / durations.length,
+      pagesPerDay: pages / totalDays,
+      fastest: sorted[0],
+      slowest: sorted[sorted.length - 1],
+    };
+  }, [yearReadingEvents]);
+
+  // —— Cómo puntúas: cada nota se redondea a la estrella más cercana ——
+  const ratingBuckets = useMemo(() => {
+    const buckets = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: 0 }));
+    let unrated = 0;
+    yearReadingEvents.forEach((b) => {
+      if (!b.rating) { unrated++; return; }
+      const stars = Math.min(5, Math.max(1, Math.round(b.rating)));
+      buckets[5 - stars].count++;
+    });
+    const top = [...buckets].sort((a, b) => b.count - a.count)[0];
+    return { buckets, unrated, max: Math.max(1, ...buckets.map((b) => b.count)), mostCommon: top.count ? top.stars : 0 };
+  }, [yearReadingEvents]);
+
+  // —— Formatos y gasto (el gasto sólo cuenta libros, no relecturas) ——
+  const formats = useMemo(() => {
+    const map = new Map<string, number>();
+    yearReadingEvents.forEach((b) => { const f = b.format || "Sin formato"; map.set(f, (map.get(f) ?? 0) + 1); });
+    return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+  }, [yearReadingEvents]);
+  const spentOf = (events: ReadingEvent[]) => events.filter((b) => !b.rereadFinishedAt).reduce((s, b) => s + parsePrice(b.price), 0);
+  const spent = useMemo(() => spentOf(yearReadingEvents), [yearReadingEvents]);
+  const prevSpent = useMemo(() => spentOf(prevYearEvents), [prevYearEvents]);
+  const paidBooks = yearReadingEvents.filter((b) => !b.rereadFinishedAt && parsePrice(b.price) > 0).length;
+
   // —— Destacados ——
   const withPages = yearReadingEvents.filter((b) => b.totalPages > 0);
   const mostPages = withPages.length ? withPages.reduce((max, b) => (b.totalPages > max.totalPages ? b : max)) : null;
@@ -515,6 +565,81 @@ export default function Dashboard() {
             </div>
           </section>
 
+          {/* ═══ CÓMO LEES ═══ */}
+          <section>
+            <SectionHeader icon={Clock} title="Cómo lees" subtitle="Tu ritmo, cómo puntúas y en qué formato te gusta leer." />
+            <div className="grid gap-4 lg:grid-cols-3">
+              {/* Ritmo */}
+              <Card className="border-border/30">
+                <CardContent className="flex h-full flex-col p-6">
+                  <p className="flex items-center gap-2 font-display text-base font-semibold"><Clock className="h-4 w-4 text-primary" /> Tu ritmo</p>
+                  {pace ? (
+                    <>
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="font-display text-3xl font-semibold">{pace.avgDays.toLocaleString("es-ES", { maximumFractionDigits: 1 })}</p>
+                          <p className="text-xs text-muted-foreground">días por libro (media)</p>
+                        </div>
+                        <div>
+                          <p className="font-display text-3xl font-semibold">{Math.round(pace.pagesPerDay)}</p>
+                          <p className="text-xs text-muted-foreground">páginas al día</p>
+                        </div>
+                      </div>
+                      <div className="mt-5 space-y-3 border-t border-border/40 pt-4">
+                        <PaceRow label="El más rápido" book={pace.fastest.book} days={pace.fastest.days} icon={Zap} />
+                        {pace.slowest.book.id !== pace.fastest.book.id && <PaceRow label="El más pausado" book={pace.slowest.book} days={pace.slowest.days} icon={Hourglass} />}
+                      </div>
+                      <p className="mt-auto pt-4 text-[11px] text-muted-foreground">Calculado con {pace.count} libros que tienen fecha de inicio y de fin.</p>
+                    </>
+                  ) : <p className="mt-4 text-sm text-muted-foreground">Pon fecha de inicio y de fin a tus libros para ver tu ritmo.</p>}
+                </CardContent>
+              </Card>
+
+              {/* Cómo puntúas */}
+              <Card className="border-border/30">
+                <CardContent className="flex h-full flex-col p-6">
+                  <p className="flex items-center gap-2 font-display text-base font-semibold"><Star className="h-4 w-4 text-primary" /> Cómo puntúas</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{ratingBuckets.mostCommon ? `Tu nota más habitual: ${ratingBuckets.mostCommon} ★` : "Aún no has valorado libros este año."}</p>
+                  <div className="mt-4 space-y-2.5">
+                    {ratingBuckets.buckets.map((b) => (
+                      <div key={b.stars} className="flex items-center gap-3 text-xs">
+                        <span className="w-8 shrink-0 text-amber-500">{b.stars} ★</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-amber-500/80" style={{ width: `${(b.count / ratingBuckets.max) * 100}%` }} /></div>
+                        <span className="w-6 shrink-0 text-right font-semibold">{b.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {ratingBuckets.unrated > 0 && <p className="mt-auto pt-4 text-[11px] text-muted-foreground">{ratingBuckets.unrated} sin valorar · las notas con decimal cuentan en la estrella más cercana.</p>}
+                </CardContent>
+              </Card>
+
+              {/* Formatos y gasto */}
+              <Card className="border-border/30">
+                <CardContent className="flex h-full flex-col p-6">
+                  <p className="flex items-center gap-2 font-display text-base font-semibold"><Wallet className="h-4 w-4 text-primary" /> Formatos y gasto</p>
+                  <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted/40">
+                    {formats.map((f, i) => (
+                      <div key={f.name} style={{ width: `${(f.count / yearReadingEvents.length) * 100}%`, opacity: 1 - i * 0.25 }} className="h-full bg-primary first:rounded-l-full last:rounded-r-full" title={`${f.name}: ${f.count}`} />
+                    ))}
+                  </div>
+                  <div className="mt-3 space-y-1.5">
+                    {formats.map((f, i) => (
+                      <div key={f.name} className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-primary" style={{ opacity: 1 - i * 0.25 }} />{f.name}</span>
+                        <span><span className="font-semibold">{Math.round((f.count / yearReadingEvents.length) * 100)}%</span> <span className="text-muted-foreground">· {f.count}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-auto border-t border-border/40 pt-4">
+                    <p className="font-display text-3xl font-semibold">{spent > 0 ? `${spent.toLocaleString("es-ES", { maximumFractionDigits: 0 })} €` : "—"}</p>
+                    <p className="text-xs text-muted-foreground">invertidos en {selectedYear}{paidBooks ? ` · ${paidBooks} libros con precio` : ""}</p>
+                    <div className="mt-1 text-xs"><Delta current={Math.round(spent)} previous={Math.round(prevSpent)} previousYear={prevYear} unit="€" /></div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+
           {/* ═══ DESTACADOS ═══ */}
           <section>
             <SectionHeader icon={Star} title="Destacados" subtitle="Los libros que marcaron tu año." />
@@ -606,5 +731,19 @@ function TopList({ icon: Icon, title, total, items, empty }: {
         <Link to="/autores-sagas" className="mt-auto pt-4 text-xs font-medium text-primary hover:underline">Ver todos en Autores y Sagas →</Link>
       </CardContent>
     </Card>
+  );
+}
+
+/** Fila con portada pequeña para el libro más rápido / más pausado. */
+function PaceRow({ label, book, days, icon: Icon }: { label: string; book: Book; days: number; icon: React.ElementType }) {
+  return (
+    <div className="flex items-center gap-3">
+      <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-12 w-8 shrink-0 rounded object-cover shadow-sm" fallbackClassName="h-12 w-8 shrink-0 rounded" />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><Icon className="h-3 w-3 text-primary" /> {label}</p>
+        <p className="truncate text-sm font-medium" title={book.title}>{book.title}</p>
+      </div>
+      <span className="shrink-0 text-xs font-semibold">{days} {days === 1 ? "día" : "días"}</span>
+    </div>
   );
 }

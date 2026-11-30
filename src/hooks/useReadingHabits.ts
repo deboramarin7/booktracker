@@ -2,19 +2,32 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-const LOCAL_KEY = "book-tracker-reading-habits";
+/**
+ * Supabase es la única fuente de verdad. Antes se mezclaba con una copia del
+ * navegador que nunca se limpiaba, así que días desmarcados en Hábitos seguían
+ * contando en el Dashboard y en Logros (179 frente a 173).
+ * La copia local sólo se usa como caché por usuario mientras carga.
+ */
+const LEGACY_KEY = "book-tracker-reading-habits";
+const localKey = (userId: string) => `book-tracker-reading-habits:${userId}`;
 
-function loadLocal(): Record<string, string[]> {
-  try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}"); } catch { return {}; }
+function loadLocal(userId?: string): Record<string, string[]> {
+  if (!userId) return {};
+  try { return JSON.parse(localStorage.getItem(localKey(userId)) || "{}"); } catch { return {}; }
 }
 
-function saveLocal(data: Record<string, string[]>) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
+function saveLocal(userId: string, data: Record<string, string[]>) {
+  try {
+    localStorage.setItem(localKey(userId), JSON.stringify(data));
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    /* sin almacenamiento local */
+  }
 }
 
 export function useReadingHabits() {
   const { user } = useAuth();
-  const [habits, setHabits] = useState<Record<string, string[]>>(loadLocal);
+  const [habits, setHabits] = useState<Record<string, string[]>>(() => loadLocal(user?.id));
   const [loading, setLoading] = useState(false);
 
   // Load from Supabase on mount
@@ -25,22 +38,16 @@ export function useReadingHabits() {
       .from("reading_habits")
       .select("date")
       .eq("user_id", user.id);
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       const remote: Record<string, string[]> = {};
-      data.forEach((row: { date: string }) => {
+      data.forEach((row) => {
+        if (!row.date) return;
         const year = row.date.substring(0, 4);
         if (!remote[year]) remote[year] = [];
         remote[year].push(row.date);
       });
-      // Merge local + remote
-      const local = loadLocal();
-      const merged: Record<string, string[]> = { ...local };
-      Object.entries(remote).forEach(([year, dates]) => {
-        const combined = Array.from(new Set([...(merged[year] || []), ...dates]));
-        merged[year] = combined;
-      });
-      setHabits(merged);
-      saveLocal(merged);
+      setHabits(remote);
+      saveLocal(user.id, remote);
     }
     setLoading(false);
   }, [user]);
@@ -71,7 +78,7 @@ export function useReadingHabits() {
     }
 
     setHabits(updated);
-    saveLocal(updated);
+    if (user) saveLocal(user.id, updated);
   }, [habits, user]);
 
   return { habits, toggleDay, loading };

@@ -12,6 +12,7 @@ import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
+import { parsePrice } from "@/lib/money";
 import { useProfile } from "@/hooks/useProfile";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -462,8 +463,7 @@ export default function LibraryPage() {
   const totalPages = useMemo(() => finishedYearBooks.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, reread) => s + reread.pagesRead, 0), [finishedYearBooks, yearRereads]);
   const totalSpent = useMemo(() => {
     return finishedYearBooks.reduce((s, b) => {
-      const p = parseFloat(b.price || "0");
-      return s + (isNaN(p) ? 0 : p);
+      return s + parsePrice(b.price);
     }, 0);
   }, [finishedYearBooks]);
   const physicalCount = useMemo(() => finishedYearBooks.filter((b) => b.format === "Físico").length, [finishedYearBooks]);
