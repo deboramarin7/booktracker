@@ -81,7 +81,7 @@ const MONTH_COLORS = [
   "#3B82F6", "#6366F1", "#22C55E", "#10B981", "#84CC16", "#EAB308",
   "#F97316", "#EF4444", "#D97706", "#EA580C", "#B45309", "#06B6D4",
 ];
-const MAX_COVERS = 6;
+const MAX_COVERS = 5;
 
 function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: number) => void }) {
   const [editing, setEditing] = useState(false);
@@ -128,23 +128,23 @@ function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: 
         </div>
 
         {/* Miniaturas de lo leído ese mes */}
-        <div className="mt-3 flex h-[68px] items-end">
+        <div className="mt-3 flex h-[64px] items-end overflow-hidden">
           {shown.length ? (
             <>
               {shown.map((b, i) => (
-                <div key={b.key} className={cn("relative shrink-0", i > 0 && "-ml-4")} style={{ zIndex: shown.length - i }} title={b.isReread ? `${b.title} (relectura)` : b.title}>
+                <div key={b.key} className={cn("relative shrink-0", i > 0 && "-ml-5")} style={{ zIndex: shown.length - i }} title={b.isReread ? `${b.title} (relectura)` : b.title}>
                   <BookCoverImage src={b.coverUrl} alt={b.title} title={b.title}
-                    className="h-[66px] w-11 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.45)] ring-1 ring-black/20"
-                    fallbackClassName="h-[66px] w-11 rounded-md" iconClassName="h-3 w-3" />
+                    className="h-[62px] w-10 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.45)] ring-1 ring-black/20"
+                    fallbackClassName="h-[62px] w-10 rounded-md" iconClassName="h-3 w-3" />
                   {b.isReread && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">↻</span>}
                 </div>
               ))}
               {extra > 0 && (
-                <span className="-ml-2 grid h-[66px] w-11 shrink-0 place-items-center rounded-md border border-border/50 bg-muted/60 text-xs font-semibold text-muted-foreground" style={{ zIndex: 0 }}>+{extra}</span>
+                <span className="-ml-3 grid h-[62px] w-10 shrink-0 place-items-center rounded-md border border-border/50 bg-muted/60 text-xs font-semibold text-muted-foreground" style={{ zIndex: 0 }}>+{extra}</span>
               )}
             </>
           ) : (
-            <div className="grid h-[66px] w-full place-items-center rounded-xl border border-dashed border-border/50 text-[11px] text-muted-foreground/70">
+            <div className="grid h-[62px] w-full place-items-center rounded-xl border border-dashed border-border/50 text-[11px] text-muted-foreground/70">
               {m.isPast || m.isCurrent ? "Sin lecturas" : "Por llegar"}
             </div>
           )}
