@@ -682,6 +682,10 @@ export default function ReadingHabits() {
                   </Tooltip>
                 );
               })}
+
+              {Array.from({ length: (7 - ((firstDay + daysInMonth) % 7)) % 7 }).map((_, i) => (
+                <div key={`end-${i}`} className="min-h-[100px] border-b border-r border-border/20 bg-muted/5" />
+              ))}
             </div>
           </div>
 
