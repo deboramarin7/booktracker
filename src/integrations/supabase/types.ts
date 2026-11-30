@@ -185,57 +185,6 @@ export type Database = {
         }
         Relationships: []
       }
-      collection_books: {
-        Row: {
-          added_at: string
-          book_id: string
-          collection_id: string
-        }
-        Insert: {
-          added_at?: string
-          book_id: string
-          collection_id: string
-        }
-        Update: {
-          added_at?: string
-          book_id?: string
-          collection_id?: string
-        }
-        Relationships: []
-      }
-      collections: {
-        Row: {
-          color: string
-          created_at: string
-          description: string
-          emoji: string
-          id: string
-          name: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          color?: string
-          created_at?: string
-          description?: string
-          emoji?: string
-          id?: string
-          name: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          color?: string
-          created_at?: string
-          description?: string
-          emoji?: string
-          id?: string
-          name?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       custom_achievements: {
         Row: {
           created_at: string

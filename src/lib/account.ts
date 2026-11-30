@@ -6,7 +6,6 @@ const USER_TABLES = [
   "wishlist",
   "book_rereads",
   "active_rereads",
-  "collections",
   "reading_goals",
   "monthly_goals",
   "reading_habits",
@@ -23,16 +22,6 @@ export async function downloadMyData(userId: string, extra: Record<string, unkno
     const { data: rows, error } = await supabase.from(table).select("*").eq("user_id", userId);
     if (error) throw new Error(`No se pudo leer ${table}: ${error.message}`);
     data[table] = rows ?? [];
-  }
-
-  // collection_books no tiene user_id: se filtra por las colecciones del usuario.
-  const collectionIds = ((data.collections as { id: string }[]) ?? []).map((c) => c.id);
-  if (collectionIds.length) {
-    const { data: links, error } = await supabase.from("collection_books").select("*").in("collection_id", collectionIds);
-    if (error) throw new Error(`No se pudo leer collection_books: ${error.message}`);
-    data.collection_books = links ?? [];
-  } else {
-    data.collection_books = [];
   }
 
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
