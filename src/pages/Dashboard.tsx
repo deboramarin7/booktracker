@@ -10,6 +10,7 @@ import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
 import { parsePrice } from "@/lib/money";
+import { useToast } from "@/hooks/use-toast";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import type { Book } from "@/hooks/useBooks";
 import { useAuth } from "@/hooks/useAuth";
@@ -125,6 +126,7 @@ function BookHighlight({ book, label, metric, icon: Icon }: {
 const BOOK_OF_YEAR_KEY = "book-tracker-book-of-year";
 
 function BookOfYear({ year, books, monthBooksList, userId }: { year: number; books: Book[]; monthBooksList: Book[][]; userId?: string }) {
+  const { toast } = useToast();
   const [monthlyPicks, setMonthlyPicks] = useState<Record<string, string>>({});
   const [semifinalists, setSemifinalists] = useState<string[]>([]);
   const [finalists, setFinalists] = useState<string[]>([]);
@@ -153,7 +155,7 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
     }}; load();
   }, [year, userId]);
 
-  const saveSelection = (nextPicks: Record<string, string>, nextSemifinalists: string[], nextFinalists: string[], nextWinner: string) => {
+  const saveSelection = async (nextPicks: Record<string, string>, nextSemifinalists: string[], nextFinalists: string[], nextWinner: string) => {
     try {
       const allSelections = JSON.parse(localStorage.getItem(BOOK_OF_YEAR_KEY) || "{}");
       allSelections[String(year)] = { monthlyPicks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winnerId: nextWinner };
@@ -161,7 +163,18 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
     } catch {
       // Si el navegador no permite guardar localmente, la selección sigue viva durante esta sesión.
     }
-    if (userId) supabase.from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winner_id: nextWinner, updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
+    // Ojo: una consulta de Supabase no se envía hasta que se espera (await/then).
+    // Antes no se esperaba, así que nunca llegaba a guardarse en la cuenta y al
+    // recargar se perdía la elección.
+    if (!userId) return;
+    const { error } = await supabase.from("book_of_year_selections").upsert(
+      { user_id: userId, year, monthly_picks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winner_id: nextWinner, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,year" }
+    );
+    if (error) {
+      console.error("Error saving book of year:", error);
+      toast({ title: "No se pudo guardar tu elección", description: "Revisa la conexión e inténtalo de nuevo.", variant: "destructive" });
+    }
   };
 
   const selectMonth = (month: number, bookId: string) => {
