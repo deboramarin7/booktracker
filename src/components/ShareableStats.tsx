@@ -1,16 +1,17 @@
-import { useRef, useCallback, useState } from "react";
+import { useRef, useCallback, useState, useMemo } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Share2, Download, Star, BookOpen, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Book } from "@/hooks/useBooks";
-import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
+import { formatRating } from "@/components/RatingStars";
+import { getBookDate, parseFlexibleDate } from "@/lib/dateUtils";
 
 /**
  * Las portadas vienen de dominios externos (Open Library, Amazon...) que no
- * siempre responden con cabeceras CORS y siguen dando problemas al exportar
- * la tarjeta como imagen, así que la tarjeta "Mi Año Lector" ya no las usa.
+ * siempre responden con cabeceras CORS, así que se piden a través de un proxy
+ * (images.weserv.nl) para que la tarjeta se pueda exportar como imagen.
  */
 function proxiedCoverUrl(url?: string): string | undefined {
   if (!url) return undefined;
@@ -40,13 +41,73 @@ interface ShareableStatsProps {
   books: Book[];
 }
 
+const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MOSAIC_COLUMNS = 6;
+const MOSAIC_ROWS = 3;
+const SPINE_COLORS = ["#7c3aed", "#0f766e", "#b91c1c", "#b45309", "#1d4ed8", "#be185d", "#15803d", "#c2410c", "#0e7490"];
+
+type ShareEntry = Book & { rereadFinishedAt?: string };
+
+/** Valor más repetido de una lista (y cuántas veces aparece). */
+function mostCommon(values: string[]): { value: string; count: number } | null {
+  const counts = new Map<string, number>();
+  values.filter(Boolean).forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1));
+  let best: { value: string; count: number } | null = null;
+  counts.forEach((count, value) => {
+    if (!best || count > best.count) best = { value, count };
+  });
+  return best;
+}
+
+function entryDate(entry: ShareEntry): Date {
+  return parseFlexibleDate(entry.rereadFinishedAt) ?? getBookDate(entry);
+}
+
+function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function ShareableStats({ year, books }: ShareableStatsProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
+  const [failedCovers, setFailedCovers] = useState<Set<string>>(new Set());
 
-  const totalBooks = books.length;
-  const totalPages = books.reduce((s, b) => s + b.totalPages, 0);
+  const entries = books as ShareEntry[];
+  const totalBooks = entries.length;
+  const totalPages = entries.reduce((s, b) => s + b.totalPages, 0);
+
+  // Portadas en orden de lectura, sin repetir el mismo libro (las relecturas comparten portada).
+  const mosaic = useMemo(() => {
+    const seen = new Set<string>();
+    return [...entries]
+      .sort((a, b) => entryDate(a).getTime() - entryDate(b).getTime())
+      .filter((b) => {
+        const key = b.coverUrl || b.title;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+  }, [entries]);
+  const maxTiles = MOSAIC_COLUMNS * MOSAIC_ROWS;
+  const overflow = mosaic.length > maxTiles ? mosaic.length - (maxTiles - 1) : 0;
+  const tiles = overflow ? mosaic.slice(0, maxTiles - 1) : mosaic.slice(0, maxTiles);
+
+  const facts = useMemo(() => {
+    const list: { label: string; value: string; detail?: string }[] = [];
+    const genre = mostCommon(entries.map((b) => b.genre));
+    if (genre) list.push({ label: "Género favorito", value: genre.value, detail: `${genre.count} libro${genre.count !== 1 ? "s" : ""}` });
+    const author = mostCommon(entries.map((b) => b.author));
+    if (author) list.push({ label: "Autora/or del año", value: author.value, detail: `${author.count} libro${author.count !== 1 ? "s" : ""}` });
+    const month = mostCommon(entries.map((b) => String(entryDate(b).getMonth())));
+    if (month) list.push({ label: "Mes más lector", value: capitalize(MONTH_NAMES[Number(month.value)]), detail: `${month.count} libro${month.count !== 1 ? "s" : ""}` });
+    const rated = entries.filter((b) => b.rating > 0);
+    if (rated.length) {
+      const avg = rated.reduce((s, b) => s + b.rating, 0) / rated.length;
+      list.push({ label: "Valoración media", value: `${avg.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★`, detail: `${rated.length} valorados` });
+    }
+    return list;
+  }, [entries]);
 
   const handleDownload = useCallback(async () => {
     if (!cardRef.current) return;
@@ -57,13 +118,16 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
       console.error("Error generating image", err);
       toast({
         title: "No se pudo generar la imagen",
-        description: "Inténtalo de nuevo en unos segundos.",
+        description: "Puede que alguna portada haya bloqueado la descarga. Inténtalo de nuevo en unos segundos.",
         variant: "destructive",
       });
     } finally {
       setIsGenerating(false);
     }
   }, [year, toast]);
+
+  const sans = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+  const accent = "#74eee0";
 
   return (
     <Dialog>
@@ -73,12 +137,12 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
           <span className="hidden sm:inline">Compartir</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display">Tu Año Lector {year}</DialogTitle>
         </DialogHeader>
 
-        {/* Tarjeta 9:16 para historias. Sin portadas externas: exporta bien en móvil y escritorio. */}
+        {/* Tarjeta 9:16 para historias. Las portadas pasan por un proxy con CORS para poder exportarse. */}
         <div
           ref={cardRef}
           className="rounded-2xl overflow-hidden relative mx-auto"
@@ -86,52 +150,88 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             aspectRatio: "9 / 16",
             width: "100%",
             maxWidth: "420px",
-            backgroundImage: "linear-gradient(180deg, rgba(5, 9, 16, 0.2) 0%, rgba(5, 9, 16, 0.58) 100%), url('/nebulosa.png')",
+            backgroundImage: "linear-gradient(180deg, rgba(4, 8, 16, 0.55) 0%, rgba(4, 8, 16, 0.78) 45%, rgba(4, 8, 16, 0.92) 100%), url('/login.png')",
             backgroundPosition: "center",
             backgroundSize: "cover",
-            border: "1px solid rgba(255, 255, 255, 0.2)",
+            border: "1px solid rgba(255, 255, 255, 0.18)",
             color: "#fffdf8",
             fontFamily: "Georgia, 'Times New Roman', serif",
           }}
         >
-          {/* Textura suave, generada en CSS: no depende de imágenes ni de fuentes externas. */}
-          <div
-            aria-hidden
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(180deg, rgba(3, 7, 14, 0.04) 20%, rgba(3, 7, 14, 0.32) 100%)",
-              pointerEvents: "none",
-            }}
-          />
-
-          <div style={{ position: "relative", zIndex: 1, height: "100%", display: "flex", flexDirection: "column", padding: "36px 28px 30px" }}>
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px" }}>
-              <BookOpen style={{ width: "16px", height: "16px" }} />
-              <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "2.4px", textTransform: "uppercase", fontFamily: "system-ui, sans-serif" }}>Book Tracker</span>
+          <div style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", padding: "26px 22px 20px" }}>
+            {/* Cabecera */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: sans }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "9px", fontWeight: 700, letterSpacing: "2.2px", textTransform: "uppercase" }}>
+                <BookOpen style={{ width: "13px", height: "13px", color: accent }} /> Book Tracker
+              </span>
+              <span style={{ fontSize: "9px", fontWeight: 700, letterSpacing: "2px", padding: "3px 9px", borderRadius: "999px", border: `1px solid ${accent}`, color: accent }}>{year}</span>
             </div>
 
-            <div style={{ marginTop: "105px", textAlign: "center" }}>
-              <p style={{ fontSize: "18px", margin: 0, letterSpacing: "0.5px" }}>{year}</p>
-              <p style={{ fontSize: "47px", fontWeight: 400, lineHeight: 0.98, letterSpacing: "-1.8px", margin: "13px 0 0" }}>Mi año<br />en libros</p>
-              <div style={{ width: "42px", height: "2px", background: "#74eee0", margin: "22px auto 0" }} />
+            {/* Título */}
+            <div style={{ marginTop: "20px", textAlign: "center" }}>
+              <p style={{ fontSize: "38px", lineHeight: 1, letterSpacing: "-1.2px", margin: 0 }}>Mi año en libros</p>
+              <p style={{ fontSize: "13px", fontStyle: "italic", opacity: 0.8, margin: "8px 0 0" }}>Cada portada, una historia que ya es mía</p>
             </div>
 
-            <div style={{ marginTop: "74px", display: "grid", gridTemplateColumns: "1fr 1px 1fr", alignItems: "center", gap: "13px" }}>
+            {/* Mosaico de portadas */}
+            <div style={{ marginTop: "18px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "5px" }}>
+              {tiles.map((book, i) => {
+                const src = book.coverUrl && !failedCovers.has(book.id) ? proxiedCoverUrl(book.coverUrl) : undefined;
+                return src ? (
+                  <img
+                    key={book.id}
+                    src={src}
+                    alt=""
+                    crossOrigin="anonymous"
+                    onError={() => setFailedCovers((prev) => new Set(prev).add(book.id))}
+                    style={{ width: "100%", aspectRatio: "2 / 3", objectFit: "cover", borderRadius: "4px", boxShadow: "0 4px 10px rgba(0,0,0,0.45)", display: "block" }}
+                  />
+                ) : (
+                  <div
+                    key={book.id}
+                    style={{ width: "100%", aspectRatio: "2 / 3", borderRadius: "4px", background: SPINE_COLORS[i % SPINE_COLORS.length], display: "flex", alignItems: "center", justifyContent: "center", padding: "3px", boxShadow: "0 4px 10px rgba(0,0,0,0.45)" }}
+                  >
+                    <span style={{ fontSize: "6.5px", lineHeight: 1.15, textAlign: "center", fontFamily: sans, fontWeight: 700, overflow: "hidden", maxHeight: "100%" }}>{book.title}</span>
+                  </div>
+                );
+              })}
+              {overflow > 0 && (
+                <div style={{ width: "100%", aspectRatio: "2 / 3", borderRadius: "4px", border: `1px solid ${accent}66`, background: "rgba(116, 238, 224, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: sans, fontWeight: 700, fontSize: "13px", color: accent }}>
+                  +{overflow}
+                </div>
+              )}
+            </div>
+
+            {/* Cifras principales */}
+            <div style={{ marginTop: "20px", display: "grid", gridTemplateColumns: "1fr 1px 1fr", alignItems: "center", gap: "12px" }}>
               <div style={{ textAlign: "center" }}>
-                <p style={{ fontSize: "44px", lineHeight: 0.95, margin: 0, letterSpacing: "-1.6px" }}>{totalPages.toLocaleString("es-ES")}</p>
-                <p style={{ fontSize: "16px", margin: "10px 0 0" }}>páginas leídas</p>
+                <p style={{ fontSize: "40px", lineHeight: 0.95, margin: 0, letterSpacing: "-1.4px" }}>{totalBooks}</p>
+                <p style={{ fontFamily: sans, fontSize: "9px", letterSpacing: "1.8px", textTransform: "uppercase", opacity: 0.75, margin: "7px 0 0" }}>libros leídos</p>
               </div>
-              <div style={{ width: "1px", height: "72px", background: "rgba(255, 255, 255, 0.44)" }} />
+              <div style={{ width: "1px", height: "52px", background: "rgba(255, 255, 255, 0.35)" }} />
               <div style={{ textAlign: "center" }}>
-                <p style={{ fontSize: "44px", lineHeight: 0.95, margin: 0, letterSpacing: "-1.6px" }}>{totalBooks}</p>
-                <p style={{ fontSize: "16px", margin: "10px 0 0" }}>libros leídos</p>
+                <p style={{ fontSize: "40px", lineHeight: 0.95, margin: 0, letterSpacing: "-1.4px" }}>{totalPages.toLocaleString("es-ES")}</p>
+                <p style={{ fontFamily: sans, fontSize: "9px", letterSpacing: "1.8px", textTransform: "uppercase", opacity: 0.75, margin: "7px 0 0" }}>páginas</p>
               </div>
             </div>
 
+            {/* Datos curiosos */}
+            {facts.length > 0 && (
+              <div style={{ marginTop: "18px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                {facts.map((fact) => (
+                  <div key={fact.label} style={{ borderRadius: "10px", padding: "9px 11px", background: "rgba(255, 255, 255, 0.07)", border: "1px solid rgba(255, 255, 255, 0.12)" }}>
+                    <p style={{ fontFamily: sans, fontSize: "8px", letterSpacing: "1.5px", textTransform: "uppercase", color: accent, margin: 0 }}>{fact.label}</p>
+                    <p style={{ fontSize: "14px", lineHeight: 1.15, margin: "4px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fact.value}</p>
+                    {fact.detail && <p style={{ fontFamily: sans, fontSize: "9px", opacity: 0.6, margin: "2px 0 0" }}>{fact.detail}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Pie */}
             <div style={{ marginTop: "auto", textAlign: "center" }}>
-              <p style={{ fontSize: "14px", margin: 0, fontStyle: "italic" }}>Un año de historias para recordar.</p>
-              <p style={{ fontFamily: "system-ui, sans-serif", fontSize: "9px", letterSpacing: "2px", textTransform: "uppercase", opacity: 0.68, margin: "13px 0 0" }}>Tu rincón lector</p>
+              <div style={{ width: "34px", height: "2px", background: accent, margin: "0 auto 10px" }} />
+              <p style={{ fontFamily: sans, fontSize: "8px", letterSpacing: "2px", textTransform: "uppercase", opacity: 0.6, margin: 0 }}>Tu rincón lector</p>
             </div>
           </div>
         </div>
