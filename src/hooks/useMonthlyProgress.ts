@@ -6,6 +6,15 @@ import { getBookMonth, getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 
 export const MONTH_NAMES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
+/** Un libro leído en el mes (una relectura cuenta como otra lectura). */
+export interface MonthBook {
+  key: string;
+  title: string;
+  coverUrl?: string;
+  isReread: boolean;
+  date: number;
+}
+
 export interface MonthProgress {
   index: number;
   name: string;
@@ -17,6 +26,8 @@ export interface MonthProgress {
   isPast: boolean;
   isCurrent: boolean;
   completed: boolean;
+  /** Lecturas del mes en orden, para las miniaturas de portada. */
+  books: MonthBook[];
 }
 
 /** Lecturas y metas de cada mes del año elegido. */
@@ -27,23 +38,32 @@ export function useMonthlyProgress(year: number) {
 
   const months: MonthProgress[] = useMemo(() => {
     const now = new Date();
-    const counts = Array(12).fill(0) as number[];
+    const perMonth: MonthBook[][] = Array.from({ length: 12 }, () => []);
     books.forEach((b) => {
-      if (b.status === "finished" && getBookYear(b) === year) counts[getBookMonth(b)]++;
+      if (b.status === "finished" && getBookYear(b) === year) {
+        const d = parseFlexibleDate(b.endDate) ?? parseFlexibleDate(b.startDate) ?? parseFlexibleDate(b.addedAt);
+        perMonth[getBookMonth(b)].push({ key: b.id, title: b.title, coverUrl: b.coverUrl, isReread: false, date: d?.getTime() ?? 0 });
+      }
     });
+    const bookById = new Map(books.map((b) => [b.id, b]));
     rereads.forEach((r) => {
       const d = parseFlexibleDate(r.finishedAt);
-      if (d && d.getFullYear() === year) counts[d.getMonth()]++;
+      const original = bookById.get(r.bookId);
+      if (d && d.getFullYear() === year) {
+        perMonth[d.getMonth()].push({ key: `reread-${r.id}`, title: original?.title ?? "Relectura", coverUrl: original?.coverUrl, isReread: true, date: d.getTime() });
+      }
     });
+    perMonth.forEach((list) => list.sort((a, b) => a.date - b.date));
     return MONTH_NAMES.map((name, index) => {
       const key = `${year}-${String(index + 1).padStart(2, "0")}`;
       const goal = goals[key] || 0;
-      const read = counts[index];
+      const read = perMonth[index].length;
       return {
         index, name, key, goal, read,
         isPast: year < now.getFullYear() || (year === now.getFullYear() && index < now.getMonth()),
         isCurrent: year === now.getFullYear() && index === now.getMonth(),
         completed: goal > 0 && read >= goal,
+        books: perMonth[index],
       };
     });
   }, [books, rereads, goals, year]);
