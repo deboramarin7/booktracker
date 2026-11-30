@@ -99,37 +99,38 @@ function Plank() {
   );
 }
 
-/** Sujetalibros y plantita para el hueco libre del último estante (dibujo propio). */
-function Decor({ space, height }: { space: number; height: number }) {
-  if (space < 90) return null;
+/** Sujetalibros pegado al último libro (dibujo propio). */
+function Bookend() {
   return (
-    <div className="pointer-events-none ml-auto flex items-end gap-5 pr-2" aria-hidden>
-      {space >= 200 && (
-        <svg width="46" height={Math.min(height, 120)} viewBox="0 0 46 120" className="drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]">
-          <path d="M8 120 L38 120 L33 88 L13 88 Z" fill="#a5523a" />
-          <rect x="6" y="84" width="34" height="7" rx="2" fill="#b9634a" />
-          <path d="M23 86 C22 60 16 44 6 34" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
-          <path d="M23 86 C24 58 30 40 40 28" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
-          <path d="M23 86 L23 22" stroke="#3f6b3a" strokeWidth="2.5" />
-          <ellipse cx="9" cy="36" rx="9" ry="5" transform="rotate(-35 9 36)" fill="#5e9150" />
-          <ellipse cx="16" cy="56" rx="9" ry="4.5" transform="rotate(-20 16 56)" fill="#4f8445" />
-          <ellipse cx="37" cy="30" rx="9" ry="5" transform="rotate(35 37 30)" fill="#5e9150" />
-          <ellipse cx="31" cy="52" rx="9" ry="4.5" transform="rotate(25 31 52)" fill="#4f8445" />
-          <ellipse cx="23" cy="20" rx="5" ry="9" fill="#6aa05a" />
-        </svg>
-      )}
-      <svg width="30" height="76" viewBox="0 0 30 76" className="drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]">
-        <defs>
-          <linearGradient id="brass" x1="0" x2="1">
-            <stop offset="0" stopColor="#8a6a32" />
-            <stop offset="0.5" stopColor="#d8b46a" />
-            <stop offset="1" stopColor="#8a6a32" />
-          </linearGradient>
-        </defs>
-        <rect x="4" y="0" width="7" height="76" rx="2" fill="url(#brass)" />
-        <rect x="4" y="69" width="26" height="7" rx="2" fill="url(#brass)" />
-      </svg>
-    </div>
+    <svg width="26" height="76" viewBox="0 0 26 76" className="shrink-0 drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]" aria-hidden>
+      <defs>
+        <linearGradient id="brass" x1="0" x2="1">
+          <stop offset="0" stopColor="#8a6a32" />
+          <stop offset="0.5" stopColor="#d8b46a" />
+          <stop offset="1" stopColor="#8a6a32" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="7" height="76" rx="2" fill="url(#brass)" />
+      <rect x="0" y="69" width="26" height="7" rx="2" fill="url(#brass)" />
+    </svg>
+  );
+}
+
+/** Plantita para el fondo del último estante (dibujo propio). */
+function Plant({ height }: { height: number }) {
+  return (
+    <svg width="46" height={Math.min(height, 120)} viewBox="0 0 46 120" className="pointer-events-none ml-auto shrink-0 drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]" aria-hidden>
+      <path d="M8 120 L38 120 L33 88 L13 88 Z" fill="#a5523a" />
+      <rect x="6" y="84" width="34" height="7" rx="2" fill="#b9634a" />
+      <path d="M23 86 C22 60 16 44 6 34" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
+      <path d="M23 86 C24 58 30 40 40 28" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
+      <path d="M23 86 L23 22" stroke="#3f6b3a" strokeWidth="2.5" />
+      <ellipse cx="9" cy="36" rx="9" ry="5" transform="rotate(-35 9 36)" fill="#5e9150" />
+      <ellipse cx="16" cy="56" rx="9" ry="4.5" transform="rotate(-20 16 56)" fill="#4f8445" />
+      <ellipse cx="37" cy="30" rx="9" ry="5" transform="rotate(35 37 30)" fill="#5e9150" />
+      <ellipse cx="31" cy="52" rx="9" ry="4.5" transform="rotate(25 31 52)" fill="#4f8445" />
+      <ellipse cx="23" cy="20" rx="5" ry="9" fill="#6aa05a" />
+    </svg>
   );
 }
 
@@ -487,7 +488,7 @@ export default function Shelves() {
                   {shelves.map((row, rowIndex) => (
                     <div key={rowIndex}>
                       <div
-                        className="relative flex items-end"
+                        className={cn("relative flex items-end", rowIndex < shelves.length - 1 && "justify-center")}
                         style={{
                           height: compartmentHeight,
                           gap: GAP,
@@ -499,7 +500,8 @@ export default function Shelves() {
                         {row.books.map((book) => (
                           <SortableBook key={book.id} book={book} view={view} disabled={groupBySaga} />
                         ))}
-                        {rowIndex === shelves.length - 1 && <Decor space={row.free} height={compartmentHeight - 16} />}
+                        {rowIndex === shelves.length - 1 && row.free >= 40 && <Bookend />}
+                        {rowIndex === shelves.length - 1 && row.free >= 140 && <Plant height={compartmentHeight - 16} />}
                       </div>
                       <Plank />
                     </div>
