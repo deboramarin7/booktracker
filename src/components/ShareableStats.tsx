@@ -1,4 +1,5 @@
 import { useRef, useCallback, useState, useMemo } from "react";
+import { splitAuthors } from "@/lib/authors";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -131,7 +132,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
     const list: { label: string; value: string; detail?: string }[] = [];
     const genre = mostCommon(entries.map((b) => b.genre));
     if (genre) list.push({ label: "Género favorito", value: genre.value, detail: `${genre.count} libro${genre.count !== 1 ? "s" : ""}` });
-    const author = mostCommon(entries.map((b) => b.author));
+    const author = mostCommon(entries.flatMap((b) => splitAuthors(b.author)));
     if (author) list.push({ label: "Autor/a del año", value: author.value, detail: `${author.count} libro${author.count !== 1 ? "s" : ""}` });
     const month = mostCommon(entries.map((b) => String(entryDate(b).getMonth())));
     if (month) list.push({ label: "Mes más lector", value: capitalize(MONTH_NAMES[Number(month.value)]), detail: `${month.count} libro${month.count !== 1 ? "s" : ""}` });

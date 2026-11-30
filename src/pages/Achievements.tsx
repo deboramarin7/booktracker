@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useBooksContext } from "@/components/BooksContext";
 import { useMonthlyProgress } from "@/hooks/useMonthlyProgress";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
+import { splitAuthors } from "@/lib/authors";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -169,7 +170,7 @@ export default function Achievements() {
   }, [yearDays]);
 
   const totalReadDays = yearDays.length;
-  const uniqueAuthors = useMemo(() => new Set(yearFinished.map(b => b.author)).size, [yearFinished]);
+  const uniqueAuthors = useMemo(() => new Set(yearFinished.flatMap(b => splitAuthors(b.author))).size, [yearFinished]);
   const uniqueGenres = useMemo(() => new Set(yearFinished.filter(b => b.genre).map(b => b.genre)).size, [yearFinished]);
   const fiveStarBooks = useMemo(() => yearFinished.filter(b => b.rating === 5).length, [yearFinished]);
   const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0), [yearFinished]);
@@ -205,7 +206,7 @@ export default function Achievements() {
   const longestBook = useMemo(() => yearFinished.reduce((max, b) => Math.max(max, b.totalPages || 0), 0), [yearFinished]);
   const topAuthor = useMemo(() => {
     const counts = new Map<string, number>();
-    yearFinished.forEach((b) => b.author && counts.set(b.author, (counts.get(b.author) ?? 0) + 1));
+    yearFinished.forEach((b) => splitAuthors(b.author).forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
     let best = { name: "", count: 0 };
     counts.forEach((count, name) => { if (count > best.count) best = { name, count }; });
     return best;

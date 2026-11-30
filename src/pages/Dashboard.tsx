@@ -12,6 +12,7 @@ import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
 import { parsePrice } from "@/lib/money";
 import { useToast } from "@/hooks/use-toast";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
+import { splitAuthors } from "@/lib/authors";
 import type { Book } from "@/hooks/useBooks";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -421,17 +422,19 @@ export default function Dashboard() {
   const topAuthors = useMemo(() => {
     const map = new Map<string, { count: number; ratingSum: number; rated: number }>();
     yearReadingEvents.forEach((b) => {
-      const a = map.get(b.author) ?? { count: 0, ratingSum: 0, rated: 0 };
-      a.count++;
-      if (b.rating > 0) { a.ratingSum += b.rating; a.rated++; }
-      map.set(b.author, a);
+      splitAuthors(b.author).forEach((name) => {
+        const a = map.get(name) ?? { count: 0, ratingSum: 0, rated: 0 };
+        a.count++;
+        if (b.rating > 0) { a.ratingSum += b.rating; a.rated++; }
+        map.set(name, a);
+      });
     });
     return [...map.entries()]
       .map(([author, a]) => ({ author, count: a.count, avg: a.rated ? a.ratingSum / a.rated : null }))
       .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author))
       .slice(0, 5);
   }, [yearReadingEvents]);
-  const authorCount = useMemo(() => new Set(yearReadingEvents.map((b) => b.author)).size, [yearReadingEvents]);
+  const authorCount = useMemo(() => new Set(yearReadingEvents.flatMap((b) => splitAuthors(b.author))).size, [yearReadingEvents]);
 
   const topSagas = useMemo(() => {
     const map = new Map<string, number>();
