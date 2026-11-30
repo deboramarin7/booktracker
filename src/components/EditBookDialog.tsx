@@ -157,23 +157,23 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
             </div>
           </div>
 
-          {status === "reading" && (
+          {(status === "reading" || status === "abandoned") && (
             <div className="space-y-1.5 animate-fade-in">
-              <Label className="font-body text-sm">Páginas leídas</Label>
+              <Label className="font-body text-sm">{status === "abandoned" ? "Páginas que leíste" : "Páginas leídas"}</Label>
               <Input type="number" value={pagesRead} onChange={(e) => setPagesRead(e.target.value)} min={0} />
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            {(status === "reading" || status === "finished") && (
+            {(status === "reading" || status === "finished" || status === "abandoned") && (
               <div className="space-y-1.5 animate-fade-in">
                 <Label className="font-body text-sm">Fecha inicio</Label>
                 <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
             )}
-            {status === "finished" && (
+            {(status === "finished" || status === "abandoned") && (
               <div className="space-y-1.5 animate-fade-in">
-                <Label className="font-body text-sm">Fecha fin</Label>
+                <Label className="font-body text-sm">{status === "abandoned" ? "Lo dejaste el" : "Fecha fin"}</Label>
                 <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
             )}

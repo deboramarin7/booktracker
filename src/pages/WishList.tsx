@@ -293,7 +293,7 @@ export default function WishList() {
   const nextIds = useMemo(() => {
     const progress = new Map<string, number>();
     books.forEach((book) => {
-      if (!book.hasSaga || !book.saga || book.status === "want-to-read") return;
+      if (!book.hasSaga || !book.saga || book.status === "want-to-read" || book.status === "abandoned") return;
       const order = parseOrder(book.sagaOrder) ?? 0;
       const key = norm(book.saga);
       progress.set(key, Math.max(progress.get(key) ?? -Infinity, order));

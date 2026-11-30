@@ -21,7 +21,7 @@ interface SagaItem {
   title: string;
   coverUrl?: string;
   order: number | null;
-  state: "read" | "reading" | "pending" | "wish";
+  state: "read" | "reading" | "pending" | "abandoned" | "wish";
   book?: Book;
 }
 
@@ -159,6 +159,7 @@ const STATE_LABEL: Record<SagaItem["state"], string> = {
   read: "Leído",
   reading: "Leyendo",
   pending: "En tu biblioteca",
+  abandoned: "Abandonado",
   wish: "En tu Wish List",
 };
 
@@ -302,7 +303,7 @@ export default function AuthorsSagas() {
       books
         .filter((book) => book.hasSaga && book.saga && norm(book.saga) === key)
         .forEach((book) => {
-          const state: SagaItem["state"] = book.status === "finished" ? "read" : book.status === "reading" ? "reading" : "pending";
+          const state: SagaItem["state"] = book.status === "finished" ? "read" : book.status === "reading" ? "reading" : book.status === "abandoned" ? "abandoned" : "pending";
           const titleKey = norm(book.title);
           const prev = items.get(titleKey);
           if (!prev || state === "read") {

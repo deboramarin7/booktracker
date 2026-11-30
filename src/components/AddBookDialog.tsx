@@ -23,7 +23,7 @@ interface AddBookDialogProps {
   triggerLabel?: string;
 }
 
-const STATUS_HINTS: Record<ReadingStatus, { title: string; description: string }> = {
+const STATUS_HINTS: Record<Exclude<ReadingStatus, "abandoned">, { title: string; description: string }> = {
   reading: { title: "Estoy leyendo", description: "Guarda el libro y sigue tu progreso." },
   finished: { title: "Ya lo terminé", description: "Añade fechas y tu valoración." },
   "want-to-read": { title: "Quiero leerlo", description: "Se guardará directamente en tu Wish List." },
@@ -146,7 +146,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, defaultStatus = "reading
             <section>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">¿En qué momento está esta lectura?</p>
               <div className="grid gap-2 sm:grid-cols-3">
-                {(["reading", "finished", "want-to-read"] as ReadingStatus[]).map((option) => {
+                {(["reading", "finished", "want-to-read"] as const).map((option) => {
                   const active = status === option;
                   const hint = STATUS_HINTS[option];
                   return (

@@ -36,12 +36,14 @@ export const STATUSES: { value: ReadingStatus; label: string }[] = [
   { value: "want-to-read", label: "Quiero leer" },
   { value: "reading", label: "Leyendo" },
   { value: "finished", label: "Terminado" },
+  { value: "abandoned", label: "Abandonado" },
 ];
 
 export const STATUS_LABELS: Record<string, string> = {
   "want-to-read": "Quiero leer",
   reading: "Leyendo",
   finished: "Terminado",
+  abandoned: "Abandonado",
 };
 
 // Color classes for genres — using soft, desaturated tones
@@ -60,6 +62,7 @@ export const STATUS_COLORS: Record<string, string> = {
   "want-to-read": "bg-yellow-500/10 text-yellow-700 border-yellow-500/20",
   reading: "bg-primary text-primary-foreground",
   finished: "bg-finished text-finished-foreground",
+  abandoned: "bg-muted text-muted-foreground",
 };
 
 // Color classes for formats

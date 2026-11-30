@@ -1,18 +1,20 @@
 import { useEffect, useState, useMemo, useRef } from "react";
-import { useBooks } from "@/hooks/useBooks";
-import { BookCard } from "@/components/BookCard";
+import { useBooksContext } from "@/components/BooksContext";
 import { AddBookDialog } from "@/components/AddBookDialog";
 import { ExportBooksButton } from "@/components/ImportExportBooks";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image, Trash2, Search, SlidersHorizontal, Sparkles, RotateCcw } from "lucide-react";
+import {
+  BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2, Search,
+  SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
+} from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
-import { parsePrice } from "@/lib/money";
+import { formatPrice, parsePrice } from "@/lib/money";
 import { useProfile } from "@/hooks/useProfile";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -22,7 +24,9 @@ import { useRereads, type Reread } from "@/hooks/useRereads";
 import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
 import { RatingInput, StarRating } from "@/components/RatingStars";
+import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { formatRating } from "@/lib/rating";
+import { useToast } from "@/hooks/use-toast";
 
 const MONTHS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -30,6 +34,7 @@ const MONTHS = [
 ];
 
 type SortOption = "read-desc" | "read-asc" | "added-desc" | "added-asc" | "title-asc" | "title-desc" | "rating-desc" | "author-asc";
+type ViewMode = "covers" | "grid" | "spine";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "read-desc", label: "Leídos recientemente" },
@@ -42,57 +47,29 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "author-asc", label: "Autor A-Z" },
 ];
 
-const STATUS_LABELS: Record<string, string> = {
-  "want-to-read": "Quiero leer",
-  reading: "Leyendo",
-  finished: "Terminado",
-};
+const GROUPS: { status: ReadingStatus; label: string }[] = [
+  { status: "reading", label: "Leyendo" },
+  { status: "finished", label: "Terminados" },
+  { status: "abandoned", label: "Abandonados" },
+];
 
 type LibraryEntry = Book & { reread?: Reread };
 
-function RereadCard({ book, mode }: { book: LibraryEntry; mode: "covers" | "grid" | "spine" }) {
-  const [open, setOpen] = useState(false);
-  const reread = book.reread;
-  if (!reread) return null;
-  const displayDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("es-ES");
-  return (
-    <>
-      {mode === "spine" ? (
-        <button type="button" onClick={() => setOpen(true)} title={`${book.title} — Relectura`} aria-label={`Ver relectura de ${book.title}`} className="relative h-[205px] w-[48px] flex-shrink-0 overflow-hidden rounded-sm border border-primary/50 sm:h-[230px] sm:w-[56px]">
-          <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-full w-full object-cover" />
-          <span className="absolute bottom-1 left-1 rounded bg-black/80 p-1 text-primary"><RotateCcw className="h-3 w-3" /></span>
-        </button>
-      ) : (
-        <button type="button" onClick={() => setOpen(true)} className={cn("group min-w-0 text-left", mode === "grid" && "flex gap-4 rounded-xl border border-border/50 bg-card p-3")}>
-          <div className={cn("relative overflow-hidden rounded-[var(--radius)] bg-muted", mode === "covers" ? "aspect-[2/3] mb-2" : "h-28 w-20 shrink-0")}>
-            <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-full w-full object-cover" iconClassName="h-10 w-10" />
-            <span className="absolute left-2 top-2 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">Relectura</span>
-          </div>
-          <div className="min-w-0"><h3 className="truncate text-sm font-semibold">{book.title}</h3><p className="truncate text-xs text-muted-foreground">{book.author}</p><p className="mt-1 text-xs text-primary">Terminada el {displayDate(reread.finishedAt)}</p></div>
-        </button>
-      )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-          <DialogHeader className="sr-only"><DialogTitle>Relectura de {book.title}</DialogTitle><DialogDescription>Detalles de esta relectura.</DialogDescription></DialogHeader>
-          <div className="flex gap-4 pr-6">
-            <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-28 w-20 shrink-0 rounded-xl object-cover shadow-md" />
-            <div className="min-w-0"><p className="text-xs font-medium text-primary">Relectura</p><p className="font-display text-lg font-bold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p>{book.hasSaga && book.saga && <p className="mt-1 text-xs text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}{reread.rating > 0 && <StarRating rating={reread.rating} className="mt-2" />}</div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-border/40 pt-3 text-sm">
-            {book.genre && <><span className="text-muted-foreground">Género</span><span className="font-medium">{book.genre}</span></>}
-            {book.format && <><span className="text-muted-foreground">Formato</span><span className="font-medium">{book.format}</span></>}
-            {book.totalPages > 0 && <><span className="text-muted-foreground">Páginas</span><span className="font-medium">{book.totalPages}</span></>}
-            {book.source && <><span className="text-muted-foreground">Procedencia</span><span className="font-medium">{book.source}</span></>}
-            <span className="text-muted-foreground">Fechas</span><span className="text-xs font-medium">{reread.startedAt && `${displayDate(reread.startedAt)} → `}{displayDate(reread.finishedAt)}</span>
-          </div>
-          {reread.notes && <div className="border-t border-border/40 pt-3"><p className="mb-1 text-xs text-muted-foreground">Reseña de esta relectura</p><p className="whitespace-pre-wrap text-sm leading-relaxed">{reread.notes}</p></div>}
-          <button type="button" onClick={() => setOpen(false)} className="h-9 w-full rounded-[var(--radius)] bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Cerrar</button>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const displayDate = (date?: string) =>
+  date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "";
+const daysBetween = (from?: string, to?: string) => {
+  if (!from || !to) return null;
+  const d = Math.round((new Date(`${to.slice(0, 10)}T12:00:00`).getTime() - new Date(`${from.slice(0, 10)}T12:00:00`).getTime()) / 86400000) + 1;
+  return d > 0 ? d : null;
+};
 
+// ---------------------------------------------------------------------------
+// Terminar un libro: siempre guarda la fecha (antes un camino no lo hacía).
+// ---------------------------------------------------------------------------
 function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
   book: Book | null;
   open: boolean;
@@ -101,11 +78,13 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 }) {
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
+  const [endDate, setEndDate] = useState(today());
 
   useEffect(() => {
     if (open && book) {
       setRating(book.rating || 0);
       setReview(book.notes || "");
+      setEndDate(today());
     }
   }, [open, book]);
 
@@ -115,7 +94,8 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
     onFinish(book.id, {
       status: "finished",
       pagesRead: book.totalPages || book.pagesRead,
-      endDate: new Date().toISOString().slice(0, 10),
+      startDate: book.startDate || endDate,
+      endDate: endDate || today(),
       rating,
       notes: review.trim() || book.notes,
     });
@@ -124,7 +104,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="rounded-3xl sm:max-w-md">
         <DialogHeader>
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Capítulo cerrado</p>
           <DialogTitle className="font-display text-2xl">¡Libro terminado!</DialogTitle>
@@ -134,6 +114,10 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
           <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-20 w-14 shrink-0 rounded-lg object-cover shadow-md" fallbackClassName="h-20 w-14 shrink-0 rounded-lg" />
           <div className="min-w-0 self-center"><p className="font-display font-semibold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p></div>
         </div>
+        <label className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm font-medium">
+          ¿Cuándo lo terminaste?
+          <input type="date" value={endDate} max={today()} onChange={(e) => setEndDate(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2 text-sm" />
+        </label>
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó?</p>
           <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" />
@@ -148,246 +132,251 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
   );
 }
 
-function CoverCard({ book, onUpdate, onDelete, onReread }: { book: Book; onUpdate: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void; onDelete: (id: string) => void; onReread: (book: Book) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [showDetail, setShowDetail] = useState(false);
-  const [showFinishForm, setShowFinishForm] = useState(false);
-  const [finishRating, setFinishRating] = useState(0);
-  const [finishNotes, setFinishNotes] = useState("");
+// ---------------------------------------------------------------------------
+// Ficha del libro (una sola para todas las vistas)
+// ---------------------------------------------------------------------------
+function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
+  entry: LibraryEntry | null;
+  bookRereads: Reread[];
+  onClose: () => void;
+  onUpdate: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void;
+  onDelete: (id: string) => void;
+  onEdit: (book: Book) => void;
+  onFinish: (book: Book) => void;
+  onReread: (book: Book) => void;
+  onMoveToWishlist: (book: Book) => void;
+}) {
+  const [confirm, setConfirm] = useState<null | "delete" | "abandon" | "wishlist">(null);
+  useEffect(() => setConfirm(null), [entry?.id]);
+  if (!entry) return <Dialog open={false} />;
 
-  const statusBadge = () => {
-    switch (book.status) {
-      case "finished":
-        return <span className="px-2 py-0.5 text-[10px] font-medium bg-green-500/20 text-green-200 dark:text-green-400 rounded-full backdrop-blur-sm">Terminado</span>;
-      case "reading":
-        return <span className="px-2 py-0.5 text-[10px] font-medium bg-blue-500/20 text-blue-200 dark:text-blue-400 rounded-full backdrop-blur-sm">Leyendo</span>;
-      case "want-to-read":
-        return <span className="px-2 py-0.5 text-[10px] font-medium bg-pink-500/20 text-pink-200 dark:text-pink-400 rounded-full backdrop-blur-sm">Quiero leer</span>;
-      default:
-        return null;
-    }
-  };
+  const reread = entry.reread;
+  const book = entry;
+  const rating = reread ? reread.rating : book.rating;
+  const notes = reread ? reread.notes : book.notes;
+  const start = reread ? reread.startedAt : book.startDate;
+  const end = reread ? reread.finishedAt : book.status === "finished" || book.status === "abandoned" ? book.endDate : undefined;
+  const days = daysBetween(start, end);
+  const progress = book.totalPages > 0 ? Math.min(100, Math.round((book.pagesRead / book.totalPages) * 100)) : 0;
+  const timesRead = book.status === "finished" ? 1 + bookRereads.length : bookRereads.length;
+
+  const confirmButton = (kind: "delete" | "abandon" | "wishlist", label: string, confirmLabel: string, icon: React.ReactNode, action: () => void, danger = false) => (
+    <button
+      type="button"
+      onClick={() => { if (confirm !== kind) { setConfirm(kind); return; } action(); setConfirm(null); onClose(); }}
+      className={cn(
+        "flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-medium transition-colors",
+        confirm === kind
+          ? danger ? "border-destructive bg-destructive/10 text-destructive" : "border-primary bg-primary/10 text-primary"
+          : "border-border/50 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+      )}
+    >
+      {icon}{confirm === kind ? confirmLabel : label}
+    </button>
+  );
 
   return (
-    <>
-      <div className="group cursor-pointer" onClick={() => setShowDetail(true)}>
-        <div className="aspect-[2/3] rounded-[var(--radius)] overflow-hidden bg-muted mb-2 book-3d relative">
-          <BookCoverImage
-            src={book.coverUrl}
-            alt={book.title}
-            title={book.title}
-            className="w-full h-full object-cover"
-            iconClassName="h-10 w-10"
-          />
-          <div className="absolute top-2 left-2">
-            {statusBadge()}
-          </div>
-          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-1">
-            <button
-              onClick={(e) => { e.stopPropagation(); setEditing(true); }}
-              aria-label={`Editar ${book.title}`}
-              className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white transition-colors"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); if (window.confirm(`Eliminar "${book.title}"? Esta acción no se puede deshacer.`)) onDelete(book.id); }}
-              aria-label={`Eliminar ${book.title}`}
-              className="w-7 h-7 rounded-full bg-red-500/80 hover:bg-red-500 flex items-center justify-center text-white transition-colors"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-        <h3 className="text-sm font-semibold truncate font-body">{book.title}</h3>
-        <p className="text-xs text-muted-foreground truncate">{book.author}</p>
-        {book.hasSaga && book.saga && (
-          <p className="text-[10px] text-primary truncate mt-0.5">
-            {book.saga} #{book.sagaOrder}
-          </p>
-        )}
-        {book.rating > 0 && (
-          <StarRating rating={book.rating} sizeClassName="h-3 w-3" className="mt-1" />
-        )}
-      </div>
-      {editing && (
-        <EditBookDialog book={book} open={editing} onOpenChange={setEditing} onSave={onUpdate} />
-      )}
-
-      {showDetail && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => { setShowDetail(false); setShowFinishForm(false); }}>
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            {/* Header */}
-            <div className="flex gap-4">
-              <div className="w-20 h-28 rounded-xl overflow-hidden shrink-0 shadow-md">
-                <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="w-full h-full object-cover" iconClassName="h-8 w-8" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-lg font-display leading-tight text-foreground">{book.title}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{book.author}</p>
-                {book.hasSaga && book.saga && (
-                  <p className="text-xs text-primary mt-1">{book.saga} #{book.sagaOrder}</p>
-                )}
-                {book.rating > 0 && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <StarRating rating={book.rating} />
-                    <span className="text-xs text-muted-foreground">{formatRating(book.rating)}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-            {/* Details grid */}
-            <div className="grid grid-cols-2 gap-2 text-sm border-t border-border/40 pt-3">
-              {book.genre && <><span className="text-muted-foreground">Género</span><span className="text-foreground font-medium">{book.genre}</span></>}
-              {book.format && <><span className="text-muted-foreground">Formato</span><span className="text-foreground font-medium">{book.format}</span></>}
-              {book.totalPages > 0 && <><span className="text-muted-foreground">Páginas</span><span className="text-foreground font-medium">{book.totalPages}</span></>}
-              {book.price && <><span className="text-muted-foreground">Precio</span><span className="text-foreground font-medium">{book.price}€</span></>}
-              {book.source && <><span className="text-muted-foreground">Procedencia</span><span className="text-foreground font-medium">{book.source}</span></>}
-              {(book.startDate || book.endDate) && (
-                <><span className="text-muted-foreground">Fechas</span>
-                <span className="text-foreground font-medium text-xs">
-                  {book.startDate && new Date(book.startDate + "T12:00:00").toLocaleDateString("es-ES", {day:"2-digit",month:"2-digit",year:"2-digit"})}
-                  {book.startDate && book.endDate && " -> "}
-                  {book.endDate && new Date(book.endDate + "T12:00:00").toLocaleDateString("es-ES", {day:"2-digit",month:"2-digit",year:"2-digit"})}
-                </span></>
-              )}
-            </div>
-            {book.notes && (
-              <div className="border-t border-border/40 pt-3">
-                <p className="text-xs text-muted-foreground mb-1">Notas</p>
-                <p className="text-sm text-foreground leading-relaxed">{book.notes}</p>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl sm:max-w-md">
+        <div className="flex gap-4 pr-6">
+          <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-36 w-24 shrink-0 rounded-xl object-cover shadow-lg" fallbackClassName="h-36 w-24 shrink-0 rounded-xl bg-primary/15" iconClassName="h-8 w-8" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+              {reread ? "Relectura" : book.status === "reading" ? "Leyendo" : book.status === "abandoned" ? "Abandonado" : "Terminado"}
+            </p>
+            <DialogTitle className="mt-1 font-display text-xl leading-tight">{book.title}</DialogTitle>
+            <DialogDescription className="mt-1">{book.author}</DialogDescription>
+            {book.hasSaga && book.saga && <p className="mt-1 text-xs font-medium text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}
+            {(book.status === "finished" || reread) && (
+              <div className="mt-2.5 flex items-center gap-2">
+                {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" />}
+                {rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
               </div>
             )}
+          </div>
+        </div>
 
-            {/* Progress — solo para libros en estado "reading" */}
-            {book.status === "reading" && book.totalPages > 0 && (
-              <div className="border-t border-border/40 pt-3 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Progreso</span>
-                  <span className="text-foreground font-medium">{book.pagesRead} / {book.totalPages} pag. ({Math.round((book.pagesRead / book.totalPages) * 100)}%)</span>
-                </div>
-                <div className="h-2.5 rounded-full bg-muted/60 overflow-hidden">
-                  <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${Math.round((book.pagesRead / book.totalPages) * 100)}%` }} />
-                </div>
-                <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border/40 pt-3 text-sm">
+          {book.genre && <><span className="text-muted-foreground">Género</span><span className="font-medium">{book.genre}</span></>}
+          {book.format && <><span className="text-muted-foreground">Formato</span><span className="font-medium">{book.format}</span></>}
+          {book.totalPages > 0 && <><span className="text-muted-foreground">Páginas</span><span className="font-medium">{book.totalPages}</span></>}
+          {book.source && <><span className="text-muted-foreground">Procedencia</span><span className="font-medium">{book.source}</span></>}
+          {book.price && <><span className="text-muted-foreground">Precio</span><span className="font-medium">{formatPrice(book.price)}</span></>}
+          {(start || end) && <><span className="text-muted-foreground">Fechas</span><span className="text-xs font-medium">{displayDate(start)}{start && end && " → "}{displayDate(end)}</span></>}
+          {days && <><span className="text-muted-foreground">{book.status === "abandoned" && !reread ? "Lo intentaste" : "Lo leíste en"}</span><span className="font-medium">{days} {days === 1 ? "día" : "días"}</span></>}
+        </div>
+
+        {book.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {book.tags.map((tag) => <span key={tag} className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] text-primary">{tag}</span>)}
+          </div>
+        )}
+
+        {notes && (
+          <div className="rounded-2xl border border-border/40 bg-muted/20 p-3.5">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{reread ? "Reseña de esta relectura" : "Tu reseña"}</p>
+            <div className="text-sm leading-relaxed"><RichNotesDisplay text={notes} /></div>
+          </div>
+        )}
+
+        {!reread && timesRead > 1 && (
+          <div className="rounded-2xl border border-primary/20 bg-primary/[0.06] p-3.5">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-primary"><RotateCcw className="h-3.5 w-3.5" />Lo has leído {timesRead} veces</p>
+            <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+              {book.status === "finished" && <li>Primera lectura · {displayDate(book.endDate) || "sin fecha"}{book.rating > 0 && ` · ★ ${formatRating(book.rating)}`}</li>}
+              {bookRereads.map((r, i) => <li key={r.id}>Relectura {i + 1} · {displayDate(r.finishedAt)}{r.rating > 0 && ` · ★ ${formatRating(r.rating)}`}</li>)}
+            </ul>
+          </div>
+        )}
+
+        {!reread && book.status === "reading" && (
+          <div className="space-y-2.5 rounded-2xl border border-border/40 p-3.5">
+            {book.totalPages > 0 && (
+              <>
+                <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Progreso</span><span className="font-medium">{book.pagesRead} / {book.totalPages} págs. · {progress}%</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
+                <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  Voy por la página
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min={0}
-                    max={book.totalPages}
-                    defaultValue={book.pagesRead}
-                    onClick={(e) => e.stopPropagation()}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onFocus={(e) => { e.stopPropagation(); (e.target as HTMLInputElement).select(); }}
-                    onKeyDown={(e) => {
-                      e.stopPropagation();
-                      if (e.key === "Enter") {
-                        const val = Math.min(Math.max(0, Number((e.target as HTMLInputElement).value) || 0), book.totalPages);
-                        onUpdate(book.id, { pagesRead: val });
-                      }
-                    }}
-                    onBlur={(e) => {
-                      const val = Math.min(Math.max(0, Number(e.target.value) || 0), book.totalPages);
-                      if (val !== book.pagesRead) onUpdate(book.id, { pagesRead: val });
-                    }}
-                    className="flex-1 h-9 text-sm px-3 rounded-[var(--radius)] border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    placeholder="Páginas leídas"
+                    type="number" min={0} max={book.totalPages} defaultValue={book.pagesRead} key={book.pagesRead}
+                    onBlur={(e) => { const v = Math.max(0, Math.min(book.totalPages, Number(e.target.value) || 0)); if (v !== book.pagesRead) onUpdate(book.id, { pagesRead: v }); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                    className="h-9 w-24 rounded-lg border border-border bg-background px-2 text-sm font-semibold text-foreground outline-none focus:ring-2 focus:ring-primary/40"
                   />
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">/ {book.totalPages}</span>
-                </div>
-
-                {/* Marcar como terminado — con formulario de valoracion */}
-                {!showFinishForm ? (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowFinishForm(true);
-                      setFinishRating(0);
-                      setFinishNotes("");
-                    }}
-                    className="w-full h-9 rounded-[var(--radius)] bg-green-500/20 text-green-400 text-sm font-medium hover:bg-green-500/30 transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Check className="h-4 w-4" />
-                    Marcar como terminado
-                  </button>
-                ) : (
-                  <div className="space-y-3 p-3 rounded-[var(--radius)] bg-muted/30 border border-border/40" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-sm font-medium text-foreground">Valoración</p>
-                    <RatingInput value={finishRating} onChange={setFinishRating} filledClassName="text-accent fill-accent" />
-                    <textarea
-                      value={finishNotes}
-                      onChange={(e) => setFinishNotes(e.target.value)}
-                      onClick={(e) => e.stopPropagation()}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onFocus={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      placeholder="Escribe tu reseña (opcional)"
-                      className="w-full h-20 text-sm px-3 py-2 rounded-[var(--radius)] border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setShowFinishForm(false)}
-                        className="flex-1 h-9 rounded-[var(--radius)] border border-border/50 text-sm font-medium hover:bg-muted/50 transition-colors text-foreground"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        onClick={() => {
-                          onUpdate(book.id, {
-                            status: "finished",
-                            pagesRead: book.totalPages,
-                            rating: finishRating,
-                            notes: finishNotes.trim() || book.notes,
-                          });
-                          setShowDetail(false);
-                          setShowFinishForm(false);
-                        }}
-                        className="flex-1 h-9 rounded-[var(--radius)] bg-green-500/20 text-green-400 text-sm font-medium hover:bg-green-500/30 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <Check className="h-4 w-4" />
-                        Confirmar
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+                </label>
+              </>
             )}
-
-            {book.status === "finished" && (
-              <button type="button" onClick={() => { setShowDetail(false); onReread(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary/20">
-                <RotateCcw className="h-4 w-4" /> Empezar relectura
-              </button>
-            )}
-
-            {/* Actions */}
-            <div className="flex gap-2 pt-1">
-              <button onClick={() => { setShowDetail(false); setShowFinishForm(false); setEditing(true); }} className="flex-1 flex items-center justify-center gap-2 h-9 rounded-[var(--radius)] border border-border/50 text-sm font-medium hover:bg-muted/50 transition-colors text-foreground">
-                <Pencil className="h-3.5 w-3.5" /> Editar
-              </button>
-              <button onClick={() => { setShowDetail(false); setShowFinishForm(false); }} className="flex-1 h-9 rounded-[var(--radius)] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
-                Cerrar
-              </button>
+            <button type="button" onClick={() => { onClose(); onFinish(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />He terminado este libro</button>
+            <div className="flex gap-2">
+              {confirmButton("abandon", "Abandonar", "¿Seguro? Pulsa otra vez", <PauseCircle className="h-3.5 w-3.5" />, () => onUpdate(book.id, { status: "abandoned", endDate: today() }))}
+              {confirmButton("wishlist", "Volver a Wish List", "¿Seguro? Pulsa otra vez", <Heart className="h-3.5 w-3.5" />, () => onMoveToWishlist(book))}
             </div>
           </div>
-        </div>
-      )}
-    </>
+        )}
+
+        {!reread && book.status === "abandoned" && (
+          <button type="button" onClick={() => { onUpdate(book.id, { status: "reading", startDate: book.startDate || today(), endDate: "" }); onClose(); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20">
+            <PlayCircle className="h-4 w-4" />Retomar la lectura
+          </button>
+        )}
+
+        {!reread && book.status === "finished" && (
+          <button type="button" onClick={() => { onClose(); onReread(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20">
+            <RotateCcw className="h-4 w-4" />Empezar relectura
+          </button>
+        )}
+
+        {!reread && (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { onClose(); onEdit(book); }} className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-border/50 text-xs font-medium hover:border-primary/40"><Pencil className="h-3.5 w-3.5" />Editar</button>
+            {confirmButton("delete", "Eliminar", "¿Seguro? Pulsa otra vez", <Trash2 className="h-3.5 w-3.5" />, () => onDelete(book.id), true)}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
+// ---------------------------------------------------------------------------
+// Tarjetas
+// ---------------------------------------------------------------------------
+function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void }) {
+  const rating = entry.reread ? entry.reread.rating : entry.rating;
+  const progress = entry.totalPages > 0 ? Math.min(100, Math.round((entry.pagesRead / entry.totalPages) * 100)) : 0;
+  return (
+    <button type="button" onClick={onOpen} className="group min-w-0 text-left">
+      <div className="book-3d relative mb-2 aspect-[2/3] overflow-hidden rounded-xl bg-muted">
+        <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-full w-full object-cover", entry.status === "abandoned" && "opacity-60 grayscale-[40%]")} iconClassName="h-10 w-10" />
+        {entry.reread && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground shadow"><RotateCcw className="h-3 w-3" />Relectura</span>}
+        {entry.status === "abandoned" && <span className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground ring-1 ring-border backdrop-blur">Abandonado</span>}
+        {entry.status === "reading" && entry.totalPages > 0 && (
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 to-background/50 px-2 pb-2 pt-3 backdrop-blur-[2px]">
+            <div className="mb-1 flex justify-between text-[10px] font-semibold"><span>Leyendo</span><span className="text-primary">{progress}%</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted/70"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div>
+          </div>
+        )}
+      </div>
+      <h3 className="truncate text-sm font-semibold">{entry.title}</h3>
+      <p className="truncate text-xs text-muted-foreground">{entry.author}</p>
+      <p className="mt-0.5 h-[15px] truncate text-[10px] text-primary">{entry.hasSaga && entry.saga ? `${entry.saga}${entry.sagaOrder ? ` #${entry.sagaOrder}` : ""}` : ""}</p>
+      <div className="mt-1 h-3">{rating > 0 && <StarRating rating={rating} sizeClassName="h-3 w-3" />}</div>
+    </button>
+  );
+}
+
+function RowCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void }) {
+  const rating = entry.reread ? entry.reread.rating : entry.rating;
+  const end = entry.reread ? entry.reread.finishedAt : entry.endDate;
+  const progress = entry.totalPages > 0 ? Math.min(100, Math.round((entry.pagesRead / entry.totalPages) * 100)) : 0;
+  return (
+    <button type="button" onClick={onOpen} className="group flex min-w-0 gap-4 rounded-2xl border border-border/40 bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40">
+      <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-28 w-[74px] shrink-0 rounded-lg object-cover shadow", entry.status === "abandoned" && "opacity-60")} fallbackClassName="h-28 w-[74px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-5 w-5" />
+      <div className="min-w-0 flex-1 py-0.5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="line-clamp-2 font-display text-base font-semibold leading-tight">{entry.title}</h3>
+          {entry.reread && <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Relectura" />}
+        </div>
+        <p className="truncate text-xs text-muted-foreground">{entry.author}</p>
+        {entry.hasSaga && entry.saga && <p className="mt-0.5 truncate text-[11px] text-primary">{entry.saga}{entry.sagaOrder ? ` #${entry.sagaOrder}` : ""}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+          {rating > 0 && <StarRating rating={rating} sizeClassName="h-3 w-3" />}
+          {entry.genre && <span>{entry.genre}</span>}
+          {entry.totalPages > 0 && <span>· {entry.totalPages} págs.</span>}
+          {entry.status === "finished" && end && <span>· {displayDate(end)}</span>}
+          {entry.status === "abandoned" && <span className="font-semibold">· Abandonado</span>}
+        </div>
+        {entry.status === "reading" && entry.totalPages > 0 && (
+          <div className="mt-2.5">
+            <div className="mb-1 flex justify-between text-[11px]"><span className="text-muted-foreground">{entry.pagesRead} de {entry.totalPages}</span><span className="font-semibold text-primary">{progress}%</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div>
+          </div>
+        )}
+      </div>
+    </button>
+  );
+}
+
+function SpineTile({ entry, index, onOpen }: { entry: LibraryEntry; index: number; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={`${entry.title} — ${entry.author}`}
+      style={{ zIndex: index }}
+      className={cn(
+        "group relative h-[205px] w-[48px] shrink-0 overflow-hidden rounded-sm border shadow-[3px_4px_8px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-2 sm:h-[230px] sm:w-[56px]",
+        entry.reread ? "border-primary/60" : "border-white/10",
+        entry.status === "abandoned" && "opacity-60",
+      )}
+    >
+      {entry.coverUrl ? (
+        <img src={entry.coverUrl} alt="" className="h-full w-full object-cover object-center opacity-90 transition-opacity group-hover:opacity-100" style={{ transform: "none" }} />
+      ) : (
+        <div className="h-full w-full bg-gradient-to-br from-primary/40 to-primary/10" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-black/40" />
+      <span className="absolute inset-x-1 bottom-2 line-clamp-3 text-center text-[9px] font-semibold leading-tight text-white drop-shadow-md" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>{entry.title}</span>
+      {entry.reread && <span className="absolute left-1 top-1 rounded bg-black/80 p-1 text-primary"><RotateCcw className="h-3 w-3" /></span>}
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Página
+// ---------------------------------------------------------------------------
 export default function LibraryPage() {
-  const { books, loading, addBook, updateBook, deleteBook } = useBooks();
+  // Los mismos libros que el resto de la web: al editar aquí, todas las páginas se enteran.
+  const { books, loading, addBook, updateBook, deleteBook } = useBooksContext();
   const { addItem } = useWishlist();
   const { rereads, addReread } = useRereads();
   const { activeRereads, startReread, updatePages: updateActiveRereadPages, clearActiveReread } = useActiveReread();
+  const { toast } = useToast();
 
   const currentYear = new Date().getFullYear();
   const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
   const [monthFilter, setMonthFilter] = useState<string>("all");
   const { profile } = useProfile();
-  const [viewMode, setViewMode] = useState<"covers" | "grid" | "spine">(profile.preferences.defaultView);
-  // Si la preferencia llega o cambia (p. ej. al guardar el perfil), se aplica.
+  const [viewMode, setViewMode] = useState<ViewMode>(profile.preferences.defaultView);
   useEffect(() => { setViewMode(profile.preferences.defaultView); }, [profile.preferences.defaultView]);
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [formatFilter, setFormatFilter] = useState<string>("all");
@@ -397,6 +386,8 @@ export default function LibraryPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [finishBookId, setFinishBookId] = useState<string | null>(null);
   const [finishRereadId, setFinishRereadId] = useState<string | null>(null);
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
+  const [editingBookId, setEditingBookId] = useState<string | null>(null);
 
   const { goals, saveGoal } = useReadingGoals();
   const [editingGoal, setEditingGoal] = useState(false);
@@ -404,24 +395,25 @@ export default function LibraryPage() {
   const goalInputRef = useRef<HTMLInputElement>(null);
 
   const availableYears = useMemo(() => {
-    const yearSet = new Set<number>();
-    yearSet.add(currentYear);
+    const yearSet = new Set<number>([currentYear]);
     books.forEach((b) => yearSet.add(getBookYear(b)));
     rereads.forEach((reread) => yearSet.add(new Date(`${reread.finishedAt}T12:00:00`).getFullYear()));
     return Array.from(yearSet).sort((a, b) => b - a);
   }, [books, rereads, currentYear]);
+
+  const genreOptions = useMemo(
+    () => [...new Set([...GENRES, ...books.map((b) => b.genre).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "es")),
+    [books],
+  );
 
   const selectedYear = yearFilter === "all" ? null : Number(yearFilter);
   const currentGoal = selectedYear ? (goals[selectedYear] ?? 0) : 0;
 
   const handleGoalSave = () => {
     const val = parseInt(goalInput, 10);
-    if (!isNaN(val) && val >= 0 && selectedYear) {
-      saveGoal(selectedYear, val);
-    }
+    if (!isNaN(val) && val >= 0 && selectedYear) saveGoal(selectedYear, val);
     setEditingGoal(false);
   };
-
   const handleGoalEdit = () => {
     setGoalInput(String(currentGoal || ""));
     setEditingGoal(true);
@@ -437,17 +429,17 @@ export default function LibraryPage() {
     };
     await addItem(wishItem);
     await deleteBook(book.id);
+    toast({ title: "De vuelta a tu Wish List", description: `«${book.title}» te espera allí.` });
   };
 
   const yearBooks = useMemo(() => {
-    let result = books;
-    if (selectedYear) result = result.filter((b) => getBookYear(b) === selectedYear);
-    if (monthFilter !== "all") result = result.filter((b) => getBookMonth(b) === Number(monthFilter));
+    let result = books.filter((b) => b.status !== "want-to-read");
+    if (selectedYear) result = result.filter((b) => b.status === "reading" || getBookYear(b) === selectedYear);
+    if (monthFilter !== "all") result = result.filter((b) => b.status === "reading" || getBookMonth(b) === Number(monthFilter));
     return result;
   }, [books, selectedYear, monthFilter]);
 
   const finishedYearBooks = useMemo(() => yearBooks.filter((b) => b.status === "finished"), [yearBooks]);
-  // Cada relectura terminada cuenta en el año y el mes en que se terminó.
   const yearRereads = useMemo(() => rereads.filter((reread) => {
     const finishedDate = new Date(`${reread.finishedAt}T12:00:00`);
     const matchesYear = selectedYear === null || finishedDate.getFullYear() === selectedYear;
@@ -455,22 +447,16 @@ export default function LibraryPage() {
     return matchesYear && matchesMonth;
   }), [rereads, selectedYear, monthFilter]);
   const finishedReadingsCount = finishedYearBooks.length + yearRereads.length;
-  // El objetivo anual no debe cambiar al filtrar la biblioteca por mes.
   const annualReadingsCount = useMemo(() => selectedYear === null ? 0 :
     books.filter((book) => book.status === "finished" && getBookYear(book) === selectedYear).length +
     rereads.filter((reread) => new Date(`${reread.finishedAt}T12:00:00`).getFullYear() === selectedYear).length,
   [books, rereads, selectedYear]);
   const totalPages = useMemo(() => finishedYearBooks.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, reread) => s + reread.pagesRead, 0), [finishedYearBooks, yearRereads]);
-  const totalSpent = useMemo(() => {
-    return finishedYearBooks.reduce((s, b) => {
-      return s + parsePrice(b.price);
-    }, 0);
-  }, [finishedYearBooks]);
-  const physicalCount = useMemo(() => finishedYearBooks.filter((b) => b.format === "Físico").length, [finishedYearBooks]);
-  const digitalCount = useMemo(() => finishedYearBooks.filter((b) => b.format === "Digital").length, [finishedYearBooks]);
+  const totalSpent = useMemo(() => finishedYearBooks.reduce((s, b) => s + parsePrice(b.price), 0), [finishedYearBooks]);
+  const physicalCount = finishedYearBooks.filter((b) => b.format === "Físico").length;
+  const digitalCount = finishedYearBooks.filter((b) => b.format === "Digital").length;
 
   const filtered = useMemo(() => {
-    // Eventos de relectura solo para esta vista: nunca se crean libros duplicados.
     const rereadEntries: LibraryEntry[] = yearRereads.flatMap((reread) => {
       const original = books.find((book) => book.id === reread.bookId);
       if (!original) return [];
@@ -480,10 +466,7 @@ export default function LibraryPage() {
     const normalizedSearch = search.trim().toLocaleLowerCase();
     if (normalizedSearch) {
       result = result.filter((b) =>
-        [b.title, b.author, b.saga, b.genre, ...(b.tags || [])]
-          .filter(Boolean)
-          .some((value) => value!.toLocaleLowerCase().includes(normalizedSearch))
-      );
+        [b.title, b.author, b.saga, b.genre, ...(b.tags || [])].filter(Boolean).some((value) => value!.toLocaleLowerCase().includes(normalizedSearch)));
     }
     if (statusFilter !== "all") result = result.filter((b) => b.status === statusFilter);
     if (genreFilter !== "all") result = result.filter((b) => b.genre === genreFilter);
@@ -494,15 +477,35 @@ export default function LibraryPage() {
         case "read-asc": return getBookDate(a).getTime() - getBookDate(b).getTime();
         case "added-desc": return new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime();
         case "added-asc": return new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime();
-        case "title-asc": return a.title.localeCompare(b.title);
-        case "title-desc": return b.title.localeCompare(a.title);
-        case "rating-desc": return b.rating - a.rating;
-        case "author-asc": return a.author.localeCompare(b.author);
+        case "title-asc": return a.title.localeCompare(b.title, "es");
+        case "title-desc": return b.title.localeCompare(a.title, "es");
+        case "rating-desc": return b.rating - a.rating || getBookDate(b).getTime() - getBookDate(a).getTime();
+        case "author-asc": return a.author.localeCompare(b.author, "es");
         default: return 0;
       }
     });
     return result;
   }, [yearBooks, yearRereads, books, search, statusFilter, genreFilter, formatFilter, sort]);
+
+  const groups = useMemo(
+    () => GROUPS.map((g) => ({ ...g, entries: filtered.filter((b) => b.status === g.status) })).filter((g) => g.entries.length > 0),
+    [filtered],
+  );
+
+  /** Separadores por mes cuando la lista va por fecha de lectura. */
+  const byMonth = (entries: LibraryEntry[]) => {
+    if (sort !== "read-desc" && sort !== "read-asc") return [{ key: "all", label: "", entries }];
+    const sections: { key: string; label: string; entries: LibraryEntry[] }[] = [];
+    entries.forEach((entry) => {
+      const d = getBookDate(entry);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const label = `${MONTHS[d.getMonth()]}${selectedYear === null || d.getFullYear() !== selectedYear ? ` ${d.getFullYear()}` : ""}`;
+      const last = sections[sections.length - 1];
+      if (last?.key === key) last.entries.push(entry);
+      else sections.push({ key, label, entries: [entry] });
+    });
+    return sections;
+  };
 
   const currentReads = [
     ...books.filter((book) => book.status === "reading").map((book) => ({ book, reread: null })),
@@ -514,49 +517,51 @@ export default function LibraryPage() {
   const finishingBook = books.find((book) => book.id === finishBookId);
   const finishingReread = activeRereads.find((item) => item.id === finishRereadId);
   const finishingRereadBook = books.find((book) => book.id === finishingReread?.bookId);
-
-  const groupedByStatus = useMemo(() => {
-    const groups: { status: ReadingStatus; label: string; books: LibraryEntry[] }[] = [];
-    const statuses: ReadingStatus[] = ["reading", "finished"];
-    for (const s of statuses) {
-      const booksInGroup = filtered.filter((b) => b.status === s && b.status !== "reading");
-      if (booksInGroup.length > 0) {
-        groups.push({ status: s, label: STATUS_LABELS[s] ?? s, books: booksInGroup });
-      }
-    }
-    return groups;
-  }, [filtered]);
+  const openEntry = openEntryId ? filtered.find((e) => e.id === openEntryId) || books.find((b) => b.id === openEntryId) || null : null;
+  const openBookRereads = openEntry && !("reread" in openEntry && openEntry.reread)
+    ? rereads.filter((r) => r.bookId === openEntry.id).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
+    : [];
+  const editingBook = books.find((b) => b.id === editingBookId) || null;
 
   const goalPercent = currentGoal > 0 ? Math.min(100, Math.round((annualReadingsCount / currentGoal) * 100)) : 0;
   const booksRemaining = Math.max(0, currentGoal - annualReadingsCount);
+
   const handleStartReread = async (book: Book) => {
     if (activeRereads.some((item) => item.bookId === book.id)) {
-      window.alert("Ya estás releyendo este libro.");
+      toast({ title: "Ya lo estás releyendo", description: `«${book.title}» ya está en «Releyendo ahora».` });
       return;
     }
     const started = await startReread(book.id);
-    if (!started) window.alert("No se pudo iniciar la relectura. Comprueba que has ejecutado el script de relecturas activas en Supabase.");
+    if (started) toast({ title: "¡Relectura empezada!", description: `«${book.title}» está ahora en «Releyendo ahora».` });
+    else toast({ title: "No se pudo empezar la relectura", description: "Revisa la conexión e inténtalo de nuevo.", variant: "destructive" });
   };
   const handleFinishActiveReread = async ({ startedAt, finishedAt, rating, notes }: { startedAt: string; finishedAt: string; rating: number; notes: string }) => {
     if (!finishingReread || !finishingRereadBook) return false;
     const saved = await addReread({
-      bookId: finishingReread.bookId,
-      startedAt,
-      finishedAt,
-      pagesRead: finishingReread.pagesRead || finishingRereadBook.totalPages || 0,
-      rating,
-      notes,
+      bookId: finishingReread.bookId, startedAt, finishedAt,
+      pagesRead: finishingReread.pagesRead || finishingRereadBook.totalPages || 0, rating, notes,
     });
     if (!saved) return false;
     return clearActiveReread(finishingReread.id);
   };
-  const handleAbandonActiveReread = async (id: string, title: string) => {
-    const confirmed = window.confirm(`¿Abandonar la relectura de “${title}”?\n\nNo contará como lectura terminada ni sumará páginas. El libro original seguirá guardado en tu biblioteca.`);
-    if (!confirmed) return;
+  const handleAbandonActiveReread = async (id: string) => {
     const removed = await clearActiveReread(id);
-    if (!removed) window.alert("No se pudo abandonar la relectura. Inténtalo de nuevo.");
+    if (!removed) toast({ title: "No se pudo abandonar la relectura", description: "Inténtalo de nuevo.", variant: "destructive" });
   };
+  const [confirmAbandonReread, setConfirmAbandonReread] = useState<string | null>(null);
   const activeFilterCount = [statusFilter !== "all", genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
+  const compact = currentReads.length > 1;
+
+  const renderEntries = (entries: LibraryEntry[]) =>
+    viewMode === "covers" ? (
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        {entries.map((entry) => <CoverTile key={entry.id} entry={entry} onOpen={() => setOpenEntryId(entry.id)} />)}
+      </div>
+    ) : (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {entries.map((entry) => <RowCard key={entry.id} entry={entry} onOpen={() => setOpenEntryId(entry.id)} />)}
+      </div>
+    );
 
   return (
     <div className="space-y-8 pb-8">
@@ -566,229 +571,222 @@ export default function LibraryPage() {
         title="Mi Biblioteca"
         description="Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."
         actions={<>
-              <Select value={yearFilter} onValueChange={setYearFilter}>
-                <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-              </Select>
-              <Select value={monthFilter} onValueChange={setMonthFilter}>
-                <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 border-border/50 bg-background/50 text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
-                <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
-              </Select>
-              <ExportBooksButton books={books} />
-              <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} />
+          <Select value={yearFilter} onValueChange={setYearFilter}>
+            <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={monthFilter} onValueChange={setMonthFilter}>
+            <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 border-border/50 bg-background/50 text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
+          </Select>
+          <ExportBooksButton books={books} />
+          <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} />
         </>}
       >
         <div className="space-y-5">
-
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]">
+          <div className={cn("grid gap-4", !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]")}>
             <label className="group flex h-14 items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
               <Search className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
               <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Busca por título, autora, saga, género o etiqueta" aria-label="Buscar en mi biblioteca" />
               {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
             </label>
-            <div className="space-y-3">
-            {currentReads.length ? currentReads.map(({ book: currentRead, reread }) => {
-              const isRereadingNow = Boolean(reread);
-              const currentReadPages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
-              const currentReadProgress = currentRead.totalPages > 0 ? Math.min(100, Math.round((currentReadPages / currentRead.totalPages) * 100)) : 0;
-              return (
-              <div key={reread ? `reread-${reread.id}` : `book-${currentRead.id}`} className="relative overflow-hidden rounded-2xl border border-primary/25 bg-primary/10 p-4">
-                <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
-                <div className="relative flex gap-4">
-                  <BookCoverImage src={currentRead.coverUrl} alt={currentRead.title} title={currentRead.title} className="h-28 w-[76px] rounded-lg object-cover shadow-xl" iconClassName="h-5 w-5" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{isRereadingNow && <RotateCcw className="h-3.5 w-3.5" />}{isRereadingNow ? "Releyendo ahora" : "Leyendo ahora"}</p>
-                    <p className="mt-1 line-clamp-2 break-words font-display text-lg font-semibold leading-tight">{currentRead.title}</p>
-                    <p className="truncate text-sm text-muted-foreground">{currentRead.author}</p>
-                    {currentRead.totalPages > 0 ? <>
-                      <div className="mt-4 flex items-end justify-between gap-3"><p className="text-xs text-muted-foreground">{currentReadPages} de {currentRead.totalPages} páginas</p><p className="text-sm font-semibold text-primary">{currentReadProgress}%</p></div>
-                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-background/60"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${currentReadProgress}%` }} /></div>
-                      <label className="mt-3 grid grid-cols-[minmax(0,1fr)_76px] items-center gap-2 text-xs text-muted-foreground"><span className="min-w-0">Actualizar página</span><input type="number" min={0} max={currentRead.totalPages} defaultValue={currentReadPages} onBlur={(event) => { const pagesRead = Math.max(0, Math.min(currentRead.totalPages, Number(event.target.value) || 0)); event.target.value = String(pagesRead); if (pagesRead !== currentReadPages) { if (reread) updateActiveRereadPages(reread.id, pagesRead); else updateBook(currentRead.id, { pagesRead }); } }} onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} aria-label={`Página actual de ${currentRead.title}`} className="h-9 w-full rounded-lg border border-white/80 bg-white px-2 text-sm font-semibold text-black outline-none focus:border-primary focus:ring-2 focus:ring-primary/30" /></label>
-                    </> : <p className="mt-4 text-xs text-muted-foreground">Añade el total de páginas para seguir tu progreso.</p>}
-                    <button type="button" onClick={() => reread ? setFinishRereadId(reread.id) : setFinishBookId(currentRead.id)} className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary/35 bg-primary/10 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"><Check className="h-3.5 w-3.5" /> {isRereadingNow ? "He terminado esta relectura" : "He terminado este libro"}</button>
-                    {reread && <button type="button" onClick={() => handleAbandonActiveReread(reread.id, currentRead.title)} className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-destructive/25 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /> Abandonar relectura</button>}
-                    {!reread && <button type="button" onClick={() => { if (window.confirm(`¿Devolver “${currentRead.title}” a tu Wish List? Se conservarán todos sus datos y no contará como lectura terminada.`)) handleMoveToWishlist(currentRead); }} className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-border/50 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/45 hover:bg-primary/[0.06] hover:text-primary"><RotateCcw className="h-3.5 w-3.5" /> Volver a Wish List</button>}
+
+            <div className={cn(compact ? "grid gap-3 md:grid-cols-2" : "space-y-3")}>
+              {currentReads.length ? currentReads.map(({ book: currentRead, reread }) => {
+                const isRereadingNow = Boolean(reread);
+                const pages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
+                const progress = currentRead.totalPages > 0 ? Math.min(100, Math.round((pages / currentRead.totalPages) * 100)) : 0;
+                const savePages = (value: string) => {
+                  const pagesRead = Math.max(0, Math.min(currentRead.totalPages, Number(value) || 0));
+                  if (pagesRead === pages) return;
+                  if (reread) updateActiveRereadPages(reread.id, pagesRead);
+                  else updateBook(currentRead.id, { pagesRead });
+                };
+                return (
+                  <div key={reread ? `reread-${reread.id}` : `book-${currentRead.id}`} className={cn("relative overflow-hidden rounded-2xl border border-primary/25 bg-primary/10", compact ? "p-3" : "p-4")}>
+                    <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
+                    <div className="relative flex gap-3">
+                      <button type="button" onClick={() => setOpenEntryId(currentRead.id)} className="shrink-0">
+                        <BookCoverImage src={currentRead.coverUrl} alt={currentRead.title} title={currentRead.title} className={cn("rounded-lg object-cover shadow-xl", compact ? "h-20 w-[54px]" : "h-28 w-[76px]")} iconClassName="h-5 w-5" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{isRereadingNow && <RotateCcw className="h-3.5 w-3.5" />}{isRereadingNow ? "Releyendo ahora" : "Leyendo ahora"}</p>
+                        <p className={cn("mt-0.5 line-clamp-2 break-words font-display font-semibold leading-tight", compact ? "text-sm" : "text-lg")}>{currentRead.title}</p>
+                        {!compact && <p className="truncate text-sm text-muted-foreground">{currentRead.author}</p>}
+                        {currentRead.totalPages > 0 ? (
+                          <>
+                            <div className={cn("flex items-center justify-between gap-2", compact ? "mt-1.5" : "mt-3")}>
+                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                Pág.
+                                <input
+                                  type="number" min={0} max={currentRead.totalPages} defaultValue={pages} key={pages}
+                                  onBlur={(e) => savePages(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                                  aria-label={`Página actual de ${currentRead.title}`}
+                                  className="h-8 w-16 rounded-lg border border-border bg-background px-2 text-sm font-semibold text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                                />
+                                de {currentRead.totalPages}
+                              </label>
+                              <span className="text-sm font-semibold text-primary">{progress}%</span>
+                            </div>
+                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-background/60"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} /></div>
+                          </>
+                        ) : <p className="mt-2 text-xs text-muted-foreground">Añade el total de páginas para seguir tu progreso.</p>}
+                        <div className={cn("flex gap-2", compact ? "mt-2" : "mt-3")}>
+                          <button type="button" onClick={() => reread ? setFinishRereadId(reread.id) : setFinishBookId(currentRead.id)} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-3.5 w-3.5" />{compact ? "Terminado" : isRereadingNow ? "He terminado esta relectura" : "He terminado este libro"}</button>
+                          {reread ? (
+                            <button type="button" onClick={() => { if (confirmAbandonReread !== reread.id) { setConfirmAbandonReread(reread.id); return; } setConfirmAbandonReread(null); handleAbandonActiveReread(reread.id); }} className={cn("flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", confirmAbandonReread === reread.id ? "border-destructive bg-destructive/10 text-destructive" : "border-border/50 text-muted-foreground hover:text-foreground")}>
+                              <PauseCircle className="h-3.5 w-3.5" />{confirmAbandonReread === reread.id ? "¿Seguro?" : !compact && "Dejarla"}
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => setOpenEntryId(currentRead.id)} aria-label="Más opciones" className="flex h-8 items-center justify-center rounded-lg border border-border/50 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground">Más</button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ); }) : (
-              <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border/60 bg-background/30 px-4 py-3 text-sm text-muted-foreground"><BookOpen className="h-5 w-5 text-primary" /> Tu próxima lectura te está esperando.</div>
-            )}
+                );
+              }) : (
+                <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border/60 bg-background/30 px-4 py-3 text-sm text-muted-foreground"><BookOpen className="h-5 w-5 text-primary" /> Tu próxima lectura te está esperando.</div>
+              )}
             </div>
-            <FinishReadingDialog book={finishingBook || null} open={Boolean(finishBookId)} onOpenChange={(open) => { if (!open) setFinishBookId(null); }} onFinish={updateBook} />
-            <FinishRereadDialog book={finishingRereadBook || null} startedAt={finishingReread?.startedAt || ""} pagesRead={finishingReread?.pagesRead || 0} open={Boolean(finishRereadId)} onOpenChange={(open) => { if (!open) setFinishRereadId(null); }} onFinish={handleFinishActiveReread} />
           </div>
 
-          {!loading && (finishedReadingsCount > 0 || yearRereads.length > 0) && <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 sm:grid-cols-4">
-            <div><p className="font-display text-2xl font-semibold">{finishedReadingsCount}</p><p className="text-xs text-muted-foreground">lecturas terminadas{yearRereads.length > 0 ? ` · incluye ${yearRereads.length} relectura${yearRereads.length === 1 ? "" : "s"}` : ""}</p></div>
-            <div><p className="font-display text-2xl font-semibold">{totalPages.toLocaleString()}</p><p className="text-xs text-muted-foreground">páginas vividas</p></div>
-            <div><p className="font-display text-2xl font-semibold">{digitalCount} <span className="text-base text-primary">digitales</span> <span className="text-muted-foreground/50">·</span> {physicalCount} <span className="text-base text-primary">físicos</span></p><p className="text-xs text-muted-foreground">formatos de tus lecturas</p></div>
-            <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${totalSpent.toFixed(0)}€` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
-          </div>}
+          {!loading && finishedReadingsCount > 0 && (
+            <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 sm:grid-cols-4">
+              <div><p className="font-display text-2xl font-semibold">{finishedReadingsCount}</p><p className="text-xs text-muted-foreground">lecturas terminadas{yearRereads.length > 0 ? ` · incluye ${yearRereads.length} relectura${yearRereads.length === 1 ? "" : "s"}` : ""}</p></div>
+              <div><p className="font-display text-2xl font-semibold">{totalPages.toLocaleString("es-ES")}</p><p className="text-xs text-muted-foreground">páginas vividas</p></div>
+              <div><p className="font-display text-2xl font-semibold">{digitalCount} <span className="text-base text-primary">digitales</span> <span className="text-muted-foreground/50">·</span> {physicalCount} <span className="text-base text-primary">físicos</span></p><p className="text-xs text-muted-foreground">formatos de tus lecturas</p></div>
+              <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
+            </div>
+          )}
         </div>
       </PageHeader>
 
       {selectedYear && (
         <section className="rounded-3xl border border-border/40 bg-card p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-4 mb-4">
-            <div className="flex items-center gap-3">
-              <Target className="h-5 w-5 text-primary" />
-              <span className="text-base font-semibold font-body">Objetivo Anual {selectedYear}</span>
-            </div>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3"><Target className="h-5 w-5 text-primary" /><span className="text-base font-semibold">Objetivo anual {selectedYear}</span></div>
             {editingGoal ? (
               <div className="flex items-center gap-2">
-                <input ref={goalInputRef} type="number" min={0} value={goalInput}
-                  onChange={(e) => setGoalInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }}
-                  className="w-20 h-8 text-sm px-2 rounded-[var(--radius)] border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  placeholder="0" />
-                <button onClick={handleGoalSave} className="h-8 px-3 rounded-[var(--radius)] bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                  <Check className="h-4 w-4" />
-                </button>
+                <input ref={goalInputRef} type="number" min={0} value={goalInput} onChange={(e) => setGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }} className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" placeholder="0" />
+                <button onClick={handleGoalSave} className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90" aria-label="Guardar objetivo"><Check className="h-4 w-4" /></button>
               </div>
             ) : (
-              <button onClick={handleGoalEdit}
-                className="flex items-center gap-2 h-8 px-3 rounded-[var(--radius)] text-sm border border-border/50 hover:bg-muted/50 transition-colors text-muted-foreground hover:text-foreground">
-                <Pencil className="h-3.5 w-3.5" />
-                {currentGoal > 0 ? "Editar" : "Fijar objetivo"}
-              </button>
+              <button onClick={handleGoalEdit} className="flex h-8 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"><Pencil className="h-3.5 w-3.5" />{currentGoal > 0 ? "Editar" : "Fijar objetivo"}</button>
             )}
           </div>
           {currentGoal > 0 ? (
             <>
-              <div className="flex items-end gap-8 mb-4">
-                <div>
-                  <p className="text-4xl font-light tracking-tighter font-display text-foreground">{annualReadingsCount}</p>
-                  <p className="text-sm text-muted-foreground">Libros leídos</p>
-                </div>
-                <div>
-                  <p className="text-4xl font-light tracking-tighter font-display text-muted-foreground/60">{currentGoal}</p>
-                  <p className="text-sm text-muted-foreground">Objetivo</p>
-                </div>
-                <div className="ml-auto text-right">
-                  <p className="text-3xl font-light tracking-tighter font-display text-primary">{goalPercent}%</p>
-                  <p className="text-sm text-primary font-medium">{booksRemaining === 0 ? "Objetivo conseguido" : `Faltan ${booksRemaining} libros`}</p>
-                </div>
+              <div className="mb-4 flex items-end gap-8">
+                <div><p className="font-display text-4xl font-light tracking-tighter">{annualReadingsCount}</p><p className="text-sm text-muted-foreground">Libros leídos</p></div>
+                <div><p className="font-display text-4xl font-light tracking-tighter text-muted-foreground/60">{currentGoal}</p><p className="text-sm text-muted-foreground">Objetivo</p></div>
+                <div className="ml-auto text-right"><p className="font-display text-3xl font-light tracking-tighter text-primary">{goalPercent}%</p><p className="text-sm font-medium text-primary">{booksRemaining === 0 ? "¡Objetivo conseguido!" : `Faltan ${booksRemaining} ${booksRemaining === 1 ? "libro" : "libros"}`}</p></div>
               </div>
-              <div className="h-3 rounded-full bg-muted/60 overflow-hidden">
-                <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} />
-              </div>
+              <div className="h-3 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Sin objetivo definido. Haz clic en "Fijar objetivo" para establecer cuántos libros quieres leer este año.</p>
+            <p className="text-sm text-muted-foreground">Sin objetivo definido. Pulsa «Fijar objetivo» para decidir cuántos libros quieres leer este año.</p>
           )}
         </section>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/40 py-4">
         <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-card p-1" role="group" aria-label="Cambiar vista">
-          {[{ value: "covers", label: "Vista de portadas", icon: Image }, { value: "grid", label: "Vista detallada", icon: LayoutGrid }, { value: "spine", label: "Vista de lomos", icon: AlignJustify }].map(({ value, label, icon: Icon }) => (
-            <button key={value} type="button" onClick={() => setViewMode(value as typeof viewMode)} aria-label={label} aria-pressed={viewMode === value} className={`rounded-lg p-2 transition-colors ${viewMode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Icon className="h-4 w-4" /></button>
+          {[{ value: "covers", label: "Vista de portadas", icon: ImageIcon }, { value: "grid", label: "Vista detallada", icon: LayoutGrid }, { value: "spine", label: "Vista de lomos", icon: AlignJustify }].map(({ value, label, icon: Icon }) => (
+            <button key={value} type="button" onClick={() => setViewMode(value as ViewMode)} aria-label={label} title={label} aria-pressed={viewMode === value} className={cn("rounded-lg p-2 transition-colors", viewMode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}><Icon className="h-4 w-4" /></button>
           ))}
         </div>
-        <button type="button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} className="relative flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-card px-3 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"><SlidersHorizontal className="h-4 w-4" /> Filtros {activeFilterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{activeFilterCount}</span>}</button>
+        <div className="flex items-center gap-2">
+          <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
+            <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[200px] rounded-xl text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>{SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+          <button type="button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} className="relative flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-card px-3 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"><SlidersHorizontal className="h-4 w-4" /> Filtros {activeFilterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{activeFilterCount}</span>}</button>
+        </div>
       </div>
 
-      {showFilters && <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border/40 bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
-        <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ReadingStatus | "all")}>
-          <SelectTrigger aria-label="Filtrar por estado" className="w-full lg:w-[170px] h-10 text-sm"><SelectValue placeholder="Estado" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todos los estados</SelectItem><SelectItem value="reading">Leyendo</SelectItem><SelectItem value="finished">Terminado</SelectItem></SelectContent>
-        </Select>
-        <Select value={genreFilter} onValueChange={setGenreFilter}>
-          <SelectTrigger aria-label="Filtrar por género" className="w-full lg:w-[190px] h-10 text-sm"><SelectValue placeholder="Género" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos los géneros</SelectItem>
-            {GENRES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={formatFilter} onValueChange={setFormatFilter}>
-          <SelectTrigger aria-label="Filtrar por formato" className="w-full lg:w-[190px] h-10 text-sm"><SelectValue placeholder="Formato" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos los formatos</SelectItem>
-            {FORMATS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
-          <SelectTrigger aria-label="Ordenar libros" className="w-full lg:w-[220px] h-10 text-sm"><SelectValue placeholder="Ordenar por" /></SelectTrigger>
-          <SelectContent>
-            {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {activeFilterCount > 0 && (
-          <button onClick={() => { setStatusFilter("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Limpiar filtros
-          </button>
-        )}
-      </div>}
+      {showFilters && (
+        <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border/40 bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ReadingStatus | "all")}>
+            <SelectTrigger aria-label="Filtrar por estado" className="h-10 w-full text-sm lg:w-[180px]"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los estados</SelectItem><SelectItem value="reading">Leyendo</SelectItem><SelectItem value="finished">Terminados</SelectItem><SelectItem value="abandoned">Abandonados</SelectItem></SelectContent>
+          </Select>
+          <Select value={genreFilter} onValueChange={setGenreFilter}>
+            <SelectTrigger aria-label="Filtrar por género" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los géneros</SelectItem>{genreOptions.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={formatFilter} onValueChange={setFormatFilter}>
+            <SelectTrigger aria-label="Filtrar por formato" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los formatos</SelectItem>{FORMATS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+          </Select>
+          {activeFilterCount > 0 && <button onClick={() => { setStatusFilter("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground transition-colors hover:text-foreground">Limpiar filtros</button>}
+        </div>
+      )}
 
-      {/* CONTENIDO */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[2/3] rounded-[var(--radius)]" />
-          ))}
+        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {Array.from({ length: 12 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3] rounded-xl" />)}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center space-y-5">
-          <div className="w-28 h-28 rounded-[var(--radius)] bg-primary/10 border border-primary/20 flex items-center justify-center">
-            <BookOpen className="h-12 w-12 text-primary/40" />
-          </div>
+        <div className="flex flex-col items-center justify-center space-y-5 py-24 text-center">
+          <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-primary/20 bg-primary/10"><BookOpen className="h-12 w-12 text-primary/40" /></div>
           <div className="space-y-2">
-            <p className="text-2xl font-light font-display text-foreground tracking-tight">
-              {books.length === 0 ? "Tu historia empieza aquí" : "Ningún libro coincide"}
-            </p>
-            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              {books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : "Prueba a cambiar los filtros o el año seleccionado"}
-            </p>
+            <p className="font-display text-2xl font-light tracking-tight">{books.length === 0 ? "Tu historia empieza aquí" : "Ningún libro coincide"}</p>
+            <p className="mx-auto max-w-sm text-sm text-muted-foreground">{books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : "Prueba a cambiar los filtros, el mes o el año."}</p>
           </div>
         </div>
       ) : (
-        <div className="space-y-10">
-          {groupedByStatus.map(({ status, label, books: groupBooks }) => (
-            <div key={status}>
-              <div className="flex items-center gap-3 mb-5">
-                <h2 className="text-lg font-semibold font-body text-foreground">{label}</h2>
-                <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-full font-medium">{groupBooks.length}</span>
+        <div className="space-y-12">
+          {groups.map(({ status, label, entries }) => (
+            <section key={status}>
+              <div className="mb-5 flex items-center gap-3">
+                <h2 className="font-display text-xl font-semibold">{label}</h2>
+                <span className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground">{entries.length}</span>
               </div>
 
-              {viewMode === "covers" ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-                  {groupBooks.map((book) => (
-                    book.reread ? <RereadCard key={book.id} book={book} mode="covers" /> : <CoverCard key={book.id} book={book} onUpdate={updateBook} onDelete={deleteBook} onReread={handleStartReread} />
-                  ))}
-                </div>
-              ) : viewMode === "grid" ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {groupBooks.map((book, index) => (
-                    book.reread ? <RereadCard key={book.id} book={book} mode="grid" /> : <BookCard key={book.id} book={book} index={index} onUpdate={updateBook} onDelete={deleteBook} onMoveToWishlist={handleMoveToWishlist} />
-                  ))}
-                </div>
-              ) : (
+              {viewMode === "spine" ? (
                 <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40 via-card to-background px-4 pb-7 pt-5 shadow-inner sm:px-6">
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-primary/[0.06] to-transparent" aria-hidden="true" />
                   <div className="relative flex gap-1.5 overflow-x-auto px-1 pb-2 pt-1 sm:gap-2">
-                    {groupBooks.map((book, index) => book.reread ? <RereadCard key={book.id} book={book} mode="spine" /> : (
-                      <div key={book.id}
-                        className="group relative h-[205px] w-[48px] flex-shrink-0 cursor-pointer overflow-hidden rounded-sm border border-white/10 shadow-[3px_4px_8px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-2 hover:shadow-[5px_12px_18px_rgba(0,0,0,0.45)] sm:h-[230px] sm:w-[56px]"
-                        title={`${book.title} — ${book.author}`}
-                        style={{ zIndex: index }}>
-                        {book.coverUrl ? (
-                          <img src={book.coverUrl} alt="" className="h-full w-full object-cover object-center opacity-90 transition-opacity group-hover:opacity-100" />
-                        ) : (
-                          <div className="h-full w-full" style={{ background: `linear-gradient(135deg, hsl(${Math.abs(book.title.charCodeAt(0) * 7 + book.title.charCodeAt(1) * 13) % 360}, 42%, 34%), hsl(${Math.abs(book.title.charCodeAt(0) * 11 + book.title.charCodeAt(1) * 5) % 360}, 38%, 18%))` }} />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-black/40" />
-                        <span className="absolute inset-x-1 bottom-2 line-clamp-3 text-center text-[9px] font-semibold leading-tight text-white drop-shadow-md" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>{book.title}</span>
-                      </div>
-                    ))}
+                    {entries.map((entry, index) => <SpineTile key={entry.id} entry={entry} index={index} onOpen={() => setOpenEntryId(entry.id)} />)}
                   </div>
-                  <div className="absolute bottom-0 left-0 right-0 h-5 border-t border-amber-100/10 bg-gradient-to-b from-amber-100/15 via-amber-900/50 to-amber-950/80 shadow-[0_-4px_10px_rgba(0,0,0,0.25)]" aria-hidden="true" />
+                  <div className="absolute bottom-0 left-0 right-0 h-5 border-t border-border/40 bg-gradient-to-b from-muted/60 to-muted/20 shadow-[0_-4px_10px_rgba(0,0,0,0.25)]" aria-hidden="true" />
                 </div>
-              )}
-            </div>
+              ) : status === "finished" ? (
+                <div className="space-y-8">
+                  {byMonth(entries).map((section) => (
+                    <div key={section.key}>
+                      {section.label && (
+                        <div className="mb-4 flex items-center gap-3">
+                          <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">{section.label}</h3>
+                          <span className="text-xs text-muted-foreground">{section.entries.length} {section.entries.length === 1 ? "lectura" : "lecturas"}</span>
+                          <div className="h-px flex-1 bg-border/40" />
+                        </div>
+                      )}
+                      {renderEntries(section.entries)}
+                    </div>
+                  ))}
+                </div>
+              ) : renderEntries(entries)}
+            </section>
           ))}
         </div>
       )}
+
+      <BookDetailDialog
+        entry={openEntry}
+        bookRereads={openBookRereads}
+        onClose={() => setOpenEntryId(null)}
+        onUpdate={updateBook}
+        onDelete={(id) => { deleteBook(id); toast({ title: "Libro eliminado" }); }}
+        onEdit={(book) => setEditingBookId(book.id)}
+        onFinish={(book) => setFinishBookId(book.id)}
+        onReread={handleStartReread}
+        onMoveToWishlist={handleMoveToWishlist}
+      />
+      {editingBook && <EditBookDialog book={editingBook} open={!!editingBook} onOpenChange={(open) => !open && setEditingBookId(null)} onSave={updateBook} />}
+      <FinishReadingDialog book={finishingBook || null} open={Boolean(finishBookId)} onOpenChange={(open) => { if (!open) setFinishBookId(null); }} onFinish={updateBook} />
+      <FinishRereadDialog book={finishingRereadBook || null} startedAt={finishingReread?.startedAt || ""} pagesRead={finishingReread?.pagesRead || 0} open={Boolean(finishRereadId)} onOpenChange={(open) => { if (!open) setFinishRereadId(null); }} onFinish={handleFinishActiveReread} />
     </div>
   );
 }
