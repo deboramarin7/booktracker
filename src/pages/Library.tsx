@@ -190,7 +190,7 @@ function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onE
             {(book.status === "finished" || reread) && (
               <div className="mt-2.5 flex items-center gap-2">
                 {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" filledClassName="text-primary fill-primary" />}
-                {rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
+                {reread && rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
               </div>
             )}
           </div>
