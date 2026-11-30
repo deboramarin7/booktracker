@@ -71,7 +71,7 @@ export function useReadingHabits() {
     apply(!isMarked);
     const { error } = isMarked
       ? await supabase.from("reading_habits").delete().eq("user_id", user.id).eq("date", dateStr)
-      : await supabase.from("reading_habits").upsert({ user_id: user.id, date: dateStr }, { onConflict: "user_id,date" });
+      : await supabase.from("reading_habits").upsert({ user_id: user.id, date: dateStr }, { onConflict: "user_id,date", ignoreDuplicates: true });
 
     if (error) {
       console.error("Error saving reading day:", error);
