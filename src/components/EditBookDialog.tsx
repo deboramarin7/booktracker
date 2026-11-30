@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import { GENRES, FORMATS, SOURCES, STATUSES } from "@/lib/constants";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface EditBookDialogProps {
   book: Book;
@@ -56,7 +57,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
       pagesRead: status === "finished" ? (Number(totalPages) || 0) : Math.min(Number(pagesRead) || 0, Number(totalPages) || 0),
       startDate: startDate || undefined,
       endDate: endDate || undefined,
-      rating: status === "finished" ? Math.min(5, Math.max(0, Number(rating) || 0)) : 0,
+      rating: status === "finished" ? normalizeRating(Number(rating) || 0) : 0,
       notes,
       tags,
     });
@@ -179,8 +180,8 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
 
           {status === "finished" && (
             <div className="space-y-1.5 animate-fade-in">
-              <Label className="font-body text-sm">Puntuación (0-5)</Label>
-              <Input type="number" value={rating} onChange={(e) => setRating(e.target.value)} min={0} max={5} className="w-24" />
+              <Label className="font-body text-sm">Puntuación (0 a 5, admite un decimal)</Label>
+              <RatingInput value={Number(rating) || 0} onChange={(value) => setRating(String(value))} />
             </div>
           )}
 

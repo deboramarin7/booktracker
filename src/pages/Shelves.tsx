@@ -24,6 +24,7 @@ import type { Book } from "@/hooks/useBooks";
 import { useRereads } from "@/hooks/useRereads";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen } from "lucide-react";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 /** Un hueco en la estantería: un libro, o una relectura de un libro (con su propia fecha). */
 type ShelfEntry = Book & { rereadFinishedAt?: string };
@@ -194,10 +195,10 @@ function SortableBook({ book }: { book: ShelfEntry }) {
           </p>
         )}
         {book.rating > 0 && (
-          <p className="text-amber-400 text-[10px] mt-0.5">
-            {"★".repeat(book.rating)}
-            {"☆".repeat(5 - book.rating)}
-          </p>
+          <div className="mt-0.5 flex items-center gap-1">
+            <StarRating rating={book.rating} sizeClassName="h-2.5 w-2.5" filledClassName="text-amber-400 fill-amber-400" emptyClassName="text-amber-400/40" />
+            <span className="text-[10px] text-amber-400">{formatRating(book.rating)}</span>
+          </div>
         )}
         {book.hasSaga && book.saga && (
           <p className="text-[9px] text-muted-foreground/60 mt-0.5 italic">

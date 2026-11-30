@@ -11,6 +11,7 @@ import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import type { WishItem } from "@/hooks/useWishlist";
 import { GENRES, FORMATS, SOURCES, STATUSES } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface AddBookDialogProps {
   onAdd: (data: Omit<Book, "id" | "addedAt">) => void;
@@ -88,7 +89,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
         status, totalPages: Number(totalPages) || 0,
         pagesRead: status === "finished" ? (Number(totalPages) || 0) : (Number(pagesRead) || 0),
         startDate: startDate || undefined, endDate: endDate || undefined,
-        rating: status === "finished" ? (Number(rating) || 0) : 0,
+        rating: status === "finished" ? normalizeRating(Number(rating) || 0) : 0,
         notes: status === "finished" ? review.trim() : "",
         tags,
       });
@@ -267,12 +268,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
                       </div>
                       <div className="space-y-2 sm:col-span-2">
                         <Label className="font-body text-sm">¿Cuánto te gustó?</Label>
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" onClick={() => setRating(String(value))} aria-label={`${value} estrellas`} className="rounded-md p-1 text-amber-400 transition-transform hover:scale-110">
-                            <Star className={`h-6 w-6 ${value <= Number(rating) ? "fill-current" : "text-muted-foreground/35"}`} />
-                          </button>)}
-                          <span className="ml-2 text-xs text-muted-foreground">{Number(rating) > 0 ? `${rating}/5` : "Sin valorar"}</span>
-                        </div>
+                        <RatingInput value={Number(rating) || 0} onChange={(value) => setRating(String(value))} sizeClassName="h-6 w-6" emptyClassName="text-muted-foreground/35" />
                       </div>
                       <div className="space-y-1.5 sm:col-span-2">
                         <Label className="font-body text-sm" htmlFor="finished-review">

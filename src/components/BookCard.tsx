@@ -11,6 +11,7 @@ import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { STATUS_LABELS, STATUS_COLORS, GENRE_COLORS, FORMAT_COLORS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface BookCardProps {
   book: Book;
@@ -166,19 +167,11 @@ export function BookCard({ book, onUpdate, onDelete, onMoveToWishlist, index }: 
             {/* Rating for finished */}
             {book.status === "finished" && (
               <div className="mt-2 flex items-center gap-1">
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={cn(
-                        "h-4 w-4 transition-colors",
-                        star <= book.rating
-                          ? "fill-[hsl(var(--warm-gold))] text-[hsl(var(--warm-gold))]"
-                          : "text-muted-foreground/15"
-                      )}
-                    />
-                  ))}
-                </div>
+                <StarRating
+                  rating={book.rating}
+                  filledClassName="fill-[hsl(var(--warm-gold))] text-[hsl(var(--warm-gold))]"
+                  emptyClassName="text-muted-foreground/15"
+                />
                 {book.totalPages > 0 && (
                   <span className="text-[10px] text-muted-foreground ml-2">
                     {book.totalPages} pág.

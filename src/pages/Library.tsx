@@ -18,6 +18,7 @@ import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads, type Reread } from "@/hooks/useRereads";
 import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 const GOALS_KEY = "book-tracker-reading-goals";
 function loadGoals(): Record<number, number> {
@@ -79,7 +80,7 @@ function RereadCard({ book, mode }: { book: LibraryEntry; mode: "covers" | "grid
           <DialogHeader className="sr-only"><DialogTitle>Relectura de {book.title}</DialogTitle><DialogDescription>Detalles de esta relectura.</DialogDescription></DialogHeader>
           <div className="flex gap-4 pr-6">
             <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-28 w-20 shrink-0 rounded-xl object-cover shadow-md" />
-            <div className="min-w-0"><p className="text-xs font-medium text-primary">Relectura</p><p className="font-display text-lg font-bold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p>{book.hasSaga && book.saga && <p className="mt-1 text-xs text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}{reread.rating > 0 && <div className="mt-2 flex gap-0.5" aria-label={`${reread.rating} de 5 estrellas`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("h-4 w-4", i <= reread.rating ? "fill-accent text-accent" : "text-muted-foreground/20")} />)}</div>}</div>
+            <div className="min-w-0"><p className="text-xs font-medium text-primary">Relectura</p><p className="font-display text-lg font-bold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p>{book.hasSaga && book.saga && <p className="mt-1 text-xs text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}{reread.rating > 0 && <StarRating rating={reread.rating} className="mt-2" />}</div>
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-border/40 pt-3 text-sm">
             {book.genre && <><span className="text-muted-foreground">Género</span><span className="font-medium">{book.genre}</span></>}
@@ -139,14 +140,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
         </div>
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó?</p>
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} estrellas`} className="rounded-lg p-1 text-amber-400 transition-transform hover:scale-110">
-                <Star className={`h-8 w-8 ${value <= rating ? "fill-current" : "text-muted-foreground/30"}`} />
-              </button>
-            ))}
-            <span className="ml-2 self-center text-sm text-muted-foreground">{rating ? `${rating}/5` : "Opcional"}</span>
-          </div>
+          <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" />
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium" htmlFor="finish-review">Tu reseña <span className="font-normal text-muted-foreground">opcional</span></label>
@@ -217,17 +211,7 @@ function CoverCard({ book, onUpdate, onDelete, onReread }: { book: Book; onUpdat
           </p>
         )}
         {book.rating > 0 && (
-          <div className="flex gap-0.5 mt-1" aria-label={`${book.rating} de 5 estrellas`}>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Star
-                key={i}
-                className={cn(
-                  "h-3 w-3",
-                  i <= book.rating ? "text-accent fill-accent" : "text-muted-foreground/20"
-                )}
-              />
-            ))}
-          </div>
+          <StarRating rating={book.rating} sizeClassName="h-3 w-3" className="mt-1" />
         )}
       </div>
       {editing && (
@@ -249,10 +233,9 @@ function CoverCard({ book, onUpdate, onDelete, onReread }: { book: Book; onUpdat
                   <p className="text-xs text-primary mt-1">{book.saga} #{book.sagaOrder}</p>
                 )}
                 {book.rating > 0 && (
-                  <div className="flex gap-0.5 mt-2">
-                    {[1,2,3,4,5].map(i => (
-                      <Star key={i} className={`h-4 w-4 ${i <= book.rating ? "text-accent fill-accent" : "text-muted-foreground/20"}`} />
-                    ))}
+                  <div className="mt-2 flex items-center gap-2">
+                    <StarRating rating={book.rating} />
+                    <span className="text-xs text-muted-foreground">{formatRating(book.rating)}</span>
                   </div>
                 )}
               </div>
@@ -335,18 +318,7 @@ function CoverCard({ book, onUpdate, onDelete, onReread }: { book: Book; onUpdat
                 ) : (
                   <div className="space-y-3 p-3 rounded-[var(--radius)] bg-muted/30 border border-border/40" onClick={(e) => e.stopPropagation()}>
                     <p className="text-sm font-medium text-foreground">Valoración</p>
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <Star
-                          key={i}
-                          className={cn(
-                            "h-7 w-7 cursor-pointer transition-colors",
-                            i <= finishRating ? "text-accent fill-accent" : "text-muted-foreground/30 hover:text-accent/50"
-                          )}
-                          onClick={() => setFinishRating(i)}
-                        />
-                      ))}
-                    </div>
+                    <RatingInput value={finishRating} onChange={setFinishRating} filledClassName="text-accent fill-accent" />
                     <textarea
                       value={finishNotes}
                       onChange={(e) => setFinishNotes(e.target.value)}

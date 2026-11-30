@@ -89,7 +89,7 @@ function normalizeRows(rows: string[][]): ParsedBook[] {
       const shelf      = idx.shelf >= 0 ? String(cols[idx.shelf] ?? "").trim().toLowerCase() : "";
       const isWishlist = ["to-read", "quiero-leer", "quiero leer", "want to read"].includes(shelf);
       const status     = shelf === "currently-reading" || shelf === "leyendo" ? "reading" as const : "finished" as const;
-      const rating     = idx.rating >= 0 ? Math.min(5, Math.max(0, parseInt(String(cols[idx.rating] ?? "0")) || 0)) : 0;
+      const rating     = idx.rating >= 0 ? Math.min(5, Math.max(0, Math.round((parseFloat(String(cols[idx.rating] ?? "0").replace(",", ".")) || 0) * 10) / 10)) : 0;
       const totalPages = idx.pages >= 0 ? parseInt(String(cols[idx.pages] ?? "0").replace(/\D/g, "") || "0") || 0 : 0;
       const dateRead   = idx.dateRead  >= 0 ? String(cols[idx.dateRead]  ?? "").trim() : "";
       const dateAdded  = idx.dateAdded >= 0 ? String(cols[idx.dateAdded] ?? "").trim() : "";

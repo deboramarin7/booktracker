@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads } from "@/hooks/useRereads";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 const GOALS_KEY = "book-tracker-reading-goals";
 function loadGoals(): Record<number, number> {
@@ -623,7 +624,7 @@ export default function Dashboard() {
               {[
                 { label: `Autores · ${selectedYear}`, value: new Set(yearBooks.map(b => b.author)).size },
                 { label: `Géneros · ${selectedYear}`, value: new Set(yearBooks.filter(b => b.genre).map(b => b.genre)).size },
-                { label: "Valoración media", value: avgRating > 0 ? `${avgRating.toFixed(1)} ★` : "—" },
+                { label: "Valoración media", value: avgRating > 0 ? `${avgRating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : "—" },
               ].filter(s => s.show !== false).map(stat => (
                 <div key={stat.label} className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
                   <p className="text-lg font-bold font-display text-foreground">{stat.value}</p>
@@ -710,7 +711,7 @@ export default function Dashboard() {
                 <BookHighlight
                   book={topRatedBook}
                   label="Mejor valorado"
-                  metric={`${topRatedBook.rating} ★`}
+                  metric={`${formatRating(topRatedBook.rating)} ★`}
                   icon={Star}
                 />
               )}

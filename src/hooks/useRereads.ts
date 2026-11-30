@@ -44,7 +44,7 @@ export function useRereads() {
         startedAt: item.started_at || item.finished_at,
         finishedAt: item.finished_at,
         pagesRead: item.pages_read || 0,
-        rating: item.rating || 0,
+        rating: Number(item.rating) || 0,
         notes: item.notes || "",
       })));
     }
@@ -83,7 +83,7 @@ export function useRereads() {
       startedAt: data.started_at || data.finished_at,
       finishedAt: data.finished_at,
       pagesRead: data.pages_read || 0,
-      rating: data.rating || 0,
+      rating: Number(data.rating) || 0,
       notes: data.notes || "",
     }, ...previous]);
     return true;

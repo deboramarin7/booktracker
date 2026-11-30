@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Share2, Download, Star, BookOpen, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Book } from "@/hooks/useBooks";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 /**
  * Las portadas vienen de dominios externos (Open Library, Amazon...) que no
@@ -179,7 +180,7 @@ export function BestOfYearExport({ year, books }: BestOfYearProps) {
   const handleDownloadCSV = useCallback(() => {
     const headers = ["Puesto", "Título", "Autor/a", "Puntuación", "Género", "Páginas"];
     const rows = topBooks.map((b, i) => [
-      i + 1, b.title, b.author, b.rating, b.genre, b.totalPages,
+      i + 1, b.title, b.author, formatRating(b.rating), b.genre, b.totalPages,
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
@@ -255,7 +256,7 @@ export function BestOfYearExport({ year, books }: BestOfYearProps) {
                   <p style={{ fontSize: "11px", opacity: 0.6 }}>{book.author}</p>
                 </div>
                 <span style={{ fontSize: "12px", color: "gold", flexShrink: 0 }}>
-                  {"★".repeat(book.rating)}
+                  ★ {formatRating(book.rating)}
                 </span>
               </div>
             ))}

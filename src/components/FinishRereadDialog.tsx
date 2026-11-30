@@ -3,6 +3,7 @@ import { Check, RotateCcw, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import type { Book } from "@/hooks/useBooks";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface FinishRereadDialogProps {
   book: Book | null;
@@ -52,7 +53,7 @@ export function FinishRereadDialog({ book, startedAt, pagesRead, open, onOpenCha
           <div><p className="mb-1.5 text-sm font-medium">Inicio</p><input type="date" value={startedAt} disabled className="h-10 w-full rounded-xl border border-border bg-muted/30 px-3 text-sm text-muted-foreground" /></div>
           <div><label className="mb-1.5 block text-sm font-medium" htmlFor="active-reread-end">Fin de relectura</label><input id="active-reread-end" type="date" min={startedAt} value={finishedAt} onChange={(event) => setFinishedAt(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" /></div>
         </div>
-        <div><p className="mb-2 text-sm font-medium">¿Cuánto te gustó esta vez?</p><div className="flex gap-1">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} estrellas`} className="rounded-lg p-1 text-amber-400 transition-transform hover:scale-110"><Star className={`h-8 w-8 ${value <= rating ? "fill-current" : "text-muted-foreground/30"}`} /></button>)}<span className="ml-2 self-center text-sm text-muted-foreground">{rating ? `${rating}/5` : "Opcional"}</span></div></div>
+        <div><p className="mb-2 text-sm font-medium">¿Cuánto te gustó esta vez?</p><RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" /></div>
         <div><label className="mb-2 block text-sm font-medium" htmlFor="active-reread-notes">Reseña de esta relectura <span className="font-normal text-muted-foreground">opcional</span></label><textarea id="active-reread-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} placeholder="¿La has vivido igual que la primera vez?" className="min-h-28 w-full resize-y rounded-xl border border-border bg-background p-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/40" /></div>
         <button type="button" disabled={saving} onClick={finish} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"><Check className="h-4 w-4" />{saving ? "Guardando…" : "Guardar relectura"}</button>
       </DialogContent>

@@ -4,6 +4,7 @@ import { BookCoverImage } from "@/components/BookCoverImage";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { Book } from "@/hooks/useBooks";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface GlobalSearchProps {
   books: Book[];
@@ -115,7 +116,7 @@ export function GlobalSearch({ books, onSelectBook }: GlobalSearchProps) {
                   <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                   <p className="text-[10px] text-muted-foreground/70">
                     {book.status === "finished" ? "Terminado" : "Leyendo"} 
-                    {book.rating > 0 && ` · ${"★".repeat(book.rating)}`}
+                    {book.rating > 0 && ` · ★ ${formatRating(book.rating)}`}
                   </p>
                 </div>
               </button>

@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BookCoverImage } from "@/components/BookCoverImage";
 import type { Book } from "@/hooks/useBooks";
 import { useToast } from "@/hooks/use-toast";
+import { RatingInput, StarRating, formatRating, normalizeRating } from "@/components/RatingStars";
 
 interface RereadBookDialogProps {
   book: Book | null;
@@ -86,8 +87,7 @@ export function RereadBookDialog({ book, open, onOpenChange, onSave }: RereadBoo
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó esta vez?</p>
           <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} estrellas`} className="rounded-lg p-1 text-amber-400 transition-transform hover:scale-110"><Star className={`h-8 w-8 ${value <= rating ? "fill-current" : "text-muted-foreground/30"}`} /></button>)}
-            <span className="ml-2 self-center text-sm text-muted-foreground">{rating ? `${rating}/5` : "Opcional"}</span>
+            <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" />
           </div>
         </div>
 

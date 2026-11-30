@@ -71,7 +71,7 @@ function dbToBook(db: DbBook): Book {
     endDate: db.end_date || undefined,
     pagesRead: db.pages_read,
     totalPages: db.total_pages,
-    rating: db.rating,
+    rating: Number(db.rating) || 0,
     notes: db.notes,
     status: db.status as ReadingStatus,
     tags: db.tags || [],
