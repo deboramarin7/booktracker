@@ -102,7 +102,7 @@ function BookHighlight({ book, label, metric, icon: Icon }: {
   icon: React.ElementType;
 }) {
   return (
-    <div className="flex items-center gap-4 p-4 rounded-xl bg-muted/30 border border-border/30">
+    <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
       <BookCoverImage
         src={book.coverUrl}
         alt={book.title}
@@ -559,7 +559,7 @@ export default function Dashboard() {
                 { label: "Géneros", value: genreData.filter((g) => g.name !== "Sin género").length },
                 { label: "Días leídos", value: daysRead },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-xl border border-border/20 bg-muted/40 p-3 text-center">
+                <div key={stat.label} className="rounded-2xl border border-border/20 bg-muted/40 p-3 text-center">
                   <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{stat.label}</p>
                 </div>
@@ -571,7 +571,7 @@ export default function Dashboard() {
           <section>
             <SectionHeader icon={Heart} title="Tus gustos" subtitle="Los géneros, las voces y los universos que más te han acompañado." />
             <div className="grid gap-4 lg:grid-cols-3">
-              <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-card p-6">
+              <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-card p-6">
                 <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-primary/20 blur-3xl" />
                 <div className="relative">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Tu universo favorito</p>

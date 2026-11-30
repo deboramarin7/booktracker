@@ -578,7 +578,7 @@ export default function ReadingHabits() {
             </Button>
           </div>
 
-          <div className="rounded-xl border border-border/30 bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border/30 bg-card overflow-hidden">
             <div className="grid grid-cols-7">
               {DAY_NAMES.map((name) => (
                 <div

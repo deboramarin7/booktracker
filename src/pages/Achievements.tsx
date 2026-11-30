@@ -351,7 +351,7 @@ export default function Achievements() {
             key={cat}
             onClick={() => setCategoryFilter(categoryFilter === cat ? "all" : cat)}
             className={cn(
-              "text-left rounded-lg border p-4 transition-all",
+              "text-left rounded-2xl border p-4 transition-all",
               categoryFilter === cat
                 ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
                 : "border-border/30 hover:border-border/60 bg-card"
