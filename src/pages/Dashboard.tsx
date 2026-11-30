@@ -124,6 +124,8 @@ function BookHighlight({ book, label, metric, icon: Icon }: {
 }
 
 const BOOK_OF_YEAR_KEY = "book-tracker-book-of-year";
+/** Momento en que se arregló el guardado del libro del año en la cuenta. */
+const SAVE_FIX_DATE = Date.parse("2026-11-30T21:00:00Z");
 
 function BookOfYear({ year, books, monthBooksList, userId }: { year: number; books: Book[]; monthBooksList: Book[][]; userId?: string }) {
   const { toast } = useToast();
@@ -133,32 +135,58 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
   const [winnerId, setWinnerId] = useState("");
 
   useEffect(() => {
-    const load = async () => { try {
-      if (userId) {
-        const { data } = await supabase.from("book_of_year_selections").select("*").eq("user_id", userId).eq("year", year).maybeSingle();
-        if (data) { setMonthlyPicks((data.monthly_picks as Record<string, string>) || {}); setSemifinalists((data.semifinalists as string[]) || []); setFinalists((data.finalists as string[]) || []); setWinnerId(data.winner_id || ""); return; }
+    let cancelled = false;
+    const apply = (sel: { monthlyPicks?: Record<string, string>; semifinalists?: string[]; finalists?: string[]; winnerId?: string }) => {
+      setMonthlyPicks(sel.monthlyPicks || {});
+      setSemifinalists(sel.semifinalists || []);
+      setFinalists(sel.finalists || []);
+      setWinnerId(sel.winnerId || "");
+    };
+    const load = async () => {
+      let local: { monthlyPicks?: Record<string, string>; semifinalists?: string[]; finalists?: string[]; winnerId?: string; updatedAt?: string } | undefined;
+      try { local = JSON.parse(localStorage.getItem(BOOK_OF_YEAR_KEY) || "{}")[String(year)]; } catch { local = undefined; }
+      const hasLocal = Boolean(local && (Object.values(local.monthlyPicks || {}).some(Boolean) || (local.semifinalists || []).length || (local.finalists || []).length || local.winnerId));
+
+      if (!userId) { apply(local || {}); return; }
+      const { data, error } = await supabase.from("book_of_year_selections").select("*").eq("user_id", userId).eq("year", year).maybeSingle();
+      if (cancelled) return;
+      if (error) { console.error("Error loading book of year:", error); apply(local || {}); return; }
+
+      // Manda la versión más reciente. Las copias del navegador anteriores a este
+      // arreglo no tienen fecha: son más nuevas que la cuenta, porque hasta ahora
+      // los cambios nunca llegaban a guardarse allí.
+      const remoteTime = data?.updated_at ? new Date(data.updated_at).getTime() : 0;
+      // Una copia sin fecha sólo gana si la cuenta no se ha guardado desde el arreglo
+      // (así un móvil con una copia vieja no pisa lo que ya se subió desde otro sitio).
+      const localTime = local?.updatedAt
+        ? new Date(local.updatedAt).getTime()
+        : remoteTime < SAVE_FIX_DATE ? Number.POSITIVE_INFINITY : 0;
+      if (hasLocal && (!data || localTime > remoteTime)) {
+        apply(local!);
+        await saveSelection(local!.monthlyPicks || {}, local!.semifinalists || [], local!.finalists || [], local!.winnerId || "");
+        return;
       }
-      const allSelections = JSON.parse(localStorage.getItem(BOOK_OF_YEAR_KEY) || "{}");
-      const selection = allSelections[String(year)] || {};
-      setMonthlyPicks(selection.monthlyPicks || {});
-      setSemifinalists(selection.semifinalists || []);
-      setFinalists(selection.finalists || []);
-      setWinnerId(selection.winnerId || "");
-      if (userId && (Object.keys(selection.monthlyPicks || {}).length || (selection.semifinalists || []).length || (selection.finalists || []).length || selection.winnerId)) {
-        await supabase.from("book_of_year_selections").upsert({ user_id: userId, year, monthly_picks: selection.monthlyPicks || {}, semifinalists: selection.semifinalists || [], finalists: selection.finalists || [], winner_id: selection.winnerId || "", updated_at: new Date().toISOString() }, { onConflict: "user_id,year" });
+      if (data) {
+        apply({
+          monthlyPicks: (data.monthly_picks as Record<string, string>) || {},
+          semifinalists: (data.semifinalists as string[]) || [],
+          finalists: (data.finalists as string[]) || [],
+          winnerId: data.winner_id || "",
+        });
+        return;
       }
-    } catch {
-      setMonthlyPicks({});
-      setSemifinalists([]);
-      setFinalists([]);
-      setWinnerId("");
-    }}; load();
+      apply({});
+    };
+    load();
+    return () => { cancelled = true; };
+    // saveSelection depende de year/userId, que ya están aquí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, userId]);
 
   const saveSelection = async (nextPicks: Record<string, string>, nextSemifinalists: string[], nextFinalists: string[], nextWinner: string) => {
     try {
       const allSelections = JSON.parse(localStorage.getItem(BOOK_OF_YEAR_KEY) || "{}");
-      allSelections[String(year)] = { monthlyPicks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winnerId: nextWinner };
+      allSelections[String(year)] = { monthlyPicks: nextPicks, semifinalists: nextSemifinalists, finalists: nextFinalists, winnerId: nextWinner, updatedAt: new Date().toISOString() };
       localStorage.setItem(BOOK_OF_YEAR_KEY, JSON.stringify(allSelections));
     } catch {
       // Si el navegador no permite guardar localmente, la selección sigue viva durante esta sesión.
