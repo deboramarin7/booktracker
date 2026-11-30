@@ -567,7 +567,7 @@ export default function LibraryPage() {
                 <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
               </Select>
               <Select value={monthFilter} onValueChange={setMonthFilter}>
-                <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-48 border-border/50 bg-background/50 text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 border-border/50 bg-background/50 text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
                 <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
               </Select>
               <ExportBooksButton books={books} />
