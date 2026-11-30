@@ -75,10 +75,21 @@ function RereadCard({ book, mode }: { book: LibraryEntry; mode: "covers" | "grid
         </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Relectura de {book.title}</DialogTitle><DialogDescription>Esta lectura no duplica el libro en tu estantería.</DialogDescription></DialogHeader>
-          <div className="flex items-center gap-4"><BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-28 w-20 rounded-lg object-cover" /><div><p className="font-medium">{book.author}</p><p className="mt-2 text-sm text-muted-foreground">Inicio: {displayDate(reread.startedAt)}</p><p className="text-sm text-muted-foreground">Fin: {displayDate(reread.finishedAt)}</p>{reread.rating > 0 && <p className="mt-1 text-sm text-primary">Valoración: {reread.rating}/5</p>}</div></div>
-          {reread.notes && <p className="whitespace-pre-wrap text-sm">{reread.notes}</p>}
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader className="sr-only"><DialogTitle>Relectura de {book.title}</DialogTitle><DialogDescription>Detalles de esta relectura.</DialogDescription></DialogHeader>
+          <div className="flex gap-4 pr-6">
+            <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-28 w-20 shrink-0 rounded-xl object-cover shadow-md" />
+            <div className="min-w-0"><p className="text-xs font-medium text-primary">Relectura</p><p className="font-display text-lg font-bold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p>{book.hasSaga && book.saga && <p className="mt-1 text-xs text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}{reread.rating > 0 && <div className="mt-2 flex gap-0.5" aria-label={`${reread.rating} de 5 estrellas`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("h-4 w-4", i <= reread.rating ? "fill-accent text-accent" : "text-muted-foreground/20")} />)}</div>}</div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 border-t border-border/40 pt-3 text-sm">
+            {book.genre && <><span className="text-muted-foreground">Género</span><span className="font-medium">{book.genre}</span></>}
+            {book.format && <><span className="text-muted-foreground">Formato</span><span className="font-medium">{book.format}</span></>}
+            {book.totalPages > 0 && <><span className="text-muted-foreground">Páginas</span><span className="font-medium">{book.totalPages}</span></>}
+            {book.source && <><span className="text-muted-foreground">Procedencia</span><span className="font-medium">{book.source}</span></>}
+            <span className="text-muted-foreground">Fechas</span><span className="text-xs font-medium">{reread.startedAt && `${displayDate(reread.startedAt)} → `}{displayDate(reread.finishedAt)}</span>
+          </div>
+          {reread.notes && <div className="border-t border-border/40 pt-3"><p className="mb-1 text-xs text-muted-foreground">Reseña de esta relectura</p><p className="whitespace-pre-wrap text-sm leading-relaxed">{reread.notes}</p></div>}
+          <button type="button" onClick={() => setOpen(false)} className="h-9 w-full rounded-[var(--radius)] bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Cerrar</button>
         </DialogContent>
       </Dialog>
     </>
