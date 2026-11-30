@@ -40,23 +40,34 @@ export interface WishItem {
   source?: string;
   price?: string;
   tags?: string[];
+  notes?: string;
+  addedAt?: string;
 }
 
 interface DbWish {
   id: string;
-  user_id: string;
+  user_id: string | null;
   title: string;
   author: string;
   cover_url: string | null;
-  priority: number;
+  has_saga: boolean | null;
+  saga: string | null;
+  saga_order: string | null;
+  genre: string | null;
+  priority: number | null;
+  status: string | null;
+  total_pages: number | null;
   notes: string;
-  total_pages: number;
-  added_at: string;
+  synopsis: string | null;
+  format?: string | null;
+  source?: string | null;
+  price?: string | null;
+  tags?: string[] | null;
+  added_at: string | null;
 }
 
-// We store saga/genre/status info in the notes field as JSON since the DB table is simpler
-// Actually let's use the notes field to store the extra fields as JSON
-interface ExtraFields {
+/** Formato antiguo: los datos iban como JSON dentro de "notes". */
+interface LegacyFields {
   hasSaga?: boolean;
   saga?: string;
   sagaOrder?: string;
@@ -68,40 +79,62 @@ interface ExtraFields {
   tags?: string[];
 }
 
+const WISH_STATUSES: WishStatus[] = ["Comprado", "Buscar", "En biblioteca", "En kindle"];
+
+function readLegacy(notes: string): LegacyFields | null {
+  if (!notes || !notes.trim().startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(notes);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function dbToWish(db: DbWish): WishItem {
-  let extra: ExtraFields = {};
-  try { extra = JSON.parse(db.notes || "{}"); } catch { /* notas en texto plano, sin campos extra */ }
+  // Si aún queda una fila en el formato antiguo, se lee de ahí.
+  const legacy = readLegacy(db.notes);
+  const status = (legacy?.wishStatus ?? db.status ?? "Buscar") as WishStatus;
   return {
     id: db.id,
     title: db.title,
     author: db.author,
     coverUrl: db.cover_url || undefined,
-    hasSaga: extra.hasSaga || false,
-    saga: extra.saga,
-    sagaOrder: extra.sagaOrder,
-    genre: extra.genre || "",
-    priority: db.priority,
-    status: extra.wishStatus || "Buscar",
+    hasSaga: legacy ? !!legacy.hasSaga : !!db.has_saga,
+    saga: (legacy ? legacy.saga : db.saga) || undefined,
+    sagaOrder: (legacy ? legacy.sagaOrder : db.saga_order) || undefined,
+    genre: (legacy ? legacy.genre : db.genre) || "",
+    priority: db.priority ?? 3,
+    status: WISH_STATUSES.includes(status) ? status : "Buscar",
     totalPages: db.total_pages || 0,
-    format: extra.format,
-    source: extra.source,
-    price: extra.price,
-    tags: extra.tags || [],
+    synopsis: db.synopsis || undefined,
+    format: (legacy ? legacy.format : db.format) || undefined,
+    source: (legacy ? legacy.source : db.source) || undefined,
+    price: (legacy ? legacy.price : db.price) || undefined,
+    tags: (legacy ? legacy.tags : db.tags) || [],
+    notes: legacy ? "" : db.notes || "",
+    addedAt: db.added_at || undefined,
   };
 }
 
-function wishToExtra(item: Omit<WishItem, "id">): string {
-  return JSON.stringify({
-    hasSaga: item.hasSaga,
-    saga: item.saga,
-    sagaOrder: item.sagaOrder,
-    genre: item.genre,
-    wishStatus: item.status,
-    format: item.format,
-    source: item.source,
-    price: item.price,
+function wishToDb(item: Omit<WishItem, "id">) {
+  return {
+    title: item.title,
+    author: item.author,
+    cover_url: item.coverUrl || null,
+    has_saga: !!(item.hasSaga && item.saga),
+    saga: item.hasSaga ? item.saga || null : null,
+    saga_order: item.hasSaga ? item.sagaOrder || null : null,
+    genre: item.genre || null,
+    priority: item.priority,
+    status: item.status,
+    total_pages: item.totalPages || 0,
+    format: item.format || null,
+    source: item.source || null,
+    price: item.price || null,
     tags: item.tags || [],
-  });
+    notes: item.notes || "",
+  };
 }
 
 export function useWishlist() {
@@ -163,7 +196,7 @@ export function useWishlist() {
     if (error) {
       toast({ title: "Error cargando wishlist", description: error.message, variant: "destructive" });
     } else {
-      const loaded = (data as DbWish[]).map(dbToWish);
+      const loaded = (data as unknown as DbWish[]).map(dbToWish);
       setItems(loaded);
       enrichMissingCovers(loaded);
     }
@@ -173,38 +206,26 @@ export function useWishlist() {
   useEffect(() => { fetchItems(); }, [fetchItems]);
 
   const addItem = async (data: Omit<WishItem, "id">) => {
-    if (!userId) return;  // ← AÑADE ESTA LÍNEA
+    if (!userId) return;
     const { data: inserted, error } = await supabase.from("wishlist").insert({
       user_id: userId,
-      title: data.title,
-      author: data.author,
-      cover_url: data.coverUrl || null,
-      priority: data.priority,
-      total_pages: data.totalPages || 0,
-      notes: wishToExtra(data),
+      ...wishToDb(data),
     }).select().single();
 
     if (error) {
       toast({ title: "Error añadiendo a wishlist", description: error.message, variant: "destructive" });
     } else if (inserted) {
-      setItems((prev) => [dbToWish(inserted as DbWish), ...prev]);
+      setItems((prev) => [dbToWish(inserted as unknown as DbWish), ...prev]);
     }
   };
 
   const updateItem = async (id: string, data: Omit<WishItem, "id">) => {
-    const { data: updated, error } = await supabase.from("wishlist").update({
-      title: data.title,
-      author: data.author,
-      cover_url: data.coverUrl || null,
-      priority: data.priority,
-      total_pages: data.totalPages || 0,
-      notes: wishToExtra(data),
-    }).eq("id", id).eq("user_id", userId).select().single();
+    const { data: updated, error } = await supabase.from("wishlist").update(wishToDb(data)).eq("id", id).eq("user_id", userId).select().single();
 
     if (error) {
       toast({ title: "Error actualizando", description: error.message, variant: "destructive" });
     } else if (updated) {
-      setItems((prev) => prev.map((i) => (i.id === id ? dbToWish(updated as DbWish) : i)));
+      setItems((prev) => prev.map((i) => (i.id === id ? dbToWish(updated as unknown as DbWish) : i)));
     }
   };
 

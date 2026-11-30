@@ -307,15 +307,20 @@ export type Database = {
           added_at: string | null
           author: string
           cover_url: string | null
+          format: string | null
           genre: string | null
           has_saga: boolean | null
           id: string
           notes: string
+          notes_backup: string | null
+          price: string | null
           priority: number | null
           saga: string | null
           saga_order: string | null
+          source: string | null
           status: string | null
           synopsis: string | null
+          tags: string[]
           title: string
           total_pages: number | null
           user_id: string | null
@@ -324,15 +329,20 @@ export type Database = {
           added_at?: string | null
           author: string
           cover_url?: string | null
+          format?: string | null
           genre?: string | null
           has_saga?: boolean | null
           id?: string
           notes?: string
+          notes_backup?: string | null
+          price?: string | null
           priority?: number | null
           saga?: string | null
           saga_order?: string | null
+          source?: string | null
           status?: string | null
           synopsis?: string | null
+          tags?: string[]
           title: string
           total_pages?: number | null
           user_id?: string | null
@@ -341,15 +351,20 @@ export type Database = {
           added_at?: string | null
           author?: string
           cover_url?: string | null
+          format?: string | null
           genre?: string | null
           has_saga?: boolean | null
           id?: string
           notes?: string
+          notes_backup?: string | null
+          price?: string | null
           priority?: number | null
           saga?: string | null
           saga_order?: string | null
+          source?: string | null
           status?: string | null
           synopsis?: string | null
+          tags?: string[]
           title?: string
           total_pages?: number | null
           user_id?: string | null

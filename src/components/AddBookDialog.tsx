@@ -18,6 +18,9 @@ import { normalizeRating } from "@/lib/rating";
 interface AddBookDialogProps {
   onAdd: (data: Omit<Book, "id" | "addedAt">) => void;
   onAddToWishlist?: (data: Omit<WishItem, "id">) => void;
+  /** Estado con el que se abre (la Wish List lo abre en "Quiero leerlo"). */
+  defaultStatus?: ReadingStatus;
+  triggerLabel?: string;
 }
 
 const STATUS_HINTS: Record<ReadingStatus, { title: string; description: string }> = {
@@ -38,7 +41,7 @@ function FormSection({ title, description, children }: { title: string; descript
   );
 }
 
-export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
+export function AddBookDialog({ onAdd, onAddToWishlist, defaultStatus = "reading", triggerLabel = "Añadir libro" }: AddBookDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const { profile } = useProfile();
@@ -57,7 +60,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
   const [format, setFormat] = useState(FORMATS[0]);
   const [source, setSource] = useState(SOURCES[0]);
   const [price, setPrice] = useState("");
-  const [status, setStatus] = useState<ReadingStatus>("reading");
+  const [status, setStatus] = useState<ReadingStatus>(defaultStatus);
   const [totalPages, setTotalPages] = useState("");
   const [pagesRead, setPagesRead] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
@@ -72,14 +75,14 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
 
   // Al abrir el diálogo, partir de tus preferencias (formato y género favorito).
   useEffect(() => {
-    if (open) { setFormat(defaultFormat); setGenre(genreOptions[0]); }
+    if (open) { setFormat(defaultFormat); setGenre(genreOptions[0]); setStatus(defaultStatus); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const reset = () => {
     setTitle(""); setAuthor(""); setCoverUrl(""); setSagaName(""); setSagaOrder("");
     setGenre(genreOptions[0]); setFormat(defaultFormat); setSource(SOURCES[0]); setPrice("");
-    setStatus("reading"); setTotalPages(""); setPagesRead("");
+    setStatus(defaultStatus); setTotalPages(""); setPagesRead("");
     setStartDate(new Date().toISOString().slice(0, 10)); setEndDate(""); setRating("0"); setReview("");
     setTags([]); setWishStatus("Buscar"); setWishPriority(3); setShowCoverEditor(false); setShowMoreDetails(false);
   };
@@ -121,7 +124,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist }: AddBookDialogProps) {
       <DialogTrigger asChild>
         <button type="button" className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90">
           <Plus className="h-4 w-4" />
-          Añadir libro
+          {triggerLabel}
         </button>
       </DialogTrigger>
 
