@@ -1,11 +1,11 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { GENRE_COLORS } from "@/lib/constants";
 import { useBooksContext } from "@/components/BooksContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, CalendarRange, Star, Flame, BookMarked, Target, Pencil, Check, Trophy, RotateCcw, Trash2 } from "lucide-react";
+import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth } from "@/lib/dateUtils";
@@ -13,7 +13,6 @@ import { useReadingHabits } from "@/hooks/useReadingHabits";
 import type { Book } from "@/hooks/useBooks";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads } from "@/hooks/useRereads";
 import { formatRating } from "@/lib/rating";
 
@@ -69,11 +68,13 @@ function SectionHeader({ icon: Icon, title, subtitle }: { icon: React.ElementTyp
 }
 
 // --- KPI Card ---
-function KpiCard({ value, label, icon: Icon, accent = false }: {
+function KpiCard({ value, label, icon: Icon, accent = false, hint }: {
   value: string | number;
   label: string;
   icon: React.ElementType;
   accent?: boolean;
+  /** Línea pequeña bajo la cifra, p. ej. la comparación con el año anterior. */
+  hint?: React.ReactNode;
 }) {
   return (
     <Card className="border-border/30 hover:border-border/60 transition-colors">
@@ -85,6 +86,7 @@ function KpiCard({ value, label, icon: Icon, accent = false }: {
         </div>
         <p className="text-3xl font-bold font-display text-foreground tracking-tight">{typeof value === "number" ? value.toLocaleString() : value}</p>
         <p className="text-xs text-muted-foreground mt-1 font-body">{label}</p>
+        {hint && <div className="mt-2 text-xs">{hint}</div>}
       </CardContent>
     </Card>
   );
@@ -121,7 +123,7 @@ function BookHighlight({ book, label, metric, icon: Icon }: {
 
 const BOOK_OF_YEAR_KEY = "book-tracker-book-of-year";
 
-function BookOfYear({ year, books, userId }: { year: number; books: Book[]; userId?: string }) {
+function BookOfYear({ year, books, monthBooksList, userId }: { year: number; books: Book[]; monthBooksList: Book[][]; userId?: string }) {
   const [monthlyPicks, setMonthlyPicks] = useState<Record<string, string>>({});
   const [semifinalists, setSemifinalists] = useState<string[]>([]);
   const [finalists, setFinalists] = useState<string[]>([]);
@@ -221,13 +223,14 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
 
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {MONTH_SHORT.map((month, index) => {
-            const monthBooks = books.filter((book) => getBookMonth(book) === index);
-            const pickedBook = books.find((book) => book.id === monthlyPicks[String(index)]);
+            const monthBooks = monthBooksList[index] ?? [];
+            // Si el libro elegido ya no está en ese mes (cambió de fecha), el mes vuelve a "Elegir libro…".
+            const pickedBook = monthBooks.find((book) => book.id === monthlyPicks[String(index)]);
             return (
               <div key={month} className={`min-h-[102px] rounded-2xl border p-2.5 ${pickedBook ? "border-primary/30 bg-background/45" : "border-border/30 bg-muted/15"}`}>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{month}</p>
                 {monthBooks.length > 0 ? (
-                  <Select value={monthlyPicks[String(index)] || "none"} onValueChange={(value) => selectMonth(index, value === "none" ? "" : value)}>
+                  <Select value={pickedBook ? pickedBook.id : "none"} onValueChange={(value) => selectMonth(index, value === "none" ? "" : value)}>
                     <SelectTrigger className="mt-2 h-8 w-full border-0 bg-transparent px-0 text-xs font-medium shadow-none focus:ring-0">
                       <SelectValue placeholder="Elegir libro…" />
                     </SelectTrigger>
@@ -236,7 +239,7 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
                       {monthBooks.map((book) => <SelectItem key={book.id} value={book.id}>{book.title}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                ) : <p className="mt-3 text-xs text-muted-foreground/55">Sin lecturas</p>}
+                ) : <p className="mt-3 text-xs text-muted-foreground/55">{year > new Date().getFullYear() || (year === new Date().getFullYear() && index > new Date().getMonth()) ? "Por llegar" : "Sin lecturas"}</p>}
                 {pickedBook && <div className="mt-2 flex items-center gap-2"><BookCoverImage src={pickedBook.coverUrl} alt="" title={pickedBook.title} className="h-9 w-6 rounded object-cover shadow-sm" fallbackClassName="h-9 w-6 rounded" /><p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">{pickedBook.title}</p></div>}
               </div>
             );
@@ -302,6 +305,20 @@ function BookOfYear({ year, books, userId }: { year: number; books: Book[]; user
   );
 }
 
+/** Diferencia con el año anterior, en verde si sube. */
+function Delta({ current, previous, previousYear, unit }: { current: number; previous: number; previousYear: number; unit: string }) {
+  if (previous <= 0) return null;
+  const diff = current - previous;
+  if (diff === 0) return <span className="text-muted-foreground">Igual que en {previousYear}</span>;
+  const up = diff > 0;
+  return (
+    <span className={up ? "text-emerald-500" : "text-muted-foreground"}>
+      {up ? <TrendingUp className="mr-1 inline h-3 w-3" /> : <TrendingDown className="mr-1 inline h-3 w-3" />}
+      {up ? "+" : "−"}{Math.abs(diff).toLocaleString("es-ES")} {unit} vs {previousYear}
+    </span>
+  );
+}
+
 export default function Dashboard() {
   const { books } = useBooksContext();
   const { user } = useAuth();
@@ -317,124 +334,39 @@ export default function Dashboard() {
   }, [books, rereads]);
 
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
-  const [selectedHistoryMonth, setSelectedHistoryMonth] = useState<number | null>(null);
 
-  const { goals, saveGoal } = useReadingGoals();
-  const [editingGoal, setEditingGoal] = useState(false);
-  const [goalInput, setGoalInput] = useState("");
-  const goalInputRef = useRef<HTMLInputElement>(null);
+  /** Lecturas de un año: libros terminados + relecturas terminadas (igual que el resto de la web). */
+  const readingsOf = useMemo(() => (year: number): ReadingEvent[] => {
+    const finished = books.filter((b) => b.status === "finished" && getBookYear(b) === year);
+    const rereadEvents = rereads
+      .filter((r) => rereadYear(r.finishedAt) === year)
+      .flatMap((r) => {
+        const original = books.find((b) => b.id === r.bookId);
+        return original ? [makeRereadEvent(original, r)] : [];
+      });
+    return [...finished, ...rereadEvents];
+  }, [books, rereads]);
 
-  const currentGoal = goals[selectedYear] ?? 0;
+  const yearReadingEvents = useMemo(() => readingsOf(selectedYear), [readingsOf, selectedYear]);
+  const prevYearEvents = useMemo(() => readingsOf(selectedYear - 1), [readingsOf, selectedYear]);
+  const yearRereads = useMemo(() => rereads.filter((r) => rereadYear(r.finishedAt) === selectedYear), [rereads, selectedYear]);
 
-  const handleGoalSave = () => {
-    const val = parseInt(goalInput, 10);
-    if (!isNaN(val) && val >= 0) {
-      saveGoal(selectedYear, val);
-    }
-    setEditingGoal(false);
-  };
+  const totalPages = useMemo(() => yearReadingEvents.reduce((s, b) => s + (b.totalPages || 0), 0), [yearReadingEvents]);
+  const prevPages = useMemo(() => prevYearEvents.reduce((s, b) => s + (b.totalPages || 0), 0), [prevYearEvents]);
+  const avgPagesPerBook = yearReadingEvents.length ? Math.round(totalPages / yearReadingEvents.length) : 0;
+  const daysRead = (habits[String(selectedYear)] || []).length;
 
-  const handleGoalEdit = () => {
-    setGoalInput(String(currentGoal || ""));
-    setEditingGoal(true);
-    setTimeout(() => goalInputRef.current?.focus(), 0);
-  };
+  const avgRating = useMemo(() => {
+    const rated = yearReadingEvents.filter((b) => b.rating > 0);
+    return rated.length ? rated.reduce((s, b) => s + b.rating, 0) / rated.length : 0;
+  }, [yearReadingEvents]);
 
-  const yearBooks = useMemo(
-    () => books.filter((b) => b.status === "finished" && getBookYear(b) === selectedYear),
-    [books, selectedYear]
-  );
-
-  const yearRereads = useMemo(
-    () => rereads.filter((reread) => rereadYear(reread.finishedAt) === selectedYear),
-    [rereads, selectedYear]
-  );
-
-  // Una relectura se transforma en un evento de lectura solo para los totales
-  // anuales. No se usa en autores, sagas, estantería ni libro del año.
-  const yearReadingEvents = useMemo(() => {
-    const rereadEvents = yearRereads.flatMap((reread) => {
-      const originalBook = books.find((book) => book.id === reread.bookId);
-      if (!originalBook) return [];
-      return [makeRereadEvent(originalBook, reread)];
-    });
-    return [...yearBooks, ...rereadEvents] as ReadingEvent[];
-  }, [books, yearBooks, yearRereads]);
-
-  const selectedMonthEvents = useMemo(() => {
-    if (selectedHistoryMonth === null) return [];
-    return yearReadingEvents
-      .filter((book) => getReadingEventMonth(book) === selectedHistoryMonth)
-      .sort((first, second) => (second.endDate || "").localeCompare(first.endDate || ""));
-  }, [selectedHistoryMonth, yearReadingEvents]);
-
-  const totalPages = useMemo(() => yearReadingEvents.reduce((s, b) => s + b.totalPages, 0), [yearReadingEvents]);
-
-  const avgPagesPerBook = useMemo(() => {
-    return yearReadingEvents.length > 0 ? Math.round(totalPages / yearReadingEvents.length) : 0;
-  }, [yearReadingEvents, totalPages]);
-
-  // Racha de lectura: se calcula a partir de los mismos datos que la
-  // página de Hábitos (Supabase, vía useReadingHabits), en lugar de leer
-  // una copia local en localStorage que nunca se actualizaba y hacía que
-  // el Dashboard mostrara "0 días" aunque hubiera una racha activa.
-  const streak = useMemo(() => {
-    const allDays = Object.values(habits).flat().sort().reverse();
-    if (allDays.length === 0) return 0;
-    const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
-    if (!allDays.includes(todayStr) && !allDays.includes(yesterdayStr)) return 0;
-    const startDate = allDays.includes(todayStr) ? today : yesterday;
-    let count = 0;
-    const d = new Date(startDate);
-    while (true) {
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      if (allDays.includes(key)) { count++; d.setDate(d.getDate() - 1); } else break;
-    }
-    return count;
-  }, [habits]);
-
-  const mostPages = useMemo(() => {
-    if (yearBooks.length === 0) return null;
-    return yearBooks.reduce((max, b) => (b.totalPages > max.totalPages ? b : max), yearBooks[0]);
-  }, [yearBooks]);
-
-  const leastPages = useMemo(() => {
-    if (yearBooks.length === 0) return null;
-    return yearBooks.filter(b => b.totalPages > 0).reduce((min, b) => (b.totalPages < min.totalPages ? b : min), yearBooks[0]);
-  }, [yearBooks]);
-
-  const topRatedBook = useMemo(() => {
-    const rated = yearBooks.filter(b => b.rating > 0).sort((a, b) => b.rating - a.rating);
-    return rated[0] || null;
-  }, [yearBooks]);
-
-  const authorStats = useMemo(() => {
-    const map: Record<string, { titles: string[]; totalRating: number; ratedCount: number }> = {};
-    yearBooks.forEach((b) => {
-      if (!map[b.author]) map[b.author] = { titles: [], totalRating: 0, ratedCount: 0 };
-      map[b.author].titles.push(b.title);
-      if (b.rating > 0) { map[b.author].totalRating += b.rating; map[b.author].ratedCount++; }
-    });
-    return Object.entries(map)
-      .map(([author, data]) => ({ author, titles: data.titles, count: data.titles.length, avgRating: data.ratedCount > 0 ? (data.totalRating / data.ratedCount) : null }))
-      .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author));
-  }, [yearBooks]);
-
-  const sagaData = useMemo(() => {
-    const map: Record<string, string[]> = {};
-    yearBooks.filter(b => b.hasSaga && b.saga).forEach((b) => { if (!map[b.saga!]) map[b.saga!] = []; map[b.saga!].push(b.title); });
-    return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [yearBooks]);
-
+  // —— Tus gustos ——
   const genreData = useMemo(() => {
     const map: Record<string, number> = {};
-    yearBooks.forEach((b) => { const g = b.genre || "Sin género"; map[g] = (map[g] || 0) + 1; });
+    yearReadingEvents.forEach((b) => { const g = b.genre || "Sin género"; map[g] = (map[g] || 0) + 1; });
     return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [yearBooks]);
+  }, [yearReadingEvents]);
 
   const genreColorMap: Record<string, string> = Object.fromEntries(
     Object.entries(GENRE_COLORS).map(([genre, cls]) => {
@@ -444,238 +376,156 @@ export default function Dashboard() {
   );
   const FALLBACK_COLORS = ["hsl(28,56%,36%)", "hsl(38,72%,50%)", "hsl(142,52%,36%)", "hsl(270,50%,50%)"];
 
+  const topAuthors = useMemo(() => {
+    const map = new Map<string, { count: number; ratingSum: number; rated: number }>();
+    yearReadingEvents.forEach((b) => {
+      const a = map.get(b.author) ?? { count: 0, ratingSum: 0, rated: 0 };
+      a.count++;
+      if (b.rating > 0) { a.ratingSum += b.rating; a.rated++; }
+      map.set(b.author, a);
+    });
+    return [...map.entries()]
+      .map(([author, a]) => ({ author, count: a.count, avg: a.rated ? a.ratingSum / a.rated : null }))
+      .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author))
+      .slice(0, 5);
+  }, [yearReadingEvents]);
+  const authorCount = useMemo(() => new Set(yearReadingEvents.map((b) => b.author)).size, [yearReadingEvents]);
 
+  const topSagas = useMemo(() => {
+    const map = new Map<string, number>();
+    yearReadingEvents.forEach((b) => { if (b.hasSaga && b.saga) map.set(b.saga, (map.get(b.saga) ?? 0) + 1); });
+    return [...map.entries()].map(([saga, count]) => ({ saga, count })).sort((a, b) => b.count - a.count || a.saga.localeCompare(b.saga)).slice(0, 5);
+  }, [yearReadingEvents]);
+  const sagaCount = useMemo(() => new Set(yearReadingEvents.filter((b) => b.hasSaga && b.saga).map((b) => b.saga)).size, [yearReadingEvents]);
 
+  // —— Destacados ——
+  const withPages = yearReadingEvents.filter((b) => b.totalPages > 0);
+  const mostPages = withPages.length ? withPages.reduce((max, b) => (b.totalPages > max.totalPages ? b : max)) : null;
+  const leastPages = withPages.length ? withPages.reduce((min, b) => (b.totalPages < min.totalPages ? b : min)) : null;
+  const topRatedBook = [...yearReadingEvents].filter((b) => b.rating > 0).sort((a, b) => b.rating - a.rating)[0] || null;
 
+  // —— El libro del año: opciones de cada mes (las relecturas cuentan con su libro original) ——
+  const bookOfYearMonths = useMemo(() => {
+    const months: Book[][] = Array.from({ length: 12 }, () => []);
+    yearReadingEvents.forEach((event) => {
+      const original = event.rereadFinishedAt
+        ? books.find((b) => b.id === rereads.find((r) => `reread-${r.id}` === event.id)?.bookId)
+        : event;
+      if (!original) return;
+      const list = months[getReadingEventMonth(event)];
+      if (!list.some((b) => b.id === original.id)) list.push(original);
+    });
+    return months;
+  }, [yearReadingEvents, books, rereads]);
+  const bookOfYearPool = useMemo(() => {
+    const seen = new Map<string, Book>();
+    bookOfYearMonths.flat().forEach((b) => seen.set(b.id, b));
+    return [...seen.values()];
+  }, [bookOfYearMonths]);
 
-  const avgRating = useMemo(() => {
-    const rated = yearBooks.filter(b => b.rating > 0);
-    return rated.length > 0 ? rated.reduce((s, b) => s + b.rating, 0) / rated.length : 0;
-  }, [yearBooks]);
+  const prevYear = selectedYear - 1;
 
   return (
     <div className="space-y-8 pb-8">
-      {/* ═══ HEADER ═══ */}
       <PageHeader
         icon={TrendingUp}
         eyebrow="Tu historia en cifras"
         title="Dashboard"
         description="Descubre el ritmo de tus lecturas y guarda los capítulos más especiales de tu año."
-        actions={<><Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}>
-            <SelectTrigger className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-            </SelectContent>
-          </Select>{yearReadingEvents.length > 0 && (
-          <ShareableStats year={selectedYear} books={yearReadingEvents} />
-        )}</>}
+        actions={<>
+          <Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}>
+            <SelectTrigger aria-label="Seleccionar año" className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
+            <SelectContent>{years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+          </Select>
+          {yearReadingEvents.length > 0 && <ShareableStats year={selectedYear} books={yearReadingEvents} />}
+        </>}
       />
 
-      {/* ═══ OBJETIVO ANUAL ═══ */}
-      <Card className="border-border/30">
-        <CardContent className="p-5">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Target className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold font-body">Objetivo de lectura {selectedYear}</p>
-                {currentGoal > 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {yearReadingEvents.length} de {currentGoal} libros
-                    {yearReadingEvents.length >= currentGoal && <span className="text-emerald-500 ml-1 font-medium">Completado!</span>}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">Sin objetivo definido</p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {editingGoal ? (
-                <>
-                  <input
-                    ref={goalInputRef}
-                    type="number"
-                    min={0}
-                    value={goalInput}
-                    onChange={(e) => setGoalInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }}
-                    className="w-20 h-8 text-sm px-2 rounded-md border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    placeholder="0"
-                  />
-                  <button onClick={handleGoalSave} className="h-8 px-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                    <Check className="h-4 w-4" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={handleGoalEdit}
-                  className="flex items-center gap-1.5 h-8 px-3 rounded-md text-sm border border-border hover:bg-muted/50 transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  {currentGoal > 0 ? "Editar objetivo" : "Fijar objetivo"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {currentGoal > 0 && (
-            <div className="mt-4">
-              <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
-                <span>{Math.round((yearReadingEvents.length / currentGoal) * 100)}%</span>
-                <span>{Math.max(0, currentGoal - yearReadingEvents.length)} por leer</span>
-              </div>
-              <div className="h-2 rounded-full bg-muted/60 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-500"
-                  style={{ width: `${Math.min(100, (yearReadingEvents.length / currentGoal) * 100)}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       {yearReadingEvents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-5">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/50 py-24 text-center">
+          <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
             <BookOpen className="h-9 w-9 text-primary/40" />
           </div>
-          <p className="text-lg text-muted-foreground font-display">No hay libros terminados en {selectedYear}</p>
-          <p className="text-sm text-muted-foreground/60 mt-1">Añade libros y márcalos como terminados para ver tus estadísticas</p>
+          <p className="font-display text-lg text-muted-foreground">No hay libros terminados en {selectedYear}</p>
+          <p className="mt-1 text-sm text-muted-foreground/60">Añade libros y márcalos como terminados para ver tus estadísticas</p>
         </div>
       ) : (
         <>
-          {/* ═══════════════════════════════════════════
-              SECCIÓN 1: KPIs GRANDES
-              ═══════════════════════════════════════════ */}
+          {/* ═══ RESUMEN ═══ */}
           <section>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Resumen de {selectedYear}</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <KpiCard value={yearReadingEvents.length} label={`Libros leídos · ${selectedYear}`} icon={BookOpen} />
-              <KpiCard value={totalPages.toLocaleString()} label={`Páginas totales · ${selectedYear}`} icon={BookMarked} accent />
-              <KpiCard value={avgPagesPerBook} label={`Media / libro · ${selectedYear}`} icon={BarChart3} />
-              <KpiCard value={`${streak} días`} label="Racha de lectura" icon={Flame} accent />
+            <SectionHeader icon={BarChart3} title={`Resumen de ${selectedYear}`} subtitle="Tu año lector en cuatro cifras." />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <KpiCard value={yearReadingEvents.length} label="Libros leídos" icon={BookOpen}
+                hint={<Delta current={yearReadingEvents.length} previous={prevYearEvents.length} previousYear={prevYear} unit="libros" />} />
+              <KpiCard value={totalPages.toLocaleString("es-ES")} label="Páginas leídas" icon={BookMarked} accent
+                hint={<Delta current={totalPages} previous={prevPages} previousYear={prevYear} unit="páginas" />} />
+              <KpiCard value={avgPagesPerBook} label="Páginas por libro (media)" icon={Library} />
+              <KpiCard value={avgRating > 0 ? `${avgRating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : "—"} label="Valoración media" icon={Star} accent />
             </div>
-
-            {/* Secondary stats row */}
-            <div className="grid grid-cols-3 gap-3 mt-4">
+            <div className="mt-4 grid grid-cols-3 gap-3">
               {[
-                { label: `Autores · ${selectedYear}`, value: new Set(yearBooks.map(b => b.author)).size },
-                { label: `Géneros · ${selectedYear}`, value: new Set(yearBooks.filter(b => b.genre).map(b => b.genre)).size },
-                { label: "Valoración media", value: avgRating > 0 ? `${avgRating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : "—" },
-              ].map(stat => (
-                <div key={stat.label} className="text-center p-3 rounded-xl bg-muted/40 border border-border/20">
-                  <p className="text-lg font-bold font-display text-foreground">{stat.value}</p>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>
+                { label: "Autores", value: authorCount },
+                { label: "Géneros", value: genreData.filter((g) => g.name !== "Sin género").length },
+                { label: "Días leídos", value: daysRead },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-xl border border-border/20 bg-muted/40 p-3 text-center">
+                  <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{stat.label}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          {/* ═══ SECCIÓN 2: EL RITMO DE TU AÑO ═══ */}
-          <section className="space-y-6">
-            <SectionHeader icon={TrendingUp} title="El ritmo de tu año" subtitle="Cada portada es un capítulo que ya has vivido." />
-
-            <div className="grid gap-5 xl:grid-cols-[1.45fr_0.55fr]">
-              <div className="rounded-3xl border border-border/40 bg-card p-4 sm:p-6">
-                <div className="mb-5 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="font-display text-xl font-semibold">Tu historia, mes a mes</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Portadas y pequeños hitos en lugar de gráficos impersonales.</p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{yearReadingEvents.length} lecturas</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                  {MONTH_SHORT.map((month, monthIndex) => {
-                    const monthBooks = yearReadingEvents.filter((book) => getReadingEventMonth(book) === monthIndex);
-                    return (
-                      <button
-                        key={month}
-                        type="button"
-                        disabled={monthBooks.length === 0}
-                        onClick={() => setSelectedHistoryMonth(monthIndex)}
-                        aria-label={`Ver las ${monthBooks.length} lecturas de ${month}`}
-                        className={`min-h-[132px] rounded-2xl border p-2 text-left transition-transform duration-200 ${monthBooks.length > 0 ? "border-primary/20 bg-primary/[0.07] hover:-translate-y-1 hover:border-primary/55 focus:outline-none focus:ring-2 focus:ring-primary/40" : "cursor-default border-border/25 bg-muted/15"}`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{month}</span>
-                          <span className={`font-display text-lg font-semibold ${monthBooks.length > 0 ? "text-primary" : "text-muted-foreground/35"}`}>{monthBooks.length}</span>
-                        </div>
-                        <div className="mt-3 flex h-[82px] items-end gap-1 overflow-hidden">
-                          {monthBooks.slice(0, 3).map((book) => (
-                            <BookCoverImage key={book.id} src={book.coverUrl} alt={book.title} title={book.title} className="h-[72px] min-w-0 flex-1 rounded-md object-cover shadow-md" fallbackClassName="h-[72px] min-w-0 flex-1 rounded-md bg-primary/15" iconClassName="h-3 w-3" />
-                          ))}
-                          {monthBooks.length > 3 && <span className="self-end rounded-md bg-background/70 px-1.5 py-1 text-[10px] text-primary">+{monthBooks.length - 3}</span>}
-                          {monthBooks.length === 0 && <span className="mb-1 text-[10px] text-muted-foreground/35">En pausa</span>}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
+          {/* ═══ TUS GUSTOS ═══ */}
+          <section>
+            <SectionHeader icon={Heart} title="Tus gustos" subtitle="Los géneros, las voces y los universos que más te han acompañado." />
+            <div className="grid gap-4 lg:grid-cols-3">
               <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-card p-6">
                 <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-primary/20 blur-3xl" />
                 <div className="relative">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Tu universo favorito</p>
-                  <p className="mt-4 font-display text-3xl font-semibold leading-tight">{genreData[0]?.name || "Aún por descubrir"}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{genreData[0] ? `${genreData[0].value} de ${yearBooks.length} libros este año` : "Termina un libro para verlo aquí."}</p>
-                  {genreData[0] && <div className="mt-6 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((genreData[0].value / yearBooks.length) * 100)}%` }} /></div>}
-                  <div className="mt-6 space-y-2">
-                    {genreData.slice(0, 4).map((genre, index) => (
+                  <p className="mt-3 font-display text-3xl font-semibold leading-tight">{genreData[0]?.name || "Aún por descubrir"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{genreData[0] ? `${genreData[0].value} de ${yearReadingEvents.length} lecturas` : ""}</p>
+                  {genreData[0] && <div className="mt-4 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((genreData[0].value / yearReadingEvents.length) * 100)}%` }} /></div>}
+                  <div className="mt-5 space-y-2">
+                    {genreData.slice(0, 5).map((genre, index) => (
                       <div key={genre.name} className="flex items-center justify-between text-xs">
-                        <span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: genreColorMap[genre.name] || FALLBACK_COLORS[index % FALLBACK_COLORS.length] }} /> <span className="truncate">{genre.name}</span></span>
+                        <span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: genreColorMap[genre.name] || FALLBACK_COLORS[index % FALLBACK_COLORS.length] }} /><span className="truncate">{genre.name}</span></span>
                         <span className="font-semibold text-foreground">{genre.value}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
+
+              <TopList
+                icon={User}
+                title="Autores más leídos"
+                total={`${authorCount} en total`}
+                items={topAuthors.map((a) => ({ key: a.author, name: a.author, count: a.count, extra: a.avg ? `★ ${a.avg.toLocaleString("es-ES", { maximumFractionDigits: 1 })}` : undefined }))}
+                empty="Aún no hay autores este año."
+              />
+              <TopList
+                icon={Layers}
+                title="Sagas más leídas"
+                total={`${sagaCount} en total`}
+                items={topSagas.map((s) => ({ key: s.saga, name: s.saga, count: s.count }))}
+                empty="Ningún libro de saga este año."
+              />
             </div>
           </section>
 
-      <BookOfYear year={selectedYear} books={yearBooks} userId={user?.id} />
-
-          {/* ═══════════════════════════════════════════
-              SECCIÓN 3: DETALLE
-              ═══════════════════════════════════════════ */}
-          <section className="space-y-6">
-            <SectionHeader icon={BookOpen} title="Detalles" subtitle="Autores, sagas y libros destacados" />
-
-            {/* Highlighted books */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {topRatedBook && (
-                <BookHighlight
-                  book={topRatedBook}
-                  label="Mejor valorado"
-                  metric={`${formatRating(topRatedBook.rating)} ★`}
-                  icon={Star}
-                />
-              )}
-              {mostPages && (
-                <BookHighlight
-                  book={mostPages}
-                  label="Más páginas"
-                  metric={`${mostPages.totalPages.toLocaleString()} pág.`}
-                  icon={TrendingUp}
-                />
-              )}
-              {leastPages && leastPages.id !== mostPages?.id && (
-                <BookHighlight
-                  book={leastPages}
-                  label="Menos páginas"
-                  metric={`${leastPages.totalPages.toLocaleString()} pág.`}
-                  icon={TrendingDown}
-                />
-              )}
+          {/* ═══ DESTACADOS ═══ */}
+          <section>
+            <SectionHeader icon={Star} title="Destacados" subtitle="Los libros que marcaron tu año." />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {topRatedBook && <BookHighlight book={topRatedBook} label="Mejor valorado" metric={`${formatRating(topRatedBook.rating)} ★`} icon={Star} />}
+              {mostPages && <BookHighlight book={mostPages} label="Más páginas" metric={`${mostPages.totalPages.toLocaleString("es-ES")} páginas`} icon={TrendingUp} />}
+              {leastPages && <BookHighlight book={leastPages} label="Menos páginas" metric={`${leastPages.totalPages.toLocaleString("es-ES")} páginas`} icon={TrendingDown} />}
             </div>
 
             {yearRereads.length > 0 && (
-              <Card className="border-primary/20 bg-primary/[0.035]">
+              <Card className="mt-4 border-primary/20 bg-primary/[0.035]">
                 <CardContent className="p-5 sm:p-6">
                   <div className="mb-4 flex items-center gap-2">
                     <div className="rounded-xl bg-primary/10 p-2"><RotateCcw className="h-4 w-4 text-primary" /></div>
@@ -700,7 +550,7 @@ export default function Dashboard() {
                               const removed = await deleteReread(reread.id);
                               if (!removed) window.alert("No se pudo eliminar la relectura. Inténtalo de nuevo.");
                             }}
-                            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/30"
+                            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -711,124 +561,47 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             )}
-
-            {/* Authors & Sagas */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {authorStats.length > 0 && (
-                <Card className="border-border/30">
-                  <CardContent className="pt-6">
-                    <p className="text-sm font-semibold font-body text-foreground mb-4 flex items-center gap-2">
-                      <User className="h-4 w-4 text-primary/60" />
-                      Autores leídos
-                      <span className="text-xs text-muted-foreground font-normal">({authorStats.length})</span>
-                    </p>
-                    <div className="space-y-4">
-                      {authorStats.map(({ author, titles, count, avgRating: authorAvg }) => (
-                        <div key={author} className="p-3 rounded-lg bg-muted/20 border border-border/15">
-                          <div className="flex items-center justify-between mb-1">
-                            <p className="font-semibold text-sm font-display">{author}</p>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-muted-foreground">{count} {count === 1 ? "libro" : "libros"}</span>
-                              {authorAvg !== null && (
-                                <span className="flex items-center gap-0.5 text-xs text-amber-500">
-                                  <Star className="h-3 w-3 fill-amber-500" />
-                                  {authorAvg.toFixed(1)}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-1 mt-1.5">
-                            {titles.map((t) => (
-                              <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-primary/8 text-muted-foreground">{t}</span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-              {sagaData.length > 0 && (
-                <Card className="border-border/30">
-                  <CardContent className="pt-6">
-                    <p className="text-sm font-semibold font-body text-foreground mb-4 flex items-center gap-2">
-                      <Library className="h-4 w-4 text-primary/60" />
-                      Sagas leídas
-                      <span className="text-xs text-muted-foreground font-normal">({sagaData.length})</span>
-                    </p>
-                    <div className="space-y-4">
-                      {sagaData.map(([saga, titles]) => (
-                        <div key={saga} className="p-3 rounded-lg bg-muted/20 border border-border/15">
-                          <div className="flex items-center justify-between mb-1">
-                            <p className="font-semibold text-sm font-display">{saga}</p>
-                            <span className="text-xs text-muted-foreground">{titles.length} {titles.length === 1 ? "libro" : "libros"}</span>
-                          </div>
-                          <div className="flex flex-wrap gap-1 mt-1.5">
-                            {titles.map((t) => (
-                              <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-primary/8 text-muted-foreground">{t}</span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Book covers gallery */}
-            <Card className="border-border/30">
-              <CardContent className="pt-6">
-                <p className="text-sm font-semibold font-body text-foreground mb-4 flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-primary/60" />
-                  Portadas de {selectedYear}
-                  <span className="text-xs text-muted-foreground font-normal">({yearBooks.length} libros)</span>
-                </p>
-                <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3">
-                  {yearBooks.map((book) => (
-                    <div key={book.id} className="group relative">
-                      <BookCoverImage
-                        src={book.coverUrl}
-                        alt={book.title}
-                        title={book.title}
-                        className="w-full aspect-[2/3] object-cover rounded-lg shadow-md group-hover:shadow-lg transition-all duration-200 group-hover:scale-105"
-                        fallbackClassName="w-full aspect-[2/3] rounded-lg"
-                      />
-                      <div className="absolute inset-0 bg-foreground/70 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-lg flex items-end p-1.5">
-                        <p className="text-background text-[10px] leading-tight font-medium line-clamp-3">{book.title}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
           </section>
+
+          {/* ═══ EL LIBRO DEL AÑO ═══ */}
+          <BookOfYear year={selectedYear} books={bookOfYearPool} monthBooksList={bookOfYearMonths} userId={user?.id} />
         </>
       )}
-      <Dialog open={selectedHistoryMonth !== null} onOpenChange={(open) => { if (!open) setSelectedHistoryMonth(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary"><CalendarRange className="h-3.5 w-3.5" /> Tu historia lectora</p>
-            <DialogTitle className="font-display text-2xl">{selectedHistoryMonth === null ? "Lecturas" : `${MONTH_SHORT[selectedHistoryMonth]} ${selectedYear}`}</DialogTitle>
-            <DialogDescription>{selectedMonthEvents.length} {selectedMonthEvents.length === 1 ? "lectura terminada" : "lecturas terminadas"} este mes.</DialogDescription>
-          </DialogHeader>
-          <div className="mt-2 space-y-2">
-            {selectedMonthEvents.map((book) => {
-              const isReread = book.id.startsWith("reread-");
-              return (
-                <div key={book.id} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/[0.13] p-3">
-                  <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-16 w-11 shrink-0 rounded-lg object-cover shadow-sm" fallbackClassName="h-16 w-11 shrink-0 rounded-lg" />
-                  <div className="min-w-0">
-                    <p className="font-display font-semibold leading-tight">{book.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{book.author}</p>
-                    {isReread && <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-primary"><RotateCcw className="h-3 w-3" /> Relectura</span>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
+  );
+}
+
+/** Lista corta (top 5) con enlace a la página completa de Autores y Sagas. */
+function TopList({ icon: Icon, title, total, items, empty }: {
+  icon: React.ElementType;
+  title: string;
+  total: string;
+  items: { key: string; name: string; count: number; extra?: string }[];
+  empty: string;
+}) {
+  const max = Math.max(1, ...items.map((i) => i.count));
+  return (
+    <Card className="border-border/30">
+      <CardContent className="flex h-full flex-col p-6">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-2 font-display text-base font-semibold"><Icon className="h-4 w-4 text-primary" /> {title}</p>
+          <span className="text-xs text-muted-foreground">{total}</span>
+        </div>
+        {items.length ? (
+          <ol className="space-y-3">
+            {items.map((item, i) => (
+              <li key={item.key}>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-2"><span className="w-4 text-xs text-muted-foreground">{i + 1}</span><span className="truncate font-medium">{item.name}</span></span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{item.extra && <span className="mr-2 text-amber-500">{item.extra}</span>}{item.count} {item.count === 1 ? "libro" : "libros"}</span>
+                </div>
+                <div className="ml-6 mt-1 h-1 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-primary/70" style={{ width: `${(item.count / max) * 100}%` }} /></div>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="text-sm text-muted-foreground">{empty}</p>}
+        <Link to="/autores-sagas" className="mt-auto pt-4 text-xs font-medium text-primary hover:underline">Ver todos en Autores y Sagas →</Link>
+      </CardContent>
+    </Card>
   );
 }
