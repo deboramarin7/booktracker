@@ -67,8 +67,8 @@ interface ShareableStatsProps {
 }
 
 const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const MOSAIC_COLUMNS = 6;
-const MOSAIC_ROWS = 3;
+const MOSAIC_COLUMNS = 8;
+const MOSAIC_ROWS = 4;
 const SPINE_COLORS = ["#7c3aed", "#0f766e", "#b91c1c", "#b45309", "#1d4ed8", "#be185d", "#15803d", "#c2410c", "#0e7490"];
 
 type ShareEntry = Book & { rereadFinishedAt?: string };
@@ -123,13 +123,14 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
     const genre = mostCommon(entries.map((b) => b.genre));
     if (genre) list.push({ label: "Género favorito", value: genre.value, detail: `${genre.count} libro${genre.count !== 1 ? "s" : ""}` });
     const author = mostCommon(entries.map((b) => b.author));
-    if (author) list.push({ label: "Autora/or del año", value: author.value, detail: `${author.count} libro${author.count !== 1 ? "s" : ""}` });
+    if (author) list.push({ label: "Autor/a del año", value: author.value, detail: `${author.count} libro${author.count !== 1 ? "s" : ""}` });
     const month = mostCommon(entries.map((b) => String(entryDate(b).getMonth())));
     if (month) list.push({ label: "Mes más lector", value: capitalize(MONTH_NAMES[Number(month.value)]), detail: `${month.count} libro${month.count !== 1 ? "s" : ""}` });
     const rated = entries.filter((b) => b.rating > 0);
     if (rated.length) {
       const avg = rated.reduce((s, b) => s + b.rating, 0) / rated.length;
-      list.push({ label: "Valoración media", value: `${avg.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★`, detail: `${rated.length} valorados` });
+      const best = Math.max(...rated.map((b) => b.rating));
+      list.push({ label: "Valoración media", value: `${avg.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★`, detail: `tu mejor nota: ${formatRating(best)} ★` });
     }
     return list;
   }, [entries]);
@@ -204,7 +205,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             </div>
 
             {/* Mosaico de portadas */}
-            <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "5px" }}>
+            <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "4px" }}>
               {tiles.map((book, i) => {
                 return book.coverUrl && !failedCovers.has(book.id) ? (
                   <CoverImg
@@ -258,7 +259,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             {/* Pie */}
             <div style={{ marginTop: "auto", textAlign: "center" }}>
               <div style={{ width: "34px", height: "2px", background: accent, margin: "0 auto 10px" }} />
-              <p style={{ fontFamily: sans, fontSize: "8px", letterSpacing: "2px", textTransform: "uppercase", opacity: 0.6, margin: 0 }}>Tu rincón lector</p>
+              <p style={{ fontFamily: sans, fontSize: "9px", letterSpacing: "1.6px", opacity: 0.75, margin: 0 }}>mybooktracker.net</p>
             </div>
           </div>
         </div>
