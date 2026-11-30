@@ -51,7 +51,16 @@ function CoverImg({ url, style, onFail }: { url: string; style: React.CSSPropert
  * ahí se guarda con una pulsación mantenida sobre la tarjeta.
  */
 async function shareOrDownloadImage(node: HTMLElement, filename: string) {
-  const dataUrl = await toPng(node, { pixelRatio: 3, cacheBust: true, skipFonts: true });
+  // La tarjeta está centrada con margen automático; al exportar hay que quitarlo,
+  // porque la librería lo copia y desplaza la imagen (franja blanca y borde cortado).
+  const dataUrl = await toPng(node, {
+    pixelRatio: 3,
+    cacheBust: true,
+    skipFonts: true,
+    width: node.offsetWidth,
+    height: node.offsetHeight,
+    style: { margin: "0" },
+  });
   const link = document.createElement("a");
   link.download = filename;
   link.href = dataUrl;
