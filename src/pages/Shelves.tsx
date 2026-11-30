@@ -20,7 +20,12 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Book } from "@/hooks/useBooks";
+import { useRereads } from "@/hooks/useRereads";
+import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen } from "lucide-react";
+
+/** Un hueco en la estantería: un libro, o una relectura de un libro (con su propia fecha). */
+type ShelfEntry = Book & { rereadFinishedAt?: string };
 
 const SHELF_ORDER_KEY = "book-tracker-shelf-order";
 
@@ -33,16 +38,32 @@ function getBooksPerShelf() {
   return 14;
 }
 
-function loadOrder(): string[] {
+// "Todos" conserva la clave de siempre (así no se pierde el orden que ya tenías);
+// cada año guarda su propio orden.
+function orderKey(view: string) {
+  return view === "all" ? SHELF_ORDER_KEY : `${SHELF_ORDER_KEY}-${view}`;
+}
+
+function loadOrder(view: string): string[] | null {
   try {
-    return JSON.parse(localStorage.getItem(SHELF_ORDER_KEY) || "[]");
+    const raw = localStorage.getItem(orderKey(view));
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-function saveOrder(order: string[]) {
-  localStorage.setItem(SHELF_ORDER_KEY, JSON.stringify(order));
+function saveOrder(view: string, order: string[]) {
+  try {
+    localStorage.setItem(orderKey(view), JSON.stringify(order));
+  } catch {
+    /* almacenamiento no disponible: el orden sólo dura esta sesión */
+  }
+}
+
+function entryTime(entry: ShelfEntry): number {
+  const d = parseFlexibleDate(entry.rereadFinishedAt ?? entry.endDate ?? entry.startDate ?? entry.addedAt);
+  return d ? d.getTime() : 0;
 }
 
 function getSpineColor(title: string): string {
@@ -81,7 +102,7 @@ function getSpineTextColor(title: string): string {
   return colors[idx];
 }
 
-function SortableBook({ book }: { book: Book }) {
+function SortableBook({ book }: { book: ShelfEntry }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: book.id });
@@ -152,12 +173,25 @@ function SortableBook({ book }: { book: Book }) {
               </span>
             </div>
           )}
+          {book.rereadFinishedAt && (
+            <span
+              className="absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-md"
+              aria-label="Relectura"
+            >
+              ↻
+            </span>
+          )}
         </div>
       </TooltipTrigger>
 
       <TooltipContent side="top" className="max-w-[180px] bg-popover/95 backdrop-blur-sm">
         <p className="text-xs font-semibold">{book.title}</p>
         <p className="text-[10px] text-muted-foreground">{book.author}</p>
+        {book.rereadFinishedAt && (
+          <p className="text-[10px] text-primary mt-0.5">
+            Relectura · {parseFlexibleDate(book.rereadFinishedAt)?.toLocaleDateString("es-ES")}
+          </p>
+        )}
         {book.rating > 0 && (
           <p className="text-amber-400 text-[10px] mt-0.5">
             {"★".repeat(book.rating)}
@@ -177,6 +211,9 @@ function SortableBook({ book }: { book: Book }) {
 
 export default function Shelves() {
   const { books, updateBook } = useBooksContext();
+  const { rereads } = useRereads();
+  const currentYear = new Date().getFullYear();
+  const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [booksPerShelf, setBooksPerShelf] = useState(getBooksPerShelf);
   const [groupBySaga, setGroupBySaga] = useState(false);
@@ -193,30 +230,58 @@ export default function Shelves() {
     [books]
   );
 
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([currentYear]);
+    finishedBooks.forEach((b) => years.add(getBookYear(b)));
+    rereads.forEach((r) => {
+      const d = parseFlexibleDate(r.finishedAt);
+      if (d) years.add(d.getFullYear());
+    });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [finishedBooks, rereads, currentYear]);
+
+  // Lo que se ve en la pestaña elegida.
+  // - Un año: libros terminados ese año + relecturas terminadas ese año.
+  // - Todos: cada libro una sola vez (las relecturas no duplican la portada).
+  const viewEntries = useMemo<ShelfEntry[]>(() => {
+    if (yearFilter === "all") return finishedBooks;
+    const year = Number(yearFilter);
+    const bookMap = new Map(books.map((b) => [b.id, b]));
+    const rereadEntries: ShelfEntry[] = rereads.flatMap((r) => {
+      const original = bookMap.get(r.bookId);
+      const d = parseFlexibleDate(r.finishedAt);
+      if (!original || !d || d.getFullYear() !== year) return [];
+      return [{ ...original, id: `reread-${r.id}`, rating: r.rating || original.rating, rereadFinishedAt: r.finishedAt }];
+    });
+    return [...finishedBooks.filter((b) => getBookYear(b) === year), ...rereadEntries];
+  }, [yearFilter, finishedBooks, books, rereads]);
+
   useEffect(() => {
-    const saved = loadOrder();
-    const finishedIds = new Set(finishedBooks.map((b) => b.id));
-    const existing = saved.filter((id) => finishedIds.has(id));
-    const newIds = finishedBooks
-      .filter((b) => !existing.includes(b.id))
-      .map((b) => b.id);
+    const saved = loadOrder(yearFilter) ?? [];
+    const viewIds = new Set(viewEntries.map((b) => b.id));
+    const existing = saved.filter((id) => viewIds.has(id));
+    const existingSet = new Set(existing);
+    // Lo nuevo se añade al final; en un año, por orden de fecha de lectura.
+    const fresh = viewEntries.filter((b) => !existingSet.has(b.id));
+    if (yearFilter !== "all") fresh.sort((a, b) => entryTime(a) - entryTime(b));
+    const newIds = fresh.map((b) => b.id);
 
     const merged = [...existing, ...newIds];
     setOrderedIds(merged);
 
-    if (newIds.length > 0) saveOrder(merged);
-  }, [finishedBooks]);
+    if (newIds.length > 0) saveOrder(yearFilter, merged);
+  }, [viewEntries, yearFilter]);
 
   const orderedBooks = useMemo(() => {
-    const bookMap = new Map(finishedBooks.map((b) => [b.id, b]));
+    const bookMap = new Map(viewEntries.map((b) => [b.id, b]));
     const ordered = orderedIds
       .map((id) => bookMap.get(id))
-      .filter(Boolean) as Book[];
+      .filter(Boolean) as ShelfEntry[];
 
     if (!groupBySaga) return ordered;
 
-    const sagaGroups = new Map<string, Book[]>();
-    const individuals: Book[] = [];
+    const sagaGroups = new Map<string, ShelfEntry[]>();
+    const individuals: ShelfEntry[] = [];
 
     ordered.forEach((book) => {
       if (book.hasSaga && book.saga) {
@@ -239,7 +304,7 @@ export default function Shelves() {
     });
 
     return [...Array.from(sagaGroups.values()).flat(), ...individuals];
-  }, [orderedIds, finishedBooks, groupBySaga]);
+  }, [orderedIds, viewEntries, groupBySaga]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -255,15 +320,16 @@ export default function Shelves() {
       setOrderedIds((prev) => {
         const oldIndex = prev.indexOf(String(active.id));
         const newIndex = prev.indexOf(String(over.id));
+        if (oldIndex < 0 || newIndex < 0) return prev;
         const newOrder = arrayMove(prev, oldIndex, newIndex);
-        saveOrder(newOrder);
+        saveOrder(yearFilter, newOrder);
         return newOrder;
       });
     }
   };
 
   const shelves = useMemo(() => {
-    const rows: Book[][] = [];
+    const rows: ShelfEntry[][] = [];
     for (let i = 0; i < orderedBooks.length; i += booksPerShelf) {
       rows.push(orderedBooks.slice(i, i + booksPerShelf));
     }
@@ -274,10 +340,13 @@ export default function Shelves() {
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card px-5 py-7 shadow-[0_18px_70px_rgba(0,0,0,0.18)] sm:p-8"><div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" /><div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary"><BookOpen className="h-3.5 w-3.5" /> Tu refugio lector</p><h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Mi Estantería</h2><p className="mt-3 text-sm text-muted-foreground sm:text-base">
-            <span className="font-semibold text-foreground">{finishedBooks.length}</span>{" "}
-            libro{finishedBooks.length !== 1 ? "s" : ""} leído
-            {finishedBooks.length !== 1 ? "s" : ""}
-            <span className="opacity-60"> (histórico, todos los años)</span>
+            <span className="font-semibold text-foreground">{viewEntries.length}</span>{" "}
+            {yearFilter === "all"
+              ? `libro${viewEntries.length !== 1 ? "s" : ""} leído${viewEntries.length !== 1 ? "s" : ""}`
+              : `lectura${viewEntries.length !== 1 ? "s" : ""} terminada${viewEntries.length !== 1 ? "s" : ""}`}
+            <span className="opacity-60">
+              {yearFilter === "all" ? " (histórico, todos los años)" : ` en ${yearFilter}`}
+            </span>
             <span className="mx-2 opacity-30">·</span>
             <span className="opacity-60 hidden sm:inline">arrastra para reorganizar</span>
             <span className="opacity-60 sm:hidden">mantén pulsado para mover</span>
@@ -298,9 +367,38 @@ export default function Shelves() {
           <span className="text-right text-xs text-muted-foreground/50 hidden sm:block">
             {shelves.length} estante{shelves.length !== 1 ? "s" : ""}
           </span>
-        </div></div></section>
+        </div></div>
 
-      {finishedBooks.length === 0 ? (
+        <div role="tablist" aria-label="Año de lectura" className="relative mt-6 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+          {[...availableYears.map(String), "all"].map((value) => {
+            const active = yearFilter === value;
+            return (
+              <button
+                key={value}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setYearFilter(value)}
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "border-primary/40 bg-primary text-primary-foreground shadow"
+                    : "border-border/40 text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
+              >
+                {value === "all" ? "Todos" : value}
+              </button>
+            );
+          })}
+        </div></section>
+
+      {finishedBooks.length > 0 && viewEntries.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 text-center space-y-2 rounded-2xl border border-border/30 bg-card/30">
+          <span className="text-4xl">📚</span>
+          <p className="text-lg font-semibold font-display">Este estante aún está vacío</p>
+          <p className="text-sm text-muted-foreground">
+            Cuando termines un libro en {yearFilter}, su portada aparecerá aquí.
+          </p>
+        </div>
+      ) : finishedBooks.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center space-y-4 rounded-2xl border border-border/30 bg-card/30">
           <div className="relative">
             <div className="w-24 h-24 rounded-2xl bg-amber-500/8 border border-amber-500/15 flex items-center justify-center">
@@ -372,7 +470,7 @@ export default function Shelves() {
   );
 }
 
-function ShelfRow({ row }: { row: Book[] }) {
+function ShelfRow({ row }: { row: ShelfEntry[] }) {
   return (
     <div className="relative">
       <div
