@@ -101,6 +101,7 @@ El esquema completo está en `supabase/migrations/`:
 - `20261130190000_esquema_real.sql`: copia fiel de la base de datos a 30/11/2026
   (tablas, restricciones, índices, seguridad y Storage de avatares).
 - `20261130190100_shelf_orders.sql`: orden de la estantería guardado en la cuenta.
+- `20261130210000_delete_my_account.sql`: función para que cada persona elimine su cuenta.
 
 ### Cómo hacer un cambio en la base de datos
 

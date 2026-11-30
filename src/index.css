@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap');
 
 /* ============================================================
-   BOOK TRACKER - SISTEMA DE 3 TEMAS + LIGHT/DARK
+   BOOK TRACKER - TEMA PERSONALIZADO + LIGHT/DARK
    ============================================================ */
 
 
@@ -97,112 +97,8 @@ h1, h2, h3, h4, h5, h6 {
 [data-title-style="soft"] h1, [data-title-style="soft"] h2, [data-title-style="soft"] h3 { font-family: 'Lora', serif; }
 
 /* ============================================================
-   RADIUS POR TEMA
+   DETALLES DE INTERACCIÓN
    ============================================================ */
-[data-theme="cozy"] { --radius: 0.75rem; }
-[data-theme="night"] { --radius: 1rem; }
-[data-theme="editorial"] { --radius: 0.5rem; }
-
-
-/* ============================================================
-   NIGHT THEME — SETUP PRO COMPLETO
-   ============================================================ */
-
-/* 1. FONDO */
-[data-theme="night"] body {
-  background-image: url('https://images.unsplash.com/photo-1634156541649-f418858f5b62?fm=jpg&q=60&w=3000&auto=format&fit=crop');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-}
-
-/* 2. CAPA MÁGICA — blur + oscuridad */
-[data-theme="night"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 0;
-  pointer-events: none;
-}
-
-[data-theme="night"] .bg-background {
-  background-color: transparent !important;
-}
-
-/* 3. CONTENIDO POR ENCIMA */
-[data-theme="night"] #root {
-  position: relative;
-  z-index: 1;
-}
-
-/* 4. CARDS */
-[data-theme="night"] .bg-card {
-  background: rgba(7, 15, 26, 0.65) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-[data-theme="night"] aside {
-  background: rgba(3, 8, 20, 0.75) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-[data-theme="night"] header {
-  background: rgba(3, 8, 20, 0.75) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-/* 5. BOTONES Y FILTROS */
-[data-theme="night"] [role="combobox"],
-[data-theme="night"] button:not([class*="bg-primary"]):not([class*="bg-red"]):not([class*="w-7"]):not([class*="h-7"]) {
-  background: rgba(7, 15, 26, 0.65) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: rgba(255, 255, 255, 0.92) !important;
-  transition: all 0.2s ease;
-}
-
-[data-theme="night"] [role="combobox"]:hover,
-[data-theme="night"] button:not([class*="bg-primary"]):not([class*="bg-red"]):not([class*="w-7"]):not([class*="h-7"]):hover {
-  background: rgba(7, 15, 26, 0.85) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-}
-
-[data-theme="night"] [role="combobox"] *,
-[data-theme="night"] [role="combobox"] svg {
-  color: rgba(255, 255, 255, 0.92) !important;
-}
-
-/* 6. INPUTS */
-[data-theme="night"] input:not([type="checkbox"]):not([type="radio"]),
-[data-theme="night"] textarea {
-  background: rgba(7, 15, 26, 0.65) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: rgba(255, 255, 255, 0.92) !important;
-}
-
-/* 7. DIALOG / FORMULARIO */
-[data-theme="night"] [role="dialog"] > div,
-[data-theme="night"] [data-radix-dialog-content] {
-  background: rgba(5, 12, 25, 0.95) !important;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
-
-[data-theme="night"] [data-radix-popper-content-wrapper] > div {
-  background: rgba(5, 12, 25, 0.97) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
 
 /* 8. HOVER EN PORTADAS (libros y estantería) */
 .book-3d:hover,

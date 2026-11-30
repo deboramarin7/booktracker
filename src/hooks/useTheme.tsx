@@ -28,6 +28,10 @@ export interface ThemeColors {
   [key: string]: string;
 }
 
+/** Colores por defecto para quien aún no ha personalizado nada. */
+const DEFAULT_ACCENT = "#14B8A6";
+const DEFAULT_BG = "#0f172a";
+
 export interface ThemeDefinition {
   id: string;
   name: string;
@@ -134,91 +138,9 @@ export function generateCustomTheme(accentHex: string, bgHex: string): ThemeDefi
   };
 }
 
-const THEMES: Record<string, ThemeDefinition> = {
-  cozy: {
-    id: "cozy", name: "Biblioteca Acogedora", emoji: "\ud83d\udcda",
-    light: {
-      "--background": "#F5EFEB", "--foreground": "#2C1E16", "--primary": "#D97757",
-      "--primary-foreground": "#FFFFFF", "--surface": "#EAE0D8", "--card": "#EAE0D8",
-      "--card-foreground": "#2C1E16", "--border": "#D5C8BC", "--muted": "#D5C8BC",
-      "--muted-foreground": "#6B5A4E", "--accent": "#B85C3D", "--accent-foreground": "#FFFFFF",
-      "--popover": "#EAE0D8", "--popover-foreground": "#2C1E16", "--secondary": "#D5C8BC",
-      "--secondary-foreground": "#2C1E16", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#D5C8BC", "--ring": "#D97757",
-      "--radius": "0.75rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-    dark: {
-      "--background": "#1E1611", "--foreground": "#EAE0D8", "--primary": "#D97757",
-      "--primary-foreground": "#1E1611", "--surface": "#2C1E16", "--card": "#2C1E16",
-      "--card-foreground": "#EAE0D8", "--border": "#3A2B22", "--muted": "#3A2B22",
-      "--muted-foreground": "#9A8578", "--accent": "#E8956F", "--accent-foreground": "#1E1611",
-      "--popover": "#2C1E16", "--popover-foreground": "#EAE0D8", "--secondary": "#3A2B22",
-      "--secondary-foreground": "#EAE0D8", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#3A2B22", "--ring": "#D97757",
-      "--radius": "0.75rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-  },
-  night: {
-    id: "night", name: "Rincon Nocturno", emoji: "\ud83c\udf19",
-    light: {
-      "--background": "#F0F4F8", "--foreground": "#0A0A1A", "--primary": "#1E3A8A",
-      "--primary-foreground": "#FFFFFF", "--surface": "#FFFFFF", "--card": "#FFFFFF",
-      "--card-foreground": "#0A0A1A", "--border": "#E2E8F0", "--muted": "#E2E8F0",
-      "--muted-foreground": "#64748B", "--accent": "#F59E0B", "--accent-foreground": "#0A0A1A",
-      "--popover": "#FFFFFF", "--popover-foreground": "#0A0A1A", "--secondary": "#E2E8F0",
-      "--secondary-foreground": "#0A0A1A", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#E2E8F0", "--ring": "#1E3A8A",
-      "--radius": "1rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-    dark: {
-      "--background": "#030810", "--foreground": "#E2F0FF", "--primary": "#7DD3FC",
-      "--primary-foreground": "#030810", "--surface": "#070F1A", "--card": "#070F1A",
-      "--card-foreground": "#E2F0FF", "--border": "#0D1E30", "--muted": "#0D1E30",
-      "--muted-foreground": "#6FA8C8", "--accent": "#38BDF8", "--accent-foreground": "#030810",
-      "--popover": "#070F1A", "--popover-foreground": "#E2F0FF", "--secondary": "#0D1E30",
-      "--secondary-foreground": "#E2F0FF", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#0D1E30", "--ring": "#7DD3FC",
-      "--radius": "1rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-  },
-  editorial: {
-    id: "editorial", name: "Galeria Editorial", emoji: "\u2728",
-    light: {
-      "--background": "#FAFAFA", "--foreground": "#050505", "--primary": "#166534",
-      "--primary-foreground": "#FFFFFF", "--surface": "#FFFFFF", "--card": "#FFFFFF",
-      "--card-foreground": "#050505", "--border": "#E5E5E5", "--muted": "#E5E5E5",
-      "--muted-foreground": "#737373", "--accent": "#15803d", "--accent-foreground": "#FFFFFF",
-      "--popover": "#FFFFFF", "--popover-foreground": "#050505", "--secondary": "#E5E5E5",
-      "--secondary-foreground": "#050505", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#E5E5E5", "--ring": "#166534",
-      "--radius": "0.5rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-    dark: {
-      "--background": "#09090B", "--foreground": "#FAFAFA", "--primary": "#22c55e",
-      "--primary-foreground": "#09090B", "--surface": "#121214", "--card": "#121214",
-      "--card-foreground": "#FAFAFA", "--border": "#27272A", "--muted": "#27272A",
-      "--muted-foreground": "#A1A1AA", "--accent": "#16a34a", "--accent-foreground": "#09090B",
-      "--popover": "#121214", "--popover-foreground": "#FAFAFA", "--secondary": "#27272A",
-      "--secondary-foreground": "#FAFAFA", "--destructive": "#DC2626",
-      "--destructive-foreground": "#FFFFFF", "--input": "#27272A", "--ring": "#22c55e",
-      "--radius": "0.5rem", "--shelf-wood": "transparent", "--shelf-shadow": "transparent",
-      "--book-shadow": "rgba(0,0,0,0.2)",
-    },
-  },
-};
-
 interface ThemeContextType {
-  themeId: string;
-  setThemeId: (id: string) => void;
   dark: boolean;
   setDark: (d: boolean) => void;
-  themes: Record<string, ThemeDefinition>;
-  currentTheme: ThemeDefinition;
   customAccent: string;
   setCustomAccent: (color: string) => void;
   customBg: string;
@@ -246,16 +168,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
 
-  const [themeId, setThemeIdState] = useState(
-    () => localStorage.getItem("booktracker-theme") || "night"
-  );
-
   const [customAccent, setCustomAccentState] = useState(
-    () => localStorage.getItem("booktracker-custom-accent") || "#8B5CF6"
+    () => localStorage.getItem("booktracker-custom-accent") || DEFAULT_ACCENT
   );
 
   const [customBg, setCustomBgState] = useState(
-    () => localStorage.getItem("booktracker-custom-bg") || "#1a1025"
+    () => localStorage.getItem("booktracker-custom-bg") || DEFAULT_BG
   );
   const [titleStyle, setTitleStyleState] = useState(() => localStorage.getItem("booktracker-title-style") || "editorial");
 
@@ -263,11 +181,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setDarkState(d);
     document.documentElement.classList.toggle("dark", d);
     localStorage.setItem("booktracker-dark", String(d));
-  }, []);
-
-  const setThemeId = useCallback((id: string) => {
-    setThemeIdState(id);
-    localStorage.setItem("booktracker-theme", id);
   }, []);
 
   const setCustomAccent = useCallback((color: string) => {
@@ -281,25 +194,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
   const setTitleStyle = useCallback((style: string) => { setTitleStyleState(style); localStorage.setItem("booktracker-title-style", style); }, []);
 
-  const allThemes: Record<string, ThemeDefinition> = useMemo(() => ({
-    ...THEMES,
-    custom: generateCustomTheme(customAccent, customBg),
-  }), [customAccent, customBg]);
+  const theme = useMemo(() => generateCustomTheme(customAccent, customBg), [customAccent, customBg]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    const theme = allThemes[themeId] || allThemes.night;
-    const vars = dark ? theme.dark : theme.light;
-    applyVars(vars);
-    document.documentElement.setAttribute("data-theme", themeId);
+    applyVars(dark ? theme.dark : theme.light);
     document.documentElement.setAttribute("data-title-style", titleStyle);
-  }, [dark, themeId, allThemes, titleStyle]);
-
-  const currentTheme = allThemes[themeId] || allThemes.night;
+  }, [dark, theme, titleStyle]);
 
   return (
     <ThemeContext.Provider
-      value={{ dark, setDark, themeId, setThemeId, themes: allThemes, currentTheme, customAccent, setCustomAccent, customBg, setCustomBg, titleStyle, setTitleStyle }}
+      value={{ dark, setDark, customAccent, setCustomAccent, customBg, setCustomBg, titleStyle, setTitleStyle }}
     >
       {children}
     </ThemeContext.Provider>

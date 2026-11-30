@@ -21,6 +21,8 @@ import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { ProfileDialog } from "@/components/ProfileDialog";
+import { useAppearanceSync } from "@/hooks/useAppearanceSync";
+import { useBirthdayGreeting } from "@/hooks/useBirthdayGreeting";
 import { useProfile } from "@/hooks/useProfile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -128,6 +130,9 @@ export default function Layout() {
   const [searchEditBook, setSearchEditBook] = useState<Book | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const { profile } = useProfile();
+  useAppearanceSync();
+  useBirthdayGreeting(profile.birthday, profile.displayName);
 
   return (
     <BooksContext.Provider value={{ books, loading, addBook, addBooksInBatch, updateBook, deleteBook, addWishItem }}>

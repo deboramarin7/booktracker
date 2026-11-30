@@ -1,8 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Calendar, Camera, Check, Download, KeyRound, Moon, PaintBucket, Sun, Trash2, Type, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
-import { Camera, X, Check, Calendar, Sun, Moon, Type, PaintBucket } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { saveAppearance, type Appearance } from "@/hooks/useAppearanceSync";
+import { downloadMyData, deleteMyAccount } from "@/lib/account";
 
 interface ProfileDialogProps {
   open: boolean;
@@ -19,10 +26,22 @@ const BG_COLORS = [
   "#faf5ff", "#f0f9ff", "#fafafa", "#fef3c7", "#f5f5f4",
 ];
 
+const TITLE_STYLES: [string, string][] = [["editorial", "Editorial"], ["fantasy", "Fantasía"], ["soft", "Suave"]];
+
+/** Las fotos se recortan y reducen a 200×200 en el navegador, así que se acepta casi cualquier foto. */
+const MAX_PHOTO_MB = 15;
+
+const sectionClass = "rounded-2xl border border-border/40 bg-muted/[0.16] p-4";
+const labelClass = "mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50";
+
 export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const { profile, saveProfile, saving } = useProfile();
-  const { dark, setDark, themeId, setThemeId, customAccent, setCustomAccent, customBg, setCustomBg, titleStyle, setTitleStyle } = useTheme();
+  const { dark, setDark, customAccent, setCustomAccent, customBg, setCustomBg, titleStyle, setTitleStyle } = useTheme();
+
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
@@ -30,24 +49,52 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const accentInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
 
+  // Apariencia al abrir: si se cancela, se vuelve a ella.
+  const initialAppearance = useRef<Appearance | null>(null);
+  const savedRef = useRef(false);
+
+  // Cuenta
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
   useEffect(() => {
     if (open) {
       setName(profile.displayName);
       setBirthday(profile.birthday);
       setAvatarPreview(profile.avatarUrl);
+      initialAppearance.current = { dark, accent: customAccent, bg: customBg, titleStyle };
+      savedRef.current = false;
+      setNewPassword(""); setConfirmPassword(""); setDeleteText("");
     }
-  }, [open, profile]);
+    // Sólo al abrir: no se debe volver a capturar mientras se prueban colores.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const restoreAppearance = () => {
+    const a = initialAppearance.current;
+    if (!a) return;
+    setDark(a.dark); setCustomAccent(a.accent); setCustomBg(a.bg); setTitleStyle(a.titleStyle);
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    // Cerrar sin guardar (Cancelar, X, Esc o clic fuera) deshace los cambios de apariencia.
+    if (!next && !savedRef.current) restoreAppearance();
+    onOpenChange(next);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 500 * 1024) {
-      alert("La imagen es demasiado grande. Maximo 500KB.");
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      toast({ title: "Foto demasiado grande", description: `Elige una imagen de menos de ${MAX_PHOTO_MB} MB.`, variant: "destructive" });
       return;
     }
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const result = ev.target?.result as string;
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
@@ -56,173 +103,252 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
         canvas.height = size;
         const ctx = canvas.getContext("2d")!;
         const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        setAvatarPreview(canvas.toDataURL("image/jpeg", 0.7));
+        ctx.drawImage(img, (img.width - minDim) / 2, (img.height - minDim) / 2, minDim, minDim, 0, 0, size, size);
+        setAvatarPreview(canvas.toDataURL("image/jpeg", 0.8));
       };
-      img.src = result;
+      img.onerror = () => toast({ title: "No se pudo leer la imagen", description: "Prueba con una foto JPG, PNG o WebP.", variant: "destructive" });
+      img.src = ev.target?.result as string;
     };
     reader.readAsDataURL(file);
   };
 
   const handleSave = async () => {
-    await saveProfile({ displayName: name.trim(), birthday, avatarUrl: avatarPreview });
+    // La foto sólo se sube si es nueva (las ya guardadas son una URL, no datos).
+    const avatarChanged = avatarPreview !== profile.avatarUrl;
+    await saveProfile({
+      displayName: name.trim(),
+      birthday,
+      ...(avatarChanged ? { avatarUrl: avatarPreview } : {}),
+    });
+    await saveAppearance({ dark, accent: customAccent, bg: customBg, titleStyle });
+    savedRef.current = true;
     onOpenChange(false);
+    toast({ title: "Perfil guardado", description: "Tus cambios se verán en todos tus dispositivos." });
   };
 
-  const handleRemoveAvatar = () => {
-    setAvatarPreview("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleChangePassword = async () => {
+    if (newPassword.length < 6) {
+      toast({ title: "Contraseña demasiado corta", description: "Usa al menos 6 caracteres.", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Las contraseñas no coinciden", variant: "destructive" });
+      return;
+    }
+    setChangingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setChangingPassword(false);
+    if (error) {
+      toast({ title: "No se pudo cambiar la contraseña", description: error.message, variant: "destructive" });
+      return;
+    }
+    setNewPassword(""); setConfirmPassword("");
+    toast({ title: "Contraseña cambiada", description: "La próxima vez entra con la nueva." });
   };
 
-  const selectCustom = () => { if (themeId !== "custom") setThemeId("custom"); };
+  const handleExport = async () => {
+    if (!user) return;
+    setExporting(true);
+    try {
+      await downloadMyData(user.id, { profile: { ...profile, email: user.email } });
+      toast({ title: "Datos descargados", description: "Tienes un archivo con todo lo que guardas en Book Tracker." });
+    } catch (err) {
+      toast({ title: "No se pudieron descargar los datos", description: err instanceof Error ? err.message : "Inténtalo de nuevo.", variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
 
-  if (!open) return null;
+  const handleDeleteAccount = async () => {
+    if (!user || deleteText !== "ELIMINAR") return;
+    setDeleting(true);
+    const error = await deleteMyAccount(user.id);
+    if (error) {
+      setDeleting(false);
+      toast({ title: "No se pudo eliminar la cuenta", description: error, variant: "destructive" });
+      return;
+    }
+    savedRef.current = true;
+    onOpenChange(false);
+    await signOut();
+    navigate("/auth", { replace: true });
+  };
 
   const initials = name
     ? name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : user?.email?.charAt(0).toUpperCase() || "?";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
-
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-border/60 bg-card shadow-2xl">
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-border/45 bg-gradient-to-br from-primary/[0.16] via-card to-card p-6">
-          <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Tu rincón lector</p>
-            <h2 className="font-display text-2xl font-semibold">Personaliza tu perfil</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Haz que la biblioteca se sienta un poco más tuya.</p>
-          </div>
-          <button onClick={() => onOpenChange(false)} className="p-1.5 rounded-[var(--radius)] hover:bg-muted transition-colors">
-            <X className="h-4 w-4" />
-          </button>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="flex max-h-[92vh] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-3xl border-border/60 bg-card p-0">
+        {/* Cabecera */}
+        <div className="border-b border-border/45 bg-gradient-to-br from-primary/[0.16] via-card to-card p-6 pr-12">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Tu rincón lector</p>
+          <DialogTitle className="font-display text-2xl font-semibold">Personaliza tu perfil</DialogTitle>
+          <DialogDescription className="mt-1 text-sm text-muted-foreground">Haz que la biblioteca se sienta un poco más tuya.</DialogDescription>
         </div>
 
-        {/* Content */}
-        <div className="max-h-[65vh] space-y-5 overflow-y-auto p-5 sm:p-6">
-          {/* Avatar + Name */}
-          <section className="rounded-2xl border border-border/40 bg-muted/[0.16] p-4">
-          <div className="flex items-center gap-4">
-            <div className="relative group flex-shrink-0">
-              {avatarPreview ? (
-                <img src={avatarPreview} alt="Avatar" className="h-20 w-20 rounded-full border-2 border-primary/40 object-cover shadow-lg" />
-              ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary/40 bg-primary/15 shadow-lg">
-                  <span className="font-display text-2xl font-bold text-primary">{initials}</span>
+        <Tabs defaultValue="perfil" className="flex min-h-0 flex-1 flex-col">
+          <TabsList className="mx-5 mt-4 grid grid-cols-3 rounded-xl border border-border/40 bg-background/40 p-1 sm:mx-6">
+            <TabsTrigger value="perfil" className="rounded-lg">Perfil</TabsTrigger>
+            <TabsTrigger value="apariencia" className="rounded-lg">Apariencia</TabsTrigger>
+            <TabsTrigger value="cuenta" className="rounded-lg">Cuenta</TabsTrigger>
+          </TabsList>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+            {/* ── PERFIL ── */}
+            <TabsContent value="perfil" className="mt-0 space-y-4">
+              <section className={sectionClass}>
+                <div className="flex items-center gap-4">
+                  <div className="group relative flex-shrink-0">
+                    {avatarPreview ? (
+                      <img src={avatarPreview} alt="Tu foto de perfil" className="h-20 w-20 rounded-full border-2 border-primary/40 object-cover shadow-lg" />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary/40 bg-primary/15 shadow-lg">
+                        <span className="font-display text-2xl font-bold text-primary">{initials}</span>
+                      </div>
+                    )}
+                    <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Cambiar foto de perfil"
+                      className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100">
+                      <Camera className="h-4 w-4 text-white" />
+                    </button>
+                    {avatarPreview && (
+                      <button type="button" onClick={() => { setAvatarPreview(""); if (fileInputRef.current) fileInputRef.current.value = ""; }} aria-label="Quitar foto de perfil"
+                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground hover:opacity-90">
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    )}
+                  </div>
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={handleFileChange} className="hidden" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <label htmlFor="profile-name" className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Nombre lector</label>
+                    <input id="profile-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" className={inputClass} />
+                    <p className="truncate px-1 text-[11px] text-muted-foreground">{user?.email}</p>
+                  </div>
                 </div>
-              )}
-              <button onClick={() => fileInputRef.current?.click()}
-                className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <Camera className="h-4 w-4 text-white" />
-              </button>
-              {avatarPreview && (
-                <button onClick={handleRemoveAvatar}
-                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:opacity-90">
-                  <X className="h-2.5 w-2.5" />
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-3 text-xs font-medium text-primary hover:text-primary/80">Cambiar foto de perfil</button>
+              </section>
+
+              <section className={sectionClass}>
+                <label htmlFor="profile-birthday" className={labelClass}><Calendar className="h-3.5 w-3.5 text-primary" /> Fecha de nacimiento</label>
+                <input id="profile-birthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={inputClass} />
+                <p className="mt-2 text-xs text-muted-foreground">El día de tu cumpleaños, Book Tracker te felicitará. 🎂</p>
+              </section>
+            </TabsContent>
+
+            {/* ── APARIENCIA ── */}
+            <TabsContent value="apariencia" className="mt-0 space-y-4">
+              <section className="space-y-4 rounded-2xl border border-primary/20 bg-primary/[0.045] p-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Colores de tu biblioteca</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Los cambios se ven al momento; si cancelas, vuelven a como estaban.</p>
+                </div>
+                <ColorRow icon={<Type className="h-3 w-3" />} label="Color acento" colors={ACCENT_COLORS} value={customAccent} onChange={setCustomAccent} inputRef={accentInputRef} />
+                <ColorRow icon={<PaintBucket className="h-3 w-3" />} label="Color fondo" colors={BG_COLORS} value={customBg} onChange={setCustomBg} inputRef={bgInputRef} bordered />
+              </section>
+
+              <section className={`${sectionClass} space-y-3`}>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Estilo de los títulos</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {TITLE_STYLES.map(([id, label]) => (
+                    <button key={id} type="button" onClick={() => setTitleStyle(id)} aria-pressed={titleStyle === id}
+                      className={`rounded-xl border px-2 py-2 text-xs transition-colors ${titleStyle === id ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-background/50 text-muted-foreground hover:text-foreground"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className={`${sectionClass} flex items-center gap-3`}>
+                <span className="flex flex-shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  {dark ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />} Modo
+                </span>
+                <div className="flex flex-1 overflow-hidden rounded-xl border border-border">
+                  <button type="button" onClick={() => setDark(false)} aria-pressed={!dark}
+                    className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${!dark ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Sun className="h-3.5 w-3.5" />Claro
+                  </button>
+                  <button type="button" onClick={() => setDark(true)} aria-pressed={dark}
+                    className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${dark ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Moon className="h-3.5 w-3.5" />Oscuro
+                  </button>
+                </div>
+              </section>
+            </TabsContent>
+
+            {/* ── CUENTA ── */}
+            <TabsContent value="cuenta" className="mt-0 space-y-4">
+              <section className={`${sectionClass} space-y-3`}>
+                <p className={labelClass}><KeyRound className="h-3.5 w-3.5 text-primary" /> Cambiar contraseña</p>
+                <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Nueva contraseña (mínimo 6 caracteres)" aria-label="Nueva contraseña" className={inputClass} />
+                <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repite la nueva contraseña" aria-label="Repite la nueva contraseña" className={inputClass} />
+                <button type="button" onClick={handleChangePassword} disabled={changingPassword || !newPassword}
+                  className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                  {changingPassword ? "Cambiando..." : "Cambiar contraseña"}
                 </button>
-              )}
-            </div>
-            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Nombre lector</label>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre"
-                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-[var(--radius)] focus:outline-none focus:ring-2 focus:ring-primary/50 text-foreground placeholder:text-muted-foreground" />
-              <p className="text-[11px] text-muted-foreground truncate px-1">{user?.email}</p>
-            </div>
+              </section>
+
+              <section className={`${sectionClass} space-y-3`}>
+                <p className={labelClass}><Download className="h-3.5 w-3.5 text-primary" /> Tus datos</p>
+                <p className="text-sm text-muted-foreground">Descarga en un archivo todo lo que guardas: libros, wish list, relecturas, colecciones, objetivos, hábitos y tu perfil.</p>
+                <button type="button" onClick={handleExport} disabled={exporting}
+                  className="flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-4 text-sm font-medium hover:bg-background disabled:opacity-50">
+                  <Download className="h-4 w-4" /> {exporting ? "Preparando..." : "Descargar mis datos"}
+                </button>
+              </section>
+
+              <section className="space-y-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+                <p className="mb-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-destructive"><Trash2 className="h-3.5 w-3.5" /> Eliminar cuenta</p>
+                <p className="text-sm text-muted-foreground">Se borran para siempre tu cuenta y todos tus datos. No se puede deshacer: si quieres conservarlos, descárgalos antes.</p>
+                <label htmlFor="delete-confirm" className="block text-xs text-muted-foreground">Para confirmar, escribe <strong className="text-foreground">ELIMINAR</strong>:</label>
+                <input id="delete-confirm" type="text" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} className={inputClass} autoComplete="off" />
+                <button type="button" onClick={handleDeleteAccount} disabled={deleteText !== "ELIMINAR" || deleting}
+                  className="flex h-10 items-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground hover:opacity-90 disabled:opacity-40">
+                  <Trash2 className="h-4 w-4" /> {deleting ? "Eliminando..." : "Eliminar mi cuenta"}
+                </button>
+              </section>
+            </TabsContent>
           </div>
-          <button onClick={() => fileInputRef.current?.click()} className="mt-3 text-xs font-medium text-primary hover:text-primary/80">Cambiar foto de perfil</button>
-          </section>
+        </Tabs>
 
-          {/* Birthday */}
-          <section className="rounded-2xl border border-border/40 bg-muted/[0.16] p-4">
-            <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground"><Calendar className="h-3.5 w-3.5 text-primary" /> Fecha de nacimiento</label>
-            <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50" />
-          </section>
-
-          {/* Color pickers */}
-          <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/[0.045] p-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Colores de tu biblioteca</p>
-              <p className="mt-1 text-xs text-muted-foreground">Elige el acento y el fondo que más te representen.</p>
-            </div>
-              {/* Accent color */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                  <Type className="h-3 w-3" />
-                  Color acento
-                </label>
-                <div className="flex gap-1.5 flex-wrap">
-                  {ACCENT_COLORS.map((color) => (
-                    <button key={color} onClick={() => { setCustomAccent(color); selectCustom(); }}
-                      className={`w-6 h-6 rounded-full transition-all ${
-                        customAccent === color ? "ring-2 ring-foreground ring-offset-2 ring-offset-card scale-110" : "hover:scale-110"
-                      }`} style={{ backgroundColor: color }} />
-                  ))}
-                  <button onClick={() => accentInputRef.current?.click()}
-                    className="w-6 h-6 rounded-full border-2 border-dashed border-muted-foreground hover:border-foreground transition-colors flex items-center justify-center"
-                    title="Elegir color"><span className="text-[10px]">+</span></button>
-                  <input ref={accentInputRef} type="color" value={customAccent}
-                    onChange={(e) => { setCustomAccent(e.target.value); selectCustom(); }} className="sr-only" />
-                </div>
-              </div>
-
-              {/* Background color */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                  <PaintBucket className="h-3 w-3" />
-                  Color fondo
-                </label>
-                <div className="flex gap-1.5 flex-wrap">
-                  {BG_COLORS.map((color) => (
-                    <button key={color} onClick={() => { setCustomBg(color); selectCustom(); }}
-                      className={`w-6 h-6 rounded-full transition-all border border-border/50 ${
-                        customBg === color ? "ring-2 ring-foreground ring-offset-2 ring-offset-card scale-110" : "hover:scale-110"
-                      }`} style={{ backgroundColor: color }} />
-                  ))}
-                  <button onClick={() => bgInputRef.current?.click()}
-                    className="w-6 h-6 rounded-full border-2 border-dashed border-muted-foreground hover:border-foreground transition-colors flex items-center justify-center"
-                    title="Elegir color"><span className="text-[10px]">+</span></button>
-                  <input ref={bgInputRef} type="color" value={customBg}
-                    onChange={(e) => { setCustomBg(e.target.value); selectCustom(); }} className="sr-only" />
-                </div>
-              </div>
-          </section>
-
-          <section className="space-y-3 rounded-2xl border border-border/40 bg-muted/[0.16] p-4"><p className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">Estilo lector</p><div className="grid grid-cols-3 gap-2">{[["editorial","Editorial"],["fantasy","Fantasía"],["soft","Suave"]].map(([id,label]) => <button key={id} onClick={() => setTitleStyle(id)} className={`rounded-xl border px-2 py-2 text-xs ${titleStyle === id ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-background/50 text-muted-foreground"}`}>{label}</button>)}</div></section>
-
-          {/* Dark/Light toggle */}
-          <section className="flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/[0.16] p-4">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
-              {dark ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-              Modo
-            </label>
-            <div className="flex-1 flex rounded-[var(--radius)] border border-border overflow-hidden">
-              <button onClick={() => setDark(false)}
-                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${
-                  !dark ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
-                }`}><Sun className="h-3.5 w-3.5" />Claro</button>
-              <button onClick={() => setDark(true)}
-                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${
-                  dark ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
-                }`}><Moon className="h-3.5 w-3.5" />Oscuro</button>
-            </div>
-          </section>
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-2 p-5 border-t border-border">
-          <button onClick={() => onOpenChange(false)}
-            className="px-4 py-2 text-sm rounded-[var(--radius)] border border-border hover:bg-muted transition-colors">Cancelar</button>
-          <button onClick={handleSave} disabled={saving}
-            className="px-4 py-2 text-sm rounded-[var(--radius)] bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center gap-2">
+        {/* Pie */}
+        <div className="flex justify-end gap-2 border-t border-border p-5">
+          <button type="button" onClick={() => handleOpenChange(false)}
+            className="h-10 rounded-xl border border-border px-4 text-sm transition-colors hover:bg-muted">Cancelar</button>
+          <button type="button" onClick={handleSave} disabled={saving}
+            className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">
             <Check className="h-4 w-4" />
             {saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ColorRow({ icon, label, colors, value, onChange, inputRef, bordered }: {
+  icon: React.ReactNode;
+  label: string;
+  colors: string[];
+  value: string;
+  onChange: (color: string) => void;
+  inputRef: React.RefObject<HTMLInputElement>;
+  bordered?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">{icon} {label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {colors.map((color) => (
+          <button key={color} type="button" onClick={() => onChange(color)} aria-label={`${label} ${color}`} aria-pressed={value === color}
+            className={`h-6 w-6 rounded-full transition-all ${bordered ? "border border-border/50" : ""} ${value === color ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-card" : "hover:scale-110"}`}
+            style={{ backgroundColor: color }} />
+        ))}
+        <button type="button" onClick={() => inputRef.current?.click()} title="Elegir otro color" aria-label={`${label}: elegir otro color`}
+          className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground transition-colors hover:border-foreground">
+          <span className="text-[10px]">+</span>
+        </button>
+        <input ref={inputRef} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="sr-only" tabIndex={-1} />
       </div>
     </div>
   );
