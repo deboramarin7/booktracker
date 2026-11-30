@@ -20,6 +20,31 @@ function proxiedCoverUrl(url?: string): string | undefined {
 }
 
 /**
+ * Portada exportable. Cada servidor de portadas se comporta distinto: Amazon y
+ * Google sólo funcionan pidiéndolas directamente (el proxy les da 404) y otros,
+ * como algunas librerías, sólo a través del proxy. Se prueba primero la directa,
+ * luego el proxy, y si ninguna carga se avisa con onFail para pintar un sustituto.
+ */
+function CoverImg({ url, style, onFail }: { url: string; style: React.CSSProperties; onFail: () => void }) {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const sources = [url, proxiedCoverUrl(url)].filter(Boolean) as string[];
+  if (failed) return null;
+  return (
+    <img
+      src={sources[attempt]}
+      alt=""
+      crossOrigin="anonymous"
+      onError={() => {
+        if (attempt + 1 < sources.length) setAttempt(attempt + 1);
+        else { setFailed(true); onFail(); }
+      }}
+      style={style}
+    />
+  );
+}
+
+/**
  * Se descarga siempre de forma directa. Esto evita que el botón "Descargar"
  * abra solamente la hoja de compartir en algunos móviles y parezca que no ha
  * hecho nada. En iPhone Safari puede abrir la imagen en otra pestaña: desde
@@ -142,7 +167,9 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
           <DialogTitle className="font-display">Tu Año Lector {year}</DialogTitle>
         </DialogHeader>
 
-        {/* Tarjeta 9:16 para historias. Las portadas pasan por un proxy con CORS para poder exportarse. */}
+        {/* Contenedor de bloque: dentro del grid del diálogo la tarjeta 9:16 se solapaba con el botón. */}
+        <div className="space-y-3">
+        {/* Tarjeta 9:16 para historias. */}
         <div
           ref={cardRef}
           className="rounded-2xl overflow-hidden relative mx-auto"
@@ -176,14 +203,11 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             {/* Mosaico de portadas */}
             <div style={{ marginTop: "18px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "5px" }}>
               {tiles.map((book, i) => {
-                const src = book.coverUrl && !failedCovers.has(book.id) ? proxiedCoverUrl(book.coverUrl) : undefined;
-                return src ? (
-                  <img
+                return book.coverUrl && !failedCovers.has(book.id) ? (
+                  <CoverImg
                     key={book.id}
-                    src={src}
-                    alt=""
-                    crossOrigin="anonymous"
-                    onError={() => setFailedCovers((prev) => new Set(prev).add(book.id))}
+                    url={book.coverUrl}
+                    onFail={() => setFailedCovers((prev) => new Set(prev).add(book.id))}
                     style={{ width: "100%", aspectRatio: "2 / 3", objectFit: "cover", borderRadius: "4px", boxShadow: "0 4px 10px rgba(0,0,0,0.45)", display: "block" }}
                   />
                 ) : (
@@ -236,10 +260,11 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
           </div>
         </div>
 
-        <Button onClick={handleDownload} disabled={isGenerating} className="w-full gap-2 mt-2">
+        <Button onClick={handleDownload} disabled={isGenerating} className="w-full gap-2">
           {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {isGenerating ? "Generando imagen..." : "Descargar imagen"}
         </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -344,10 +369,9 @@ export function BestOfYearExport({ year, books }: BestOfYearProps) {
                   {i === 0 ? "🏆" : `${i + 1}`}
                 </span>
                 {book.coverUrl && (
-                  <img
-                    src={proxiedCoverUrl(book.coverUrl)}
-                    alt=""
-                    crossOrigin="anonymous"
+                  <CoverImg
+                    url={book.coverUrl}
+                    onFail={() => undefined}
                     style={{ width: "28px", height: "42px", objectFit: "cover", borderRadius: "3px", flexShrink: 0 }}
                   />
                 )}
