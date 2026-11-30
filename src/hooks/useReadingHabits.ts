@@ -54,31 +54,31 @@ export function useReadingHabits() {
 
   useEffect(() => { fetchHabits(); }, [fetchHabits]);
 
-  // Toggle a day — add or remove
-  const toggleDay = useCallback(async (dateStr: string) => {
+  // Marca o desmarca un día. Se pinta al momento y, si Supabase falla,
+  // se deshace y devuelve false para que la página pueda avisar.
+  const toggleDay = useCallback(async (dateStr: string): Promise<boolean> => {
+    if (!user) return false;
     const year = dateStr.substring(0, 4);
-    const current = habits[year] || [];
-    const isMarked = current.includes(dateStr);
-    const updated = { ...habits };
+    const isMarked = (habits[year] || []).includes(dateStr);
 
-    if (isMarked) {
-      updated[year] = current.filter(d => d !== dateStr);
-      if (user) {
-        await supabase.from("reading_habits")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("date", dateStr);
-      }
-    } else {
-      updated[year] = [...current, dateStr];
-      if (user) {
-        await supabase.from("reading_habits")
-          .upsert({ user_id: user.id, date: dateStr }, { onConflict: "user_id,date" });
-      }
+    const apply = (mark: boolean) => setHabits((prev) => {
+      const days = (prev[year] || []).filter((d) => d !== dateStr);
+      const next = { ...prev, [year]: mark ? [...days, dateStr] : days };
+      saveLocal(user.id, next);
+      return next;
+    });
+
+    apply(!isMarked);
+    const { error } = isMarked
+      ? await supabase.from("reading_habits").delete().eq("user_id", user.id).eq("date", dateStr)
+      : await supabase.from("reading_habits").upsert({ user_id: user.id, date: dateStr }, { onConflict: "user_id,date" });
+
+    if (error) {
+      console.error("Error saving reading day:", error);
+      apply(isMarked);
+      return false;
     }
-
-    setHabits(updated);
-    if (user) saveLocal(user.id, updated);
+    return true;
   }, [habits, user]);
 
   return { habits, toggleDay, loading };

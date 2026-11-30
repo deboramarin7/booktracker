@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -13,42 +13,51 @@ import {
 } from "recharts";
 import {
   CalendarDays,
+  CalendarHeart,
+  Check,
   Flame,
   ChevronLeft,
   ChevronRight,
-  BookOpen,
+  Grid3x3,
   TrendingUp,
   Trophy,
   Zap,
 } from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBooksContext } from "@/components/BooksContext";
-import { useAuth } from "@/hooks/useAuth";
 import { useRereads } from "@/hooks/useRereads";
-import { supabase } from "@/integrations/supabase/client";
-import { es } from "date-fns/locale";
+import { useReadingHabits } from "@/hooks/useReadingHabits";
+import { useToast } from "@/hooks/use-toast";
 
 const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
-
 const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const DAY_PLURAL = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"];
+const DAY_MS = 86400000;
+
+// Fechas siempre en hora local: "2026-03-01" interpretado como UTC puede caer en otro día.
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseKey = (value: string) => {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7; // lunes = 0
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
-}
-
-function getFirstDayOfWeek(year: number, month: number) {
-  const day = new Date(year, month, 1).getDay();
-  return day === 0 ? 6 : day - 1;
 }
 
 interface DayBooks {
@@ -61,319 +70,318 @@ function StreakBadge({
   value,
   label,
   icon: Icon,
-  color,
   size = "lg",
 }: {
   value: number;
   label: string;
   icon: React.ElementType;
-  color: string;
   size?: "sm" | "lg";
 }) {
   const isLarge = size === "lg";
+  const active = value > 0;
 
   return (
     <div className="flex flex-col items-center gap-2">
       <div
         className={cn(
-          "relative rounded-full flex items-center justify-center",
-          isLarge ? "w-28 h-28" : "w-20 h-20",
-          value > 0
-            ? `bg-gradient-to-br ${color} shadow-lg`
-            : "bg-muted/30 border-2 border-dashed border-muted-foreground/20"
+          "relative flex items-center justify-center rounded-full",
+          isLarge ? "h-28 w-28" : "h-20 w-20",
+          active
+            ? "bg-gradient-to-br from-primary/50 to-primary/15 shadow-lg shadow-primary/10"
+            : "border-2 border-dashed border-muted-foreground/20 bg-muted/30",
         )}
       >
-        {value > 0 ? (
-          <div
-            className={cn(
-              "absolute inset-1 rounded-full flex flex-col items-center justify-center",
-              "bg-card"
-            )}
-          >
-            <Icon
-              className={cn(
-                isLarge ? "h-5 w-5 mb-0.5" : "h-4 w-4 mb-0.5",
-                value > 0 ? "text-primary" : "text-muted-foreground/30"
-              )}
-            />
-            <span
-              className={cn(
-                "font-bold font-display leading-none",
-                isLarge ? "text-3xl" : "text-2xl",
-                value > 0 ? "text-foreground" : "text-muted-foreground"
-              )}
-            >
-              {value}
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center">
-            <Icon
-              className={cn(
-                isLarge ? "h-5 w-5 mb-0.5" : "h-4 w-4 mb-0.5",
-                "text-muted-foreground/30"
-              )}
-            />
-            <span
-              className={cn(
-                "font-bold font-display leading-none text-muted-foreground",
-                isLarge ? "text-3xl" : "text-2xl"
-              )}
-            >
-              0
-            </span>
-          </div>
-        )}
+        <div className={cn("flex flex-col items-center justify-center", active && "absolute inset-1 rounded-full bg-card")}>
+          <Icon className={cn(isLarge ? "mb-0.5 h-5 w-5" : "mb-0.5 h-4 w-4", active ? "text-primary" : "text-muted-foreground/30")} />
+          <span className={cn("font-display font-bold leading-none", isLarge ? "text-3xl" : "text-2xl", active ? "text-foreground" : "text-muted-foreground")}>
+            {value}
+          </span>
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground font-body text-center">{label}</p>
+      <p className="text-center text-xs text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+/** Año entero en cuadraditos (estilo GitHub). Cada columna es una semana de lunes a domingo. */
+function YearHeatmap({
+  year,
+  marked,
+  onToggle,
+}: {
+  year: number;
+  marked: Set<string>;
+  onToggle: (key: string) => void;
+}) {
+  const today = new Date();
+  const todayKey = dayKey(today);
+
+  const weeks = useMemo(() => {
+    const jan1 = new Date(year, 0, 1);
+    const start = new Date(year, 0, 1 - weekdayIndex(jan1));
+    const result: (Date | null)[][] = [];
+    const cursor = new Date(start);
+    while (cursor.getFullYear() <= year) {
+      const week: (Date | null)[] = [];
+      for (let i = 0; i < 7; i++) {
+        week.push(cursor.getFullYear() === year ? new Date(cursor) : null);
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      result.push(week);
+    }
+    return result;
+  }, [year]);
+
+  // Nombre del mes encima de la semana en la que empieza.
+  const monthLabels = weeks.map((week) => {
+    const firstOfMonth = week.find((d) => d?.getDate() === 1);
+    return firstOfMonth ? MONTH_SHORT[firstOfMonth.getMonth()] : "";
+  });
+
+  return (
+    <div className="overflow-x-auto pb-1">
+      <div className="inline-flex min-w-full flex-col gap-1.5">
+        <div className="flex gap-[3px] pl-[34px]">
+          {monthLabels.map((label, i) => (
+            <span key={i} className="w-3.5 shrink-0 overflow-visible whitespace-nowrap text-[10px] text-muted-foreground">
+              {label}
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          <div className="grid w-7 shrink-0 grid-rows-7 gap-[3px] pr-1 text-[10px] leading-[14px] text-muted-foreground">
+            {DAY_NAMES.map((name, i) => (
+              <span key={name} className={cn("h-3.5", i % 2 === 1 && "invisible")}>{name}</span>
+            ))}
+          </div>
+          <div className="flex gap-[3px]">
+            {weeks.map((week, wi) => (
+              <div key={wi} className="grid grid-rows-7 gap-[3px]">
+                {week.map((date, di) => {
+                  if (!date) return <span key={di} className="h-3.5 w-3.5" />;
+                  const key = dayKey(date);
+                  const isMarked = marked.has(key);
+                  const isFuture = date > today && key !== todayKey;
+                  const label = `${format(date, "EEEE d 'de' MMMM", { locale: es })}${isMarked ? " · leído" : ""}`;
+                  return (
+                    <button
+                      key={di}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      aria-pressed={isMarked}
+                      disabled={isFuture}
+                      onClick={() => onToggle(key)}
+                      className={cn(
+                        "h-3.5 w-3.5 rounded-[4px] transition-all",
+                        isMarked
+                          ? "bg-primary shadow-[0_0_6px] shadow-primary/40 hover:bg-primary/80"
+                          : isFuture
+                          ? "cursor-default bg-muted/20"
+                          : "bg-muted/50 hover:bg-primary/40",
+                        key === todayKey && "ring-1 ring-foreground/70 ring-offset-1 ring-offset-card",
+                      )}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ReadingHabits() {
-  const { user } = useAuth();
-  const currentYear = new Date().getFullYear();
-  const [selectedYear] = useState(currentYear);
-  const [habits, setHabits] = useState<Record<string, string[]>>({});
-
-  // Cargar habitos desde Supabase
-  const fetchHabits = useCallback(async () => {
-    if (!user) return;
-    const { data, error } = await supabase
-      .from("reading_habits")
-      .select("date")
-      .eq("user_id", user.id);
-    if (error) { console.error("Error loading habits:", error); return; }
-    const grouped: Record<string, string[]> = {};
-    (data || []).forEach((row: { date: string }) => {
-      const year = row.date.split("-")[0];
-      if (!grouped[year]) grouped[year] = [];
-      grouped[year].push(row.date);
-    });
-    setHabits(grouped);
-  }, [user]);
-
-  useEffect(() => { fetchHabits(); }, [fetchHabits]);
-
-  const yearKey = String(selectedYear);
-  const readDays = useMemo(() => habits[yearKey] || [], [habits, yearKey]);
-
-  const toggleDay = async (date: Date | undefined) => {
-    if (!date || !user) return;
-
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-      date.getDate()
-    ).padStart(2, "0")}`;
-
-    const updated = { ...habits };
-    const yearDays = [...(updated[yearKey] || [])];
-    const idx = yearDays.indexOf(key);
-
-    if (idx >= 0) {
-      yearDays.splice(idx, 1);
-      await supabase.from("reading_habits").delete().eq("user_id", user.id).eq("date", key);
-    } else {
-      yearDays.push(key);
-      await supabase.from("reading_habits").insert({ user_id: user.id, date: key });
-    }
-
-    updated[yearKey] = yearDays;
-    setHabits(updated);
-  };
-
-  const selectedDates = useMemo(
-    () =>
-      readDays.map((d) => {
-        const [y, m, day] = d.split("-").map(Number);
-        return new Date(y, m - 1, day);
-      }),
-    [readDays]
-  );
-
-  const now = new Date();
-  const [visibleMonth, setVisibleMonth] = useState(
-    selectedYear === now.getFullYear() ? new Date(selectedYear, now.getMonth()) : new Date(selectedYear, 0)
-  );
-
-  const chartData = useMemo(() => {
-    return MONTH_SHORT.map((name, i) => {
-      const days = readDays.filter((d) => {
-        const date = new Date(d);
-        return date.getMonth() === i;
-      }).length;
-      return { name, days };
-    });
-  }, [readDays]);
-
-  const totalDays = readDays.length;
-  const currentMonthIndex = selectedYear === new Date().getFullYear() ? new Date().getMonth() : 11;
-  const monthsElapsed = currentMonthIndex + 1;
-  const avgPerMonth = monthsElapsed > 0 ? (totalDays / monthsElapsed).toFixed(1) : "0";
-  const bestMonth = chartData.reduce((best, m) => (m.days > best.days ? m : best), chartData[0]);
-
-  const streak = useMemo(() => {
-    const allDays = Object.values(habits).flat().sort().reverse();
-    if (allDays.length === 0) return 0;
-
-    const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-      today.getDate()
-    ).padStart(2, "0")}`;
-
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}-${String(yesterday.getDate()).padStart(2, "0")}`;
-
-    if (!allDays.includes(todayStr) && !allDays.includes(yesterdayStr)) return 0;
-
-    const startDate = allDays.includes(todayStr) ? today : yesterday;
-    let count = 0;
-    const d = new Date(startDate);
-
-    while (true) {
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
-      ).padStart(2, "0")}`;
-      if (allDays.includes(key)) {
-        count++;
-        d.setDate(d.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    return count;
-  }, [habits]);
-
-  const bestStreak = useMemo(() => {
-    const allDays = [...new Set(Object.values(habits).flat())].sort();
-    if (allDays.length === 0) return 0;
-
-    let max = 1;
-    let current = 1;
-
-    for (let i = 1; i < allDays.length; i++) {
-      const prev = new Date(allDays[i - 1]);
-      const curr = new Date(allDays[i]);
-      const diff = (curr.getTime() - prev.getTime()) / 86400000;
-
-      if (diff === 1) {
-        current++;
-        max = Math.max(max, current);
-      } else {
-        current = 1;
-      }
-    }
-
-    return max;
-  }, [habits]);
-
-  const consistencyScore = useMemo(() => {
-    const today = new Date();
-    let totalElapsed: number;
-
-    if (selectedYear === today.getFullYear()) {
-      const start = new Date(selectedYear, 0, 1);
-      totalElapsed = Math.ceil((today.getTime() - start.getTime()) / 86400000) + 1;
-    } else {
-      totalElapsed =
-        selectedYear % 4 === 0 && (selectedYear % 100 !== 0 || selectedYear % 400 === 0) ? 366 : 365;
-    }
-
-    return totalElapsed > 0 ? Math.round((totalDays / totalElapsed) * 100) : 0;
-  }, [totalDays, selectedYear]);
-
+  const { toast } = useToast();
+  const { habits, toggleDay } = useReadingHabits();
   const { books } = useBooksContext();
   const { rereads } = useRereads();
-  const today2 = new Date();
-  const [calYear, setCalYear] = useState(today2.getFullYear());
-  const [calMonth, setCalMonth] = useState(today2.getMonth());
 
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const todayKey = dayKey(today);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+
+  const years = useMemo(() => {
+    const set = new Set<number>([currentYear, selectedYear]);
+    Object.entries(habits).forEach(([y, days]) => { if (days.length) set.add(Number(y)); });
+    return [...set].sort((a, b) => b - a);
+  }, [habits, currentYear, selectedYear]);
+
+  const allDays = useMemo(() => new Set(Object.values(habits).flat()), [habits]);
+  const readDays = useMemo(() => habits[String(selectedYear)] || [], [habits, selectedYear]);
+  const readSet = useMemo(() => new Set(readDays), [readDays]);
+  const readToday = allDays.has(todayKey);
+
+  const handleToggle = async (key: string) => {
+    if (parseKey(key) > today && key !== todayKey) return;
+    const ok = await toggleDay(key);
+    if (!ok) {
+      toast({ title: "No se pudo guardar el día", description: "Revisa la conexión e inténtalo de nuevo.", variant: "destructive" });
+    }
+  };
+
+  // ---- Rachas (de todos los años) ----
+  const streak = useMemo(() => {
+    const start = allDays.has(todayKey) ? new Date(today) : new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    let count = 0;
+    const d = new Date(start);
+    while (allDays.has(dayKey(d))) {
+      count++;
+      d.setDate(d.getDate() - 1);
+    }
+    return count;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allDays, todayKey]);
+
+  const bestStreak = useMemo(() => {
+    const sorted = [...allDays].sort();
+    if (!sorted.length) return 0;
+    let max = 1;
+    let current = 1;
+    for (let i = 1; i < sorted.length; i++) {
+      // Math.round: con el cambio de hora un día puede durar 23 o 25 horas.
+      const diff = Math.round((parseKey(sorted[i]).getTime() - parseKey(sorted[i - 1]).getTime()) / DAY_MS);
+      current = diff === 1 ? current + 1 : 1;
+      max = Math.max(max, current);
+    }
+    return max;
+  }, [allDays]);
+
+  const streakMessage =
+    streak === 0
+      ? readToday
+        ? ""
+        : "Marca el día de hoy como leído para empezar tu racha."
+      : streak >= bestStreak
+      ? streak === 1
+        ? "¡Has empezado! Vuelve mañana para mantener la racha."
+        : "¡Estás en tu mejor racha de siempre! Cada día que sumes es un récord nuevo."
+      : `${streak >= 7 ? "¡Buen ritmo! " : ""}Te ${bestStreak - streak === 1 ? "falta 1 día" : `faltan ${bestStreak - streak} días`} para batir tu récord de ${bestStreak}.`;
+
+  // ---- Datos del año elegido ----
+  const chartData = useMemo(
+    () => MONTH_SHORT.map((name, i) => ({ name, days: readDays.filter((d) => parseKey(d).getMonth() === i).length })),
+    [readDays],
+  );
+
+  const totalDays = readDays.length;
+  const isCurrentYear = selectedYear === currentYear;
+  const monthsElapsed = isCurrentYear ? today.getMonth() + 1 : selectedYear < currentYear ? 12 : 0;
+  const avgPerMonth = monthsElapsed > 0 ? (totalDays / monthsElapsed).toFixed(1).replace(".", ",") : "0";
+  const bestMonth = chartData.reduce((best, m) => (m.days > best.days ? m : best), chartData[0]);
+
+  const consistencyScore = useMemo(() => {
+    let elapsed: number;
+    if (selectedYear === currentYear) {
+      elapsed = Math.round((parseKey(todayKey).getTime() - new Date(selectedYear, 0, 1).getTime()) / DAY_MS) + 1;
+    } else if (selectedYear < currentYear) {
+      elapsed = Math.round((new Date(selectedYear + 1, 0, 1).getTime() - new Date(selectedYear, 0, 1).getTime()) / DAY_MS);
+    } else {
+      elapsed = 0;
+    }
+    return elapsed > 0 ? Math.round((totalDays / elapsed) * 100) : 0;
+  }, [totalDays, selectedYear, currentYear, todayKey]);
+
+  const weekdayData = useMemo(() => {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    readDays.forEach((d) => { counts[weekdayIndex(parseKey(d))]++; });
+    return counts;
+  }, [readDays]);
+  const weekdayMax = Math.max(...weekdayData);
+  const favoriteDay = weekdayMax > 0 ? weekdayData.indexOf(weekdayMax) : -1;
+  const weekendShare = totalDays > 0 ? Math.round(((weekdayData[5] + weekdayData[6]) / totalDays) * 100) : 0;
+
+  // Calendario pequeño para marcar días sueltos
+  const [visibleMonth, setVisibleMonth] = useState(new Date(currentYear, today.getMonth()));
+  const selectedDates = useMemo(() => readDays.map(parseKey), [readDays]);
+
+  // ---- Calendario de libros ----
+  const [calYear, setCalYear] = useState(currentYear);
+  const [calMonth, setCalMonth] = useState(today.getMonth());
   const daysInMonth = getDaysInMonth(calYear, calMonth);
-  const firstDay = getFirstDayOfWeek(calYear, calMonth);
+  const firstDay = weekdayIndex(new Date(calYear, calMonth, 1));
+
+  const changeYear = (year: number) => {
+    setSelectedYear(year);
+    const month = year === currentYear ? today.getMonth() : 11;
+    setVisibleMonth(new Date(year, month));
+    setCalYear(year);
+    setCalMonth(month);
+  };
 
   const dayMap = useMemo(() => {
     const map = new Map<number, DayBooks>();
+    for (let d = 1; d <= daysInMonth; d++) map.set(d, { reading: [], started: [], finished: [] });
 
-    for (let d = 1; d <= daysInMonth; d++) {
-      map.set(d, { reading: [], started: [], finished: [] });
-    }
+    const monthStart = new Date(calYear, calMonth, 1);
+    const monthEnd = new Date(calYear, calMonth, daysInMonth);
+    const inMonth = (d: Date | null) => !!d && d.getFullYear() === calYear && d.getMonth() === calMonth;
 
-    // Interpretar fechas como días locales evita desplazar portadas un día por zona horaria.
-    const parseDay = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T00:00:00`) : null;
-    const addReading = (id: string, book: { title: string; coverUrl?: string }, startDate?: string | null, endDate?: string | null) => {
-      const start = parseDay(startDate);
-      const end = parseDay(endDate);
+    const addReading = (
+      id: string,
+      book: { title: string; coverUrl?: string },
+      start: Date | null,
+      end: Date | null,
+    ) => {
+      if (inMonth(start)) map.get(start!.getDate())?.started.push({ id, title: book.title });
+      if (inMonth(end)) map.get(end!.getDate())?.finished.push({ id, title: book.title });
 
-      if (start && start.getFullYear() === calYear && start.getMonth() === calMonth) {
-        map.get(start.getDate())?.started.push({ id, title: book.title });
-      }
-
-      if (end && end.getFullYear() === calYear && end.getMonth() === calMonth) {
-        map.get(end.getDate())?.finished.push({ id, title: book.title });
-      }
-
-      if (start) {
-        const readEnd = end || new Date();
-        const monthStart = new Date(calYear, calMonth, 1);
-        const monthEnd = new Date(calYear, calMonth, daysInMonth, 23, 59, 59);
-
-        if (start <= monthEnd && readEnd >= monthStart) {
-          const from = Math.max(1, start >= monthStart ? start.getDate() : 1);
-          const to = Math.min(daysInMonth, readEnd <= monthEnd ? readEnd.getDate() : daysInMonth);
-
-          for (let d = from; d <= to; d++) {
-            map.get(d)?.reading.push({ title: book.title, coverUrl: book.coverUrl });
-          }
-        }
-      }
+      const from = start || end;
+      const to = end || start;
+      if (!from || !to || from > monthEnd || to < monthStart) return;
+      const first = from < monthStart ? 1 : from.getDate();
+      const last = to > monthEnd ? daysInMonth : to.getDate();
+      for (let d = first; d <= last; d++) map.get(d)?.reading.push({ title: book.title, coverUrl: book.coverUrl });
     };
 
-    books.forEach((book) => addReading(`book-${book.id}`, book, book.startDate, book.endDate));
+    books.forEach((book) => {
+      const start = book.startDate ? parseKey(book.startDate) : null;
+      if (book.status === "reading") {
+        // En curso: desde que empezó hasta hoy.
+        if (start) addReading(`book-${book.id}`, book, start, parseKey(todayKey));
+      } else if (book.status === "finished") {
+        addReading(`book-${book.id}`, book, start, book.endDate ? parseKey(book.endDate) : null);
+      }
+      // "Quiero leer": aunque conserve una fecha antigua, no cuenta como lectura.
+    });
+
     rereads.forEach((reread) => {
       const book = books.find((item) => item.id === reread.bookId);
-      if (book) addReading(`reread-${reread.id}`, book, reread.startedAt || reread.finishedAt, reread.finishedAt);
+      if (!book) return;
+      addReading(
+        `reread-${reread.id}`,
+        book,
+        reread.startedAt ? parseKey(reread.startedAt) : null,
+        reread.finishedAt ? parseKey(reread.finishedAt) : null,
+      );
     });
 
     return map;
-  }, [books, rereads, calYear, calMonth, daysInMonth]);
+  }, [books, rereads, calYear, calMonth, daysInMonth, todayKey]);
 
-  const prevMonth = () => {
-    if (calMonth === 0) {
-      setCalMonth(11);
-      setCalYear(calYear - 1);
-    } else {
-      setCalMonth(calMonth - 1);
-    }
+  const goToMonth = (delta: number) => {
+    const next = new Date(calYear, calMonth + delta, 1);
+    setCalYear(next.getFullYear());
+    setCalMonth(next.getMonth());
+    if (next.getFullYear() !== selectedYear) setSelectedYear(next.getFullYear());
   };
 
-  const nextMonth = () => {
-    if (calMonth === 11) {
-      setCalMonth(0);
-      setCalYear(calYear + 1);
-    } else {
-      setCalMonth(calMonth + 1);
-    }
-  };
-
-  const isTodayCal = (d: number) =>
-    calYear === today2.getFullYear() && calMonth === today2.getMonth() && d === today2.getDate();
+  const calKey = (d: number) => dayKey(new Date(calYear, calMonth, d));
+  const isTodayCal = (d: number) => calKey(d) === todayKey;
 
   const booksStarted = new Set<string>();
   const booksFinished = new Set<string>();
-  const daysReadingCount = new Set<number>();
-
+  let markedInMonth = 0;
   dayMap.forEach((val, day) => {
     val.started.forEach((b) => booksStarted.add(b.id));
     val.finished.forEach((b) => booksFinished.add(b.id));
-    if (val.reading.length > 0) daysReadingCount.add(day);
+    if (allDays.has(calKey(day))) markedInMonth++;
   });
 
-  const todayKey = `${today2.getFullYear()}-${String(today2.getMonth() + 1).padStart(2, "0")}-${String(today2.getDate()).padStart(2, "0")}`;
-  const readToday = readDays.includes(todayKey);
+  const statBox = "rounded-2xl border border-border/20 bg-muted/30 p-4 text-center";
 
   return (
     <div className="space-y-8 pb-8">
@@ -382,142 +390,160 @@ export default function ReadingHabits() {
         eyebrow="Tu ritual lector"
         title="Hábitos y Calendario"
         description="Los pequeños días de lectura son los que acaban construyendo tu historia."
-        actions={<><div className="rounded-2xl border border-primary/25 bg-primary/10 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Racha actual</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{streak}<span className="ml-1 text-sm text-muted-foreground">días</span></p></div><button type="button" onClick={() => toggleDay(today2)} className={`h-10 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${readToday ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}>{readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}</button></>}
+        actions={
+          <>
+            <Select value={String(selectedYear)} onValueChange={(v) => changeYear(Number(v))}>
+              <SelectTrigger aria-label="Seleccionar año" className="h-10 w-28 border-border/50 bg-background/50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <button
+              type="button"
+              onClick={() => handleToggle(todayKey)}
+              className={cn(
+                "h-10 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5",
+                readToday
+                  ? "border border-primary/30 bg-primary/15 text-primary"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90",
+              )}
+            >
+              {readToday ? "✓ Hoy ya has leído" : "Marcar lectura de hoy"}
+            </button>
+          </>
+        }
       />
 
       <Tabs defaultValue="habits" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 rounded-xl border border-border/40 bg-card p-1">
-          <TabsTrigger value="habits" className="rounded-lg">Ritmo de lectura</TabsTrigger>
-          <TabsTrigger value="calendar" className="rounded-lg">Calendario de libros</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 rounded-2xl border border-border/40 bg-card p-1">
+          <TabsTrigger value="habits" className="rounded-xl">Ritmo de lectura</TabsTrigger>
+          <TabsTrigger value="calendar" className="rounded-xl">Calendario de libros</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="habits" className="space-y-8 mt-6">
+        <TabsContent value="habits" className="mt-6 space-y-6">
           <Card
             className={cn(
-              "border-none overflow-hidden relative",
-              streak > 0
-                ? "bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5"
-                : "bg-gradient-to-br from-muted/40 to-muted/20"
+              "relative overflow-hidden border-none",
+              streak > 0 ? "bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5" : "bg-gradient-to-br from-muted/40 to-muted/20",
             )}
           >
-            {streak > 0 && (
-              <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
-            )}
-
-            <CardContent className="p-8 sm:p-10 relative">
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-16">
-                <StreakBadge
-                  value={streak}
-                  label="Racha actual"
-                  icon={Flame}
-                  color="from-primary/40 to-primary/20"
-                  size="lg"
-                />
-                <StreakBadge
-                  value={bestStreak}
-                  label="Mejor racha"
-                  icon={Trophy}
-                  color="from-primary/30 to-primary/10"
-                  size="sm"
-                />
+            {streak > 0 && <div className="absolute right-0 top-0 h-48 w-48 -translate-y-1/2 translate-x-1/4 rounded-full bg-primary/10 blur-3xl" />}
+            <CardContent className="relative p-8 sm:p-10">
+              <div className="flex flex-col items-center justify-center gap-8 sm:flex-row sm:gap-16">
+                <StreakBadge value={streak} label="Racha actual" icon={Flame} size="lg" />
+                <StreakBadge value={bestStreak} label="Mejor racha" icon={Trophy} size="sm" />
               </div>
-
-              {streak > 0 ? (
-                <p className="text-center text-sm text-muted-foreground mt-6 font-body">
-                  {streak >= 30
-                    ? "¡Increíble! Un mes entero leyendo sin parar."
-                    : streak >= 14
-                    ? "¡Dos semanas seguidas! Estás en racha."
-                    : streak >= 7
-                    ? "¡Una semana! Sigue así."
-                    : streak >= 3
-                    ? "¡Buen ritmo! No pares ahora."
-                    : "¡Has empezado! Vuelve mañana para mantener la racha."}
-                </p>
-              ) : (
-                <p className="text-center text-sm text-muted-foreground mt-6 font-body">
-                  Marca el dia de hoy como leido para empezar tu racha
-                </p>
-              )}
+              {streakMessage && <p className="mt-6 text-center text-sm text-muted-foreground">{streakMessage}</p>}
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Días leídos", value: totalDays, icon: CalendarDays },
-              { label: "Media/mes", value: avgPerMonth, icon: TrendingUp },
-              { label: `Mejor mes (${bestMonth.name})`, value: bestMonth.days, icon: Zap },
+              { label: `Días leídos en ${selectedYear}`, value: totalDays, icon: CalendarDays },
+              { label: "Media al mes", value: avgPerMonth, icon: TrendingUp },
+              { label: bestMonth.days > 0 ? `Mejor mes (${bestMonth.name})` : "Mejor mes", value: bestMonth.days > 0 ? bestMonth.days : "—", icon: Zap },
               { label: "Consistencia", value: `${consistencyScore}%`, icon: Trophy },
             ].map((stat) => (
-              <div
-                key={stat.label}
-                className="text-center p-4 rounded-xl bg-muted/30 border border-border/20"
-              >
-                <div className="flex items-center justify-center gap-1.5 mb-1">
-                  <stat.icon className="h-3.5 w-3.5 text-primary/50" />
-                </div>
-                <p className="text-2xl font-bold font-display text-foreground">{stat.value}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">
-                  {stat.label}
-                </p>
+              <div key={stat.label} className={statBox}>
+                <stat.icon className="mx-auto mb-1 h-3.5 w-3.5 text-primary/60" />
+                <p className="font-display text-2xl font-bold text-foreground">{stat.value}</p>
+                <p className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">{stat.label}</p>
               </div>
             ))}
           </div>
 
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground font-body">
-              Haz clic en un día para marcar/desmarcar que leíste
-            </p>
+          <Card className="border-border/30">
+            <CardContent className="space-y-4 p-6">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Grid3x3 className="h-4 w-4 text-primary/70" />
+                    Tu {selectedYear} de un vistazo
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">Cada cuadradito es un día. Pulsa uno para marcarlo o desmarcarlo.</p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-muted/50" />Sin marcar</span>
+                  <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-primary" />Leído</span>
+                </div>
+              </div>
+              <YearHeatmap year={selectedYear} marked={readSet} onToggle={handleToggle} />
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
             <Card className="border-border/30">
-              <CardContent className="p-4 flex justify-center">
+              <CardContent className="p-5">
+                <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <CalendarDays className="h-4 w-4 text-primary/70" />
+                  Marcar días sueltos
+                </p>
+                <p className="mb-2 text-xs text-muted-foreground">Pulsa un día para marcar o desmarcar que leíste.</p>
                 <Calendar
                   mode="multiple"
                   selected={selectedDates}
-                  onDayClick={toggleDay}
+                  onDayClick={(date) => handleToggle(dayKey(date))}
                   month={visibleMonth}
                   onMonthChange={setVisibleMonth}
                   fromDate={new Date(selectedYear, 0, 1)}
                   toDate={new Date(selectedYear, 11, 31)}
+                  disabled={{ after: today }}
                   locale={es}
                   weekStartsOn={1}
-                  className={cn("p-3 pointer-events-auto")}
+                  className="pointer-events-auto p-0 [&_button]:text-sm"
                   classNames={{
-                    day_selected:
-                      "bg-emerald-500 text-white hover:bg-emerald-600 dark:bg-emerald-500 dark:text-white",
+                    day_selected: "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
+                    day_today: "ring-1 ring-primary text-foreground",
                   }}
                 />
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/30">
+              <CardContent className="flex h-full flex-col p-5">
+                <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <CalendarHeart className="h-4 w-4 text-primary/70" />
+                  ¿Qué día lees más?
+                </p>
+                <p className="mb-5 text-xs text-muted-foreground">
+                  {favoriteDay >= 0
+                    ? <>Los <strong className="text-foreground">{DAY_PLURAL[favoriteDay]}</strong> son tu día: {weekdayMax} en {selectedYear}. El {weekendShare}% de tus lecturas cae en fin de semana.</>
+                    : `Aún no hay días marcados en ${selectedYear}.`}
+                </p>
+                <div className="flex flex-1 flex-col justify-center gap-2.5">
+                  {weekdayData.map((count, i) => (
+                    <div key={i} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm">
+                      <span className={cn("text-xs", i === favoriteDay ? "font-semibold text-primary" : "text-muted-foreground")}>{DAY_NAMES[i]}</span>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-muted/40">
+                        <div
+                          className={cn("h-full rounded-full transition-all", i === favoriteDay ? "bg-primary" : "bg-primary/45")}
+                          style={{ width: weekdayMax ? `${(count / weekdayMax) * 100}%` : "0%" }}
+                        />
+                      </div>
+                      <span className="text-right text-xs tabular-nums text-muted-foreground">{count}</span>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
 
           <Card className="border-border/30">
-            <CardContent className="pt-6 pb-4">
-              <p className="text-sm font-semibold font-body text-foreground mb-4 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary/60" />
+            <CardContent className="pb-4 pt-6">
+              <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <TrendingUp className="h-4 w-4 text-primary/70" />
                 Días de lectura por mes
               </p>
-
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={chartData} barSize={28}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="var(--border)"
-                    opacity={0.3}
-                  />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 11, fill: "var(--foreground)" }}
-                    stroke="var(--muted-foreground)"
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "var(--foreground)" }}
-                    stroke="var(--muted-foreground)"
-                    width={24}
-                  />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} stroke="var(--muted-foreground)" />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--foreground)" }} stroke="var(--muted-foreground)" width={24} />
                   <RechartsTooltip
-                    cursor={{ fill: "rgba(45, 212, 191, 0.08)" }}
-                    formatter={(value: number) => [`${value} días`, "Lectura"]}
+                    cursor={{ fill: "color-mix(in srgb, var(--primary) 8%, transparent)" }}
+                    formatter={(value: number) => [`${value} ${value === 1 ? "día" : "días"}`, "Lectura"]}
                     contentStyle={{
                       borderRadius: "10px",
                       fontSize: "13px",
@@ -533,8 +559,7 @@ export default function ReadingHabits() {
                     {chartData.map((entry, index) => (
                       <Cell
                         key={index}
-                        fill={entry.days > 0 ? "hsl(152, 60%, 42%)" : "var(--muted)"}
-                        opacity={entry.days > 0 ? 0.85 : 0.3}
+                        fill={entry.name === bestMonth.name && entry.days > 0 ? "var(--primary)" : "color-mix(in srgb, var(--primary) 60%, transparent)"}
                       />
                     ))}
                   </Bar>
@@ -544,163 +569,115 @@ export default function ReadingHabits() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="calendar" className="space-y-6 mt-6">
+        <TabsContent value="calendar" className="mt-6 space-y-6">
           <div className="grid grid-cols-3 gap-4">
-            <div className="text-center p-4 rounded-xl bg-muted/30 border border-border/20">
-              <p className="text-3xl font-bold text-foreground font-display">{daysReadingCount.size}</p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Días leyendo</p>
+            <div className={statBox}>
+              <p className="font-display text-3xl font-bold text-foreground">{markedInMonth}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Días leídos</p>
             </div>
-
-            <div className="text-center p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
-              <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 font-display">
-                {booksStarted.size}
-              </p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Empezados</p>
+            <div className={statBox}>
+              <p className="font-display text-3xl font-bold text-primary">{booksStarted.size}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Empezados</p>
             </div>
-
-            <div className="text-center p-4 rounded-xl bg-accent/5 border border-accent/10">
-              <p className="text-3xl font-bold text-accent font-display">{booksFinished.size}</p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Terminados</p>
+            <div className={statBox}>
+              <p className="font-display text-3xl font-bold text-primary">{booksFinished.size}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Terminados</p>
             </div>
           </div>
 
           <div className="flex items-center justify-between">
-            <Button variant="ghost" size="icon" onClick={prevMonth} className="rounded-full">
+            <Button variant="ghost" size="icon" onClick={() => goToMonth(-1)} className="rounded-full" aria-label="Mes anterior">
               <ChevronLeft className="h-4 w-4" />
             </Button>
-
-            <h3 className="text-lg font-semibold font-display">
-              {MONTH_NAMES[calMonth]} {calYear}
-            </h3>
-
-            <Button variant="ghost" size="icon" onClick={nextMonth} className="rounded-full">
+            <h3 className="font-display text-lg font-semibold">{MONTH_NAMES[calMonth]} {calYear}</h3>
+            <Button variant="ghost" size="icon" onClick={() => goToMonth(1)} className="rounded-full" aria-label="Mes siguiente">
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
 
-          <div className="rounded-2xl border border-border/30 bg-card overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-border/30 bg-card">
             <div className="grid grid-cols-7">
               {DAY_NAMES.map((name) => (
-                <div
-                  key={name}
-                  className="p-2 text-center text-xs font-medium text-muted-foreground border-b bg-muted/20"
-                >
-                  {name}
-                </div>
+                <div key={name} className="border-b bg-muted/20 p-2 text-center text-xs font-medium text-muted-foreground">{name}</div>
               ))}
             </div>
 
             <div className="grid grid-cols-7">
               {Array.from({ length: firstDay }).map((_, i) => (
-                <div
-                  key={`empty-${i}`}
-                  className="min-h-[80px] border-b border-r border-border/20 bg-muted/5"
-                />
+                <div key={`empty-${i}`} className="min-h-[100px] border-b border-r border-border/20 bg-muted/5" />
               ))}
 
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const day = i + 1;
                 const data = dayMap.get(day)!;
-                const hasActivity = data.reading.length > 0;
-                const hasStarted = data.started.length > 0;
-                const hasFinished = data.finished.length > 0;
+                const marked = allDays.has(calKey(day));
+                const isToday = isTodayCal(day);
+                const empty = !marked && data.reading.length === 0;
+                const readingOnly = data.reading.filter(
+                  (b) => !data.started.some((s) => s.title === b.title) && !data.finished.some((f) => f.title === b.title),
+                );
 
                 return (
                   <Tooltip key={day}>
                     <TooltipTrigger asChild>
                       <div
                         className={cn(
-                          "min-h-[100px] border-b border-r border-border/20 p-1.5 transition-colors cursor-default",
-                          isTodayCal(day) && "bg-primary/10 ring-1 ring-primary ring-inset",
-                          hasActivity && !isTodayCal(day) && "bg-emerald-500/5"
+                          "min-h-[100px] cursor-default border-b border-r border-border/20 p-1.5 transition-colors",
+                          marked && "bg-primary/[0.08]",
+                          isToday && "ring-1 ring-inset ring-primary",
                         )}
                       >
-                        <div className="flex items-center justify-between mb-1">
-                          <span
-                            className={cn(
-                              "text-xs font-medium",
-                              isTodayCal(day) ? "text-primary font-bold" : "text-foreground"
-                            )}
-                          >
-                            {day}
-                          </span>
-                          {hasActivity && (
-                            <BookOpen className="h-3 w-3 text-emerald-500 dark:text-emerald-400" />
+                        <div className="mb-1 flex items-center justify-between">
+                          <span className={cn("text-xs font-medium", isToday ? "font-bold text-primary" : "text-foreground")}>{day}</span>
+                          {marked && (
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                            </span>
                           )}
                         </div>
 
                         <div className="space-y-0.5">
                           {data.reading.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mb-0.5">
+                            <div className="mb-0.5 flex flex-wrap gap-1">
                               {data.reading.slice(0, 3).map((b, idx) => (
                                 <BookCoverImage
                                   key={idx}
                                   src={b.coverUrl}
                                   alt={b.title}
                                   title={b.title}
-                                  className="w-10 h-14 rounded-sm object-cover border border-background shadow-sm"
-                                  fallbackClassName="w-10 h-14 rounded-sm border border-background bg-primary/20"
+                                  className="h-14 w-10 rounded-sm border border-background object-cover shadow-sm"
+                                  fallbackClassName="h-14 w-10 rounded-sm border border-background bg-primary/20"
                                   iconClassName="h-4 w-4"
                                 />
                               ))}
-
                               {data.reading.length > 3 && (
-                                <span className="text-[8px] text-muted-foreground self-end">
-                                  +{data.reading.length - 3}
-                                </span>
+                                <span className="self-end text-[9px] text-muted-foreground">+{data.reading.length - 3}</span>
                               )}
                             </div>
                           )}
-
-                          {hasStarted && (
-                            <Badge
-                              variant="outline"
-                              className="text-[9px] px-1 py-0 bg-emerald-500/10 text-emerald-600 border-emerald-500/30 truncate max-w-full"
-                            >
-                              Started
+                          {data.started.length > 0 && (
+                            <Badge variant="outline" className="max-w-full truncate border-primary/40 bg-transparent px-1 py-0 text-[9px] text-primary">
+                              Empezado
                             </Badge>
                           )}
-
-                          {hasFinished && (
-                            <Badge
-                              variant="outline"
-                              className="text-[9px] px-1 py-0 bg-accent/10 text-accent border-accent/30 truncate max-w-full"
-                            >
-                              Done
+                          {data.finished.length > 0 && (
+                            <Badge className="max-w-full truncate border-transparent bg-primary px-1 py-0 text-[9px] text-primary-foreground hover:bg-primary">
+                              Terminado
                             </Badge>
                           )}
                         </div>
                       </div>
                     </TooltipTrigger>
 
-                    <TooltipContent side="top" className="max-w-[200px]">
-                      {data.reading.length === 0 ? (
+                    <TooltipContent side="top" className="max-w-[220px]">
+                      {empty ? (
                         <p className="text-xs">Sin actividad</p>
                       ) : (
                         <div className="space-y-1">
-                          {data.started.map((b, i) => (
-                            <p key={`s-${i}`} className="text-xs">
-                              Empezaste: <strong>{b.title}</strong>
-                            </p>
-                          ))}
-
-                          {data.finished.map((b, i) => (
-                            <p key={`f-${i}`} className="text-xs">
-                              Terminaste: <strong>{b.title}</strong>
-                            </p>
-                          ))}
-
-                          {data.reading
-                            .filter(
-                              (b) =>
-                                !data.started.some((s) => s.title === b.title) &&
-                                !data.finished.some((f) => f.title === b.title)
-                            )
-                            .map((b, i) => (
-                              <p key={`r-${i}`} className="text-xs">
-                                Leyendo: <strong>{b.title}</strong>
-                              </p>
-                            ))}
+                          {marked && <p className="text-xs font-semibold text-primary">Marcaste este día como leído</p>}
+                          {data.started.map((b, idx) => <p key={`s-${idx}`} className="text-xs">Empezaste: <strong>{b.title}</strong></p>)}
+                          {data.finished.map((b, idx) => <p key={`f-${idx}`} className="text-xs">Terminaste: <strong>{b.title}</strong></p>)}
+                          {readingOnly.map((b, idx) => <p key={`r-${idx}`} className="text-xs">Leyendo: <strong>{b.title}</strong></p>)}
                         </div>
                       )}
                     </TooltipContent>
@@ -710,17 +687,19 @@ export default function ReadingHabits() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm bg-emerald-500/10 border border-emerald-500/30" />
-              <span>Dia de lectura</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>Libro empezado</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>Libro terminado</span>
-            </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-2.5 w-2.5" strokeWidth={3} /></span>
+              Día marcado como leído
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="rounded-md border border-primary/40 px-1 text-[9px] font-semibold text-primary">Empezado</span>
+              Libro empezado
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="rounded-md bg-primary px-1 text-[9px] font-semibold text-primary-foreground">Terminado</span>
+              Libro terminado
+            </span>
           </div>
         </TabsContent>
       </Tabs>
