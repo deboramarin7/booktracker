@@ -19,7 +19,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({ icon: Icon, eyebrow, title, description, actions, children }: PageHeaderProps) {
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card px-5 py-7 shadow-[0_18px_70px_rgba(0,0,0,0.18)] sm:p-8">
+    <section className="relative overflow-clip rounded-3xl border border-primary/20 bg-card px-5 py-7 shadow-[0_18px_70px_rgba(0,0,0,0.18)] sm:p-8">
       <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
       <div className="relative">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
