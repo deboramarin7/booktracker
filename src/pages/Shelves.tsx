@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useBooksContext } from "@/components/Layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import {
   DndContext,
@@ -353,6 +354,18 @@ export default function Shelves() {
           </p></div>
 
         <div className="flex items-center gap-3">
+          <Select value={yearFilter} onValueChange={setYearFilter}>
+            <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              {availableYears.map((y) => (
+                <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <button
             onClick={() => setGroupBySaga(!groupBySaga)}
             className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
@@ -367,28 +380,7 @@ export default function Shelves() {
           <span className="text-right text-xs text-muted-foreground/50 hidden sm:block">
             {shelves.length} estante{shelves.length !== 1 ? "s" : ""}
           </span>
-        </div></div>
-
-        <div role="tablist" aria-label="Año de lectura" className="relative mt-6 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          {[...availableYears.map(String), "all"].map((value) => {
-            const active = yearFilter === value;
-            return (
-              <button
-                key={value}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setYearFilter(value)}
-                className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "border-primary/40 bg-primary text-primary-foreground shadow"
-                    : "border-border/40 text-muted-foreground hover:border-border hover:text-foreground"
-                }`}
-              >
-                {value === "all" ? "Todos" : value}
-              </button>
-            );
-          })}
-        </div></section>
+        </div></div></section>
 
       {finishedBooks.length > 0 && viewEntries.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center space-y-2 rounded-2xl border border-border/30 bg-card/30">
