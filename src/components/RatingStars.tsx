@@ -61,7 +61,7 @@ export function RatingInput({
   value,
   onChange,
   sizeClassName = "h-7 w-7",
-  filledClassName = "text-amber-400 fill-amber-400",
+  filledClassName = "text-primary fill-primary",
   emptyClassName = "text-muted-foreground/30",
   emptyLabel = "Sin valorar",
 }: RatingInputProps) {

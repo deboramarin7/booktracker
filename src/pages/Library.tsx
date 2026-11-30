@@ -120,7 +120,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
         </label>
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó?</p>
-          <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" />
+          <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" filledClassName="text-primary fill-primary" />
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium" htmlFor="finish-review">Tu reseña <span className="font-normal text-muted-foreground">opcional</span></label>
@@ -189,7 +189,7 @@ function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onE
             {book.hasSaga && book.saga && <p className="mt-1 text-xs font-medium text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}
             {(book.status === "finished" || reread) && (
               <div className="mt-2.5 flex items-center gap-2">
-                {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" />}
+                {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" filledClassName="text-primary fill-primary" />}
                 {rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
               </div>
             )}
@@ -699,7 +699,7 @@ export default function LibraryPage() {
         </div>
         <div className="flex items-center gap-2">
           <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
-            <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[200px] rounded-xl text-sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[230px] gap-2 rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>
             <SelectContent>{SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
           </Select>
           <button type="button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} className="relative flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-card px-3 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"><SlidersHorizontal className="h-4 w-4" /> Filtros {activeFilterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{activeFilterCount}</span>}</button>
