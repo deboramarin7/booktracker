@@ -195,13 +195,16 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             </div>
 
             {/* Título */}
-            <div style={{ marginTop: "20px", textAlign: "center" }}>
+            <div style={{ marginTop: "14px", textAlign: "center" }}>
               <p style={{ fontSize: "38px", lineHeight: 1, letterSpacing: "-1.2px", margin: 0 }}>Mi año en libros</p>
-              <p style={{ fontSize: "13px", fontStyle: "italic", opacity: 0.8, margin: "8px 0 0" }}>Cada portada, una historia que ya es mía</p>
+              <p style={{ fontSize: "12.5px", lineHeight: 1.35, fontStyle: "italic", opacity: 0.85, margin: "9px auto 0", maxWidth: "300px" }}>
+                «Estar a solas con un buen libro es ser capaz de comprenderte más a ti mismo.»
+              </p>
+              <p style={{ fontFamily: sans, fontSize: "8px", letterSpacing: "1.8px", textTransform: "uppercase", color: accent, margin: "5px 0 0" }}>Harold Bloom</p>
             </div>
 
             {/* Mosaico de portadas */}
-            <div style={{ marginTop: "18px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "5px" }}>
+            <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "5px" }}>
               {tiles.map((book, i) => {
                 return book.coverUrl && !failedCovers.has(book.id) ? (
                   <CoverImg
@@ -227,7 +230,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             </div>
 
             {/* Cifras principales */}
-            <div style={{ marginTop: "20px", display: "grid", gridTemplateColumns: "1fr 1px 1fr", alignItems: "center", gap: "12px" }}>
+            <div style={{ marginTop: "16px", display: "grid", gridTemplateColumns: "1fr 1px 1fr", alignItems: "center", gap: "12px" }}>
               <div style={{ textAlign: "center" }}>
                 <p style={{ fontSize: "40px", lineHeight: 0.95, margin: 0, letterSpacing: "-1.4px" }}>{totalBooks}</p>
                 <p style={{ fontFamily: sans, fontSize: "9px", letterSpacing: "1.8px", textTransform: "uppercase", opacity: 0.75, margin: "7px 0 0" }}>libros leídos</p>
@@ -241,7 +244,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
 
             {/* Datos curiosos */}
             {facts.length > 0 && (
-              <div style={{ marginTop: "18px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 {facts.map((fact) => (
                   <div key={fact.label} style={{ borderRadius: "10px", padding: "9px 11px", background: "rgba(255, 255, 255, 0.07)", border: "1px solid rgba(255, 255, 255, 0.12)" }}>
                     <p style={{ fontFamily: sans, fontSize: "8px", letterSpacing: "1.5px", textTransform: "uppercase", color: accent, margin: 0 }}>{fact.label}</p>
