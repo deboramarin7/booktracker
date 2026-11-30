@@ -741,7 +741,7 @@ function PaceRow({ label, book, days, icon: Icon }: { label: string; book: Book;
       <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-12 w-8 shrink-0 rounded object-cover shadow-sm" fallbackClassName="h-12 w-8 shrink-0 rounded" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><Icon className="h-3 w-3 text-primary" /> {label}</p>
-        <p className="truncate text-sm font-medium" title={book.title}>{book.title}</p>
+        <p className="line-clamp-2 text-sm font-medium leading-tight" title={book.title}>{book.title}</p>
       </div>
       <span className="shrink-0 text-xs font-semibold">{days} {days === 1 ? "día" : "días"}</span>
     </div>
