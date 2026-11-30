@@ -139,54 +139,48 @@ function YearHeatmap({
   });
 
   return (
-    <div className="overflow-x-auto pb-1">
-      <div className="inline-flex min-w-full flex-col gap-1.5">
-        <div className="flex gap-[3px] pl-[34px]">
-          {monthLabels.map((label, i) => (
-            <span key={i} className="w-3.5 shrink-0 overflow-visible whitespace-nowrap text-[10px] text-muted-foreground">
-              {label}
-            </span>
+    <div className="overflow-x-auto">
+      {/* Las columnas se reparten el ancho; en pantallas pequeñas se puede desplazar. */}
+      <div className="flex min-w-[640px] gap-2">
+        <div className="flex w-7 shrink-0 flex-col gap-[3px] text-[10px] text-muted-foreground">
+          <span className="h-4" />
+          {DAY_NAMES.map((name, i) => (
+            <span key={name} className={cn("flex flex-1 items-center", i % 2 === 1 && "invisible")}>{name}</span>
           ))}
         </div>
-        <div className="flex gap-1.5">
-          <div className="grid w-7 shrink-0 grid-rows-7 gap-[3px] pr-1 text-[10px] leading-[14px] text-muted-foreground">
-            {DAY_NAMES.map((name, i) => (
-              <span key={name} className={cn("h-3.5", i % 2 === 1 && "invisible")}>{name}</span>
-            ))}
-          </div>
-          <div className="flex gap-[3px]">
-            {weeks.map((week, wi) => (
-              <div key={wi} className="grid grid-rows-7 gap-[3px]">
-                {week.map((date, di) => {
-                  if (!date) return <span key={di} className="h-3.5 w-3.5" />;
-                  const key = dayKey(date);
-                  const isMarked = marked.has(key);
-                  const isFuture = date > today && key !== todayKey;
-                  const label = `${format(date, "EEEE d 'de' MMMM", { locale: es })}${isMarked ? " · leído" : ""}`;
-                  return (
-                    <button
-                      key={di}
-                      type="button"
-                      title={label}
-                      aria-label={label}
-                      aria-pressed={isMarked}
-                      disabled={isFuture}
-                      onClick={() => onToggle(key)}
-                      className={cn(
-                        "h-3.5 w-3.5 rounded-[4px] transition-all",
-                        isMarked
-                          ? "bg-primary shadow-[0_0_6px] shadow-primary/40 hover:bg-primary/80"
-                          : isFuture
-                          ? "cursor-default bg-muted/20"
-                          : "bg-muted/50 hover:bg-primary/40",
-                        key === todayKey && "ring-1 ring-foreground/70 ring-offset-1 ring-offset-card",
-                      )}
-                    />
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+        <div className="flex flex-1 gap-[3px]">
+          {weeks.map((week, wi) => (
+            <div key={wi} className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span className="h-4 overflow-visible whitespace-nowrap text-[10px] leading-4 text-muted-foreground">{monthLabels[wi]}</span>
+              {week.map((date, di) => {
+                if (!date) return <span key={di} className="aspect-square w-full" />;
+                const key = dayKey(date);
+                const isMarked = marked.has(key);
+                const isFuture = date > today && key !== todayKey;
+                const label = `${format(date, "EEEE d 'de' MMMM", { locale: es })}${isMarked ? " · leído" : ""}`;
+                return (
+                  <button
+                    key={di}
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={isMarked}
+                    disabled={isFuture}
+                    onClick={() => onToggle(key)}
+                    className={cn(
+                      "aspect-square w-full rounded-[3px] transition-all",
+                      isMarked
+                        ? "bg-primary shadow-[0_0_6px] shadow-primary/40 hover:bg-primary/80"
+                        : isFuture
+                        ? "cursor-default bg-muted/20"
+                        : "bg-muted/50 hover:bg-primary/40",
+                      key === todayKey && "ring-1 ring-foreground/70 ring-offset-1 ring-offset-card",
+                    )}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -291,7 +285,11 @@ export default function ReadingHabits() {
     return counts;
   }, [readDays]);
   const weekdayMax = Math.max(...weekdayData);
-  const favoriteDay = weekdayMax > 0 ? weekdayData.indexOf(weekdayMax) : -1;
+  const favoriteDays = weekdayMax > 0 ? weekdayData.flatMap((c, i) => (c === weekdayMax ? [i] : [])) : [];
+  const favoriteNames = favoriteDays.map((i) => DAY_PLURAL[i]);
+  const favoriteText = favoriteNames.length > 1
+    ? `${favoriteNames.slice(0, -1).join(", ")} y ${favoriteNames[favoriteNames.length - 1]}`
+    : favoriteNames[0];
   const weekendShare = totalDays > 0 ? Math.round(((weekdayData[5] + weekdayData[6]) / totalDays) * 100) : 0;
 
   // Calendario pequeño para marcar días sueltos
@@ -508,17 +506,17 @@ export default function ReadingHabits() {
                   ¿Qué día lees más?
                 </p>
                 <p className="mb-5 text-xs text-muted-foreground">
-                  {favoriteDay >= 0
-                    ? <>Los <strong className="text-foreground">{DAY_PLURAL[favoriteDay]}</strong> son tu día: {weekdayMax} en {selectedYear}. El {weekendShare}% de tus lecturas cae en fin de semana.</>
+                  {favoriteDays.length > 0
+                    ? <>Los <strong className="text-foreground">{favoriteText}</strong> {favoriteDays.length > 1 ? "empatan como tus días favoritos" : "son tu día"}: {weekdayMax} en {selectedYear}. El {weekendShare}% de tus lecturas cae en fin de semana.</>
                     : `Aún no hay días marcados en ${selectedYear}.`}
                 </p>
-                <div className="flex flex-1 flex-col justify-center gap-2.5">
+                <div className="flex flex-col gap-3">
                   {weekdayData.map((count, i) => (
                     <div key={i} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm">
-                      <span className={cn("text-xs", i === favoriteDay ? "font-semibold text-primary" : "text-muted-foreground")}>{DAY_NAMES[i]}</span>
+                      <span className={cn("text-xs", favoriteDays.includes(i) ? "font-semibold text-primary" : "text-muted-foreground")}>{DAY_NAMES[i]}</span>
                       <div className="h-2.5 overflow-hidden rounded-full bg-muted/40">
                         <div
-                          className={cn("h-full rounded-full transition-all", i === favoriteDay ? "bg-primary" : "bg-primary/45")}
+                          className={cn("h-full rounded-full transition-all", favoriteDays.includes(i) ? "bg-primary" : "bg-primary/45")}
                           style={{ width: weekdayMax ? `${(count / weekdayMax) * 100}%` : "0%" }}
                         />
                       </div>
