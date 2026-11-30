@@ -39,6 +39,7 @@ const Achievements = lazyPage(() => import("./pages/Achievements"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"));
 const Help = lazyPage(() => import("./pages/Help"));
 const Collections = lazyPage(() => import("./pages/Collections"));
+const MonthlyChallenges = lazyPage(() => import("./pages/MonthlyChallenges"));
 
 function PageLoader() {
   return (
@@ -74,6 +75,7 @@ function ProtectedRoutes() {
         <Route path="estanterias" element={<Shelves />} />
         <Route path="reading-habits" element={<ReadingHabits />} />
         <Route path="logros" element={<Achievements />} />
+        <Route path="retos" element={<MonthlyChallenges />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="ayuda" element={<Help />} />
         {/* Cualquier dirección desconocida vuelve a la Biblioteca en vez de quedarse en negro. */}

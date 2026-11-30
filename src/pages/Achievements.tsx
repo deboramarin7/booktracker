@@ -1,14 +1,11 @@
 import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { useBooksContext } from "@/components/BooksContext";
-import { useMonthlyGoals } from "@/hooks/useMonthlyGoals";
+import { useMonthlyProgress } from "@/hooks/useMonthlyProgress";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
-import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import {
   Trophy, Target, BookOpen, Flame, Star, Crown, Zap,
@@ -22,8 +19,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useRereads } from "@/hooks/useRereads";
 import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useProfile } from "@/hooks/useProfile";
-
-const MONTH_NAMES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
 type AchievementCategory = "constancia" | "volumen" | "exploración" | "personal";
 
@@ -143,12 +138,8 @@ function AchievementCard({ a }: { a: Achievement }) {
 export default function Achievements() {
   const { books } = useBooksContext();
   const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
   const [selectedYear, setSelectedYear] = useState(currentYear);
-  const { goals: monthlyGoals, setGoals: saveMonthlyGoals } = useMonthlyGoals();
-  const [editingMonth, setEditingMonth] = useState<number | null>(null);
-  const [editValue, setEditValue] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<AchievementCategory | "all">("all");
 
   const finishedBooks = useMemo(() => books.filter(b => b.status === "finished"), [books]);
@@ -195,6 +186,7 @@ export default function Achievements() {
   }, [birthdayThisYear, yearDays, yearFinished]);
 
   // —— Datos para los logros nuevos ——
+  const monthly = useMonthlyProgress(selectedYear);
   const { rereads } = useRereads();
   const { goals: yearGoals } = useReadingGoals();
   const yearRereads = useMemo(
@@ -268,6 +260,7 @@ export default function Achievements() {
     { id: "200_days", icon: <Sparkles className="h-6 w-6" />, title: "Leyenda", description: `200 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 200, progress: { current: Math.min(totalReadDays, 200), target: 200 }, color: "hsl(10, 80%, 40%)", category: "constancia" as const },
     { id: "365_days", icon: <Sun className="h-6 w-6" />, title: "Año Lector", description: `Lee todos los días de ${selectedYear}`, unlocked: totalReadDays >= daysInYear, progress: { current: Math.min(totalReadDays, daysInYear), target: daysInYear }, color: "hsl(45, 90%, 50%)", category: "constancia" as const },
     { id: "all_months", icon: <CalendarCheck className="h-6 w-6" />, title: "Todo el Año", description: `Al menos un libro cada mes de ${selectedYear}`, unlocked: monthsWithReading >= 12, progress: { current: monthsWithReading, target: 12 }, color: "hsl(35, 80%, 50%)", category: "constancia" as const },
+    { id: "month_by_month", icon: <CalendarCheck className="h-6 w-6" />, title: "Mes a Mes", description: monthly.summary.monthsWithGoal ? `Cumple la meta de todos los meses con reto en ${selectedYear}` : "Ponte metas en Retos Mensuales y cúmplelas todas", unlocked: monthly.summary.monthsWithGoal > 0 && monthly.summary.monthsCompleted === monthly.summary.monthsWithGoal, progress: { current: monthly.summary.monthsCompleted, target: Math.max(monthly.summary.monthsWithGoal, 1) }, color: "hsl(185, 65%, 42%)", category: "constancia" as const },
     { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, color: "hsl(330, 70%, 55%)", category: "constancia" as const },
 
     // —— VOLUMEN ——
@@ -297,7 +290,7 @@ export default function Achievements() {
     { id: "saga_complete", icon: <Layers className="h-6 w-6" />, title: "Saga Completa", description: "Termina todos los libros que tienes de una saga (mínimo 2)", unlocked: completedSagas >= 1, progress: { current: Math.min(completedSagas, 1), target: 1 }, color: "hsl(350, 60%, 50%)", category: "exploración" as const },
     { id: "reread", icon: <RotateCcw className="h-6 w-6" />, title: "Reencuentro", description: `Termina una relectura en ${selectedYear}`, unlocked: yearRereads.length >= 1, progress: { current: Math.min(yearRereads.length, 1), target: 1 }, color: "hsl(180, 55%, 40%)", category: "exploración" as const },
     { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: "Lee en 2 formatos (físico + digital)", unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, color: "hsl(190, 55%, 42%)", category: "exploración" as const },
-  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads]);
+  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary]);
   const achievements = useMemo(() => [...builtInAchievements, ...customAchievements], [builtInAchievements, customAchievements]);
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
@@ -333,29 +326,6 @@ export default function Achievements() {
     personal: achievements.filter(a => a.category === "personal").length,
   };
 
-  const monthlyData = useMemo(() => {
-    return MONTH_NAMES.map((name, i) => {
-      const key = `${selectedYear}-${String(i + 1).padStart(2, "0")}`;
-      const goal = monthlyGoals[key] || 0;
-      const read = finishedBooks.filter(b => getBookYear(b) === selectedYear && getBookMonth(b) === i).length;
-      const isPast = selectedYear < currentYear || (selectedYear === currentYear && i < currentMonth);
-      const isCurrent = selectedYear === currentYear && i === currentMonth;
-      return { name, index: i, key, goal, read, isPast, isCurrent };
-    });
-  }, [selectedYear, finishedBooks, monthlyGoals, currentYear, currentMonth]);
-
-  const handleSaveGoal = (monthKey: string) => {
-    const val = parseInt(editValue);
-    if (!isNaN(val) && val >= 0) {
-      const updated = { ...monthlyGoals, [monthKey]: val };
-      saveMonthlyGoals(updated);
-    }
-    setEditingMonth(null);
-    setEditValue("");
-  };
-
-  const yearGoalTotal = monthlyData.reduce((s, m) => s + m.goal, 0);
-  const yearReadTotal = monthlyData.reduce((s, m) => s + m.read, 0);
 
   return (
     <div className="space-y-8 pb-8">
@@ -429,93 +399,6 @@ export default function Achievements() {
           {sortedAchievements.map(a => (
             <AchievementCard key={a.id} a={a} />
           ))}
-        </div>
-      </div>
-
-      {/* ——— MONTHLY CHALLENGES ——— */}
-      <div className="space-y-6">
-        <h3 className="text-xl font-bold font-display">📅Retos Mensuales {selectedYear}</h3>
-
-        {yearGoalTotal > 0 && (
-          <Card className="border-border/30">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold font-display">Progreso anual</span>
-                <span className="text-sm text-muted-foreground font-body">{yearReadTotal}/{yearGoalTotal} libros</span>
-              </div>
-              <Progress value={yearGoalTotal > 0 ? (yearReadTotal / yearGoalTotal) * 100 : 0} className="h-2.5" />
-            </CardContent>
-          </Card>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {monthlyData.map((m) => {
-            const pct = m.goal > 0 ? Math.min((m.read / m.goal) * 100, 100) : 0;
-            const completed = m.goal > 0 && m.read >= m.goal;
-            return (
-              <Card
-                key={m.key}
-                className={cn(
-                  "transition-all border-border/30",
-                  m.isCurrent && "ring-1 ring-primary/30",
-                  completed && "bg-gradient-to-br from-emerald-500/5 to-emerald-400/5"
-                )}
-              >
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className={cn("font-semibold text-sm font-display", m.isCurrent && "text-primary")}>
-                      {m.name}
-                      {m.isCurrent && <span className="ml-1.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-body">Actual</span>}
-                    </span>
-                    {completed && (
-                      <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-white" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 text-sm font-body">
-                    <span className="text-muted-foreground">Leídos:</span>
-                    <span className="font-bold text-foreground">{m.read}</span>
-                    {m.goal > 0 && (
-                      <>
-                        <span className="text-muted-foreground">/ Meta:</span>
-                        <span className="font-bold text-primary">{m.goal}</span>
-                      </>
-                    )}
-                  </div>
-
-                  {m.goal > 0 && (
-                    <Progress value={pct} className={cn("h-2", completed && "[&>div]:bg-emerald-500")} />
-                  )}
-
-                  {editingMonth === m.index ? (
-                    <div className="flex gap-2 mt-1">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        placeholder="Meta"
-                        className="h-8 text-sm"
-                        onKeyDown={(e) => e.key === "Enter" && handleSaveGoal(m.key)}
-                      />
-                      <Button size="sm" className="h-8" onClick={() => handleSaveGoal(m.key)}>OK</Button>
-                    </div>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs text-muted-foreground w-full hover:text-foreground"
-                      onClick={() => { setEditingMonth(m.index); setEditValue(String(m.goal || "")); }}
-                    >
-                      {m.goal > 0 ? "Cambiar meta" : "Fijar meta"}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
         </div>
       </div>
     </div>

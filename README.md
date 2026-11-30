@@ -18,7 +18,8 @@ y un dashboard con estadísticas y una tarjeta para compartir el año lector.
 | Colecciones | `/colecciones` | Agrupaciones libres de libros |
 | Estantería | `/estanterias` | Portadas por año, ordenables arrastrando (el orden se guarda en la cuenta) |
 | Hábitos | `/reading-habits` | Calendario de días leídos y rachas |
-| Logros | `/logros` | Retos y logros por año |
+| Logros | `/logros` | Logros por año y logros personalizados («Tus retos») |
+| Retos | `/retos` | Meta de libros para cada mes |
 | Dashboard | `/dashboard` | Estadísticas del año, elección de «El libro del año» y tarjeta para compartir |
 | Ayuda | `/ayuda` | Guía de uso |
 

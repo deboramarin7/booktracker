@@ -163,6 +163,10 @@ const sections: Section[] = [
         title: "Objetivo anual",
         text: "Fija cuántos libros quieres leer este año y sigue tu progreso con la barra de porcentaje en Mi Biblioteca."
       },
+      {
+        title: "Retos mensuales",
+        text: "En la pestaña Retos pon una meta de libros para cada mes (o la misma para todos con «Misma meta para todos»). Cuentan los libros y las relecturas que terminas ese mes. Si cumples todas, desbloqueas el logro «Mes a Mes»."
+      },
      {
         title: "Retos personalizados",
         text: "Pulsa «Crear logro» en Logros y elige qué contar: libros de un género, de una autora o autor, de una saga, con una etiqueta, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con tus libros terminados de ese año. Aparecen en «Tus retos»."

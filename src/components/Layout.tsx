@@ -15,6 +15,7 @@ import {
   TrendingUp,
   HelpCircle,
   LogOut,
+  CalendarCheck,
 } from "lucide-react";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
@@ -37,6 +38,7 @@ const navLinks = [
   { to: "/estanterias", label: "Estantería", icon: <BookMarked className="h-5 w-5" /> },
   { to: "/reading-habits", label: "Hábitos", icon: <CalendarDays className="h-5 w-5" /> },
   { to: "/logros", label: "Logros", icon: <Trophy className="h-5 w-5" /> },
+  { to: "/retos", label: "Retos", icon: <CalendarCheck className="h-5 w-5" /> },
   { to: "/dashboard", label: "Dashboard", icon: <TrendingUp className="h-5 w-5" /> },
   { to: "/ayuda", label: "Ayuda", icon: <HelpCircle className="h-5 w-5" /> },
 ];
