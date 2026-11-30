@@ -35,18 +35,18 @@ const parseOrder = (value?: string) => {
 const formatOrder = (value?: string) => (value ? value.replace(".", ",") : "");
 
 function Hearts({ value, onChange, size = "sm" }: { value: number; onChange?: (v: number) => void; size?: "sm" | "md" }) {
+  const icon = (i: number) => (
+    <Heart className={cn(size === "md" ? "h-5 w-5" : "h-3.5 w-3.5", "transition-colors", i <= value ? "fill-primary text-primary" : "text-muted-foreground/30")} />
+  );
+  // Solo lectura: sin botones (las tarjetas ya son un botón).
+  if (!onChange) {
+    return <span className="flex gap-0.5" aria-label={`Prioridad ${value} de 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i}>{icon(i)}</span>)}</span>;
+  }
   return (
     <div className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
-        <button
-          key={i}
-          type="button"
-          disabled={!onChange}
-          onClick={(event) => { event.stopPropagation(); onChange?.(i); }}
-          aria-label={onChange ? `Prioridad ${i}` : undefined}
-          className={cn(!onChange && "cursor-default")}
-        >
-          <Heart className={cn(size === "md" ? "h-5 w-5" : "h-3.5 w-3.5", "transition-colors", i <= value ? "fill-primary text-primary" : "text-muted-foreground/30")} />
+        <button key={i} type="button" onClick={(event) => { event.stopPropagation(); onChange(i); }} aria-label={`Prioridad ${i}`}>
+          {icon(i)}
         </button>
       ))}
     </div>
@@ -246,7 +246,7 @@ function WishCard({ item, isNext, onOpen }: { item: WishItem; isNext: boolean; o
       <h3 className="truncate text-sm font-semibold">{item.title}</h3>
       <p className="truncate text-xs text-muted-foreground">{item.author}</p>
       {item.hasSaga && item.saga && <p className="mt-0.5 truncate text-[10px] text-primary">{item.saga}{item.sagaOrder && ` #${formatOrder(item.sagaOrder)}`}</p>}
-      <div className="mt-1"><Hearts value={item.priority} /></div>
+      <span className="mt-1 block"><Hearts value={item.priority} /></span>
     </button>
   );
 }
