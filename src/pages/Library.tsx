@@ -758,7 +758,7 @@ export default function LibraryPage() {
               {[
                 { icon: BookCheck, value: <>{finishedReadingsCount}</>, label: `lecturas terminadas${yearRereads.length > 0 ? ` · ${yearRereads.length} ${yearRereads.length === 1 ? "relectura" : "relecturas"}` : ""}` },
                 { icon: FileText, value: <>{totalPages.toLocaleString("es-ES")}</>, label: "páginas vividas" },
-                { icon: Layers, value: <>{digitalCount} <span className="text-sm font-normal text-muted-foreground">dig.</span> · {physicalCount} <span className="text-sm font-normal text-muted-foreground">fís.</span></>, label: "digitales y físicos" },
+                { icon: Layers, value: <>{digitalCount} <span className="text-muted-foreground/50">·</span> {physicalCount}</>, label: "digitales · físicos" },
                 { icon: Wallet, value: <>{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</>, label: "invertidos en historias" },
               ].map(({ icon: Icon, value, label }) => (
                 <div key={label} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-background/40 p-3.5">
