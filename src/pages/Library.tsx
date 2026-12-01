@@ -492,21 +492,6 @@ export default function LibraryPage() {
     [filtered],
   );
 
-  /** Separadores por mes cuando la lista va por fecha de lectura. */
-  const byMonth = (entries: LibraryEntry[]) => {
-    if (sort !== "read-desc" && sort !== "read-asc") return [{ key: "all", label: "", entries }];
-    const sections: { key: string; label: string; entries: LibraryEntry[] }[] = [];
-    entries.forEach((entry) => {
-      const d = getBookDate(entry);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      const label = `${MONTHS[d.getMonth()]}${selectedYear === null || d.getFullYear() !== selectedYear ? ` ${d.getFullYear()}` : ""}`;
-      const last = sections[sections.length - 1];
-      if (last?.key === key) last.entries.push(entry);
-      else sections.push({ key, label, entries: [entry] });
-    });
-    return sections;
-  };
-
   const currentReads = [
     ...books.filter((book) => book.status === "reading").map((book) => ({ book, reread: null })),
     ...activeRereads.flatMap((reread) => {
@@ -751,21 +736,6 @@ export default function LibraryPage() {
                     {entries.map((entry, index) => <SpineTile key={entry.id} entry={entry} index={index} onOpen={() => setOpenEntryId(entry.id)} />)}
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 h-5 border-t border-border/40 bg-gradient-to-b from-muted/60 to-muted/20 shadow-[0_-4px_10px_rgba(0,0,0,0.25)]" aria-hidden="true" />
-                </div>
-              ) : status === "finished" ? (
-                <div className="space-y-8">
-                  {byMonth(entries).map((section) => (
-                    <div key={section.key}>
-                      {section.label && (
-                        <div className="mb-4 flex items-center gap-3">
-                          <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">{section.label}</h3>
-                          <span className="text-xs text-muted-foreground">{section.entries.length} {section.entries.length === 1 ? "lectura" : "lecturas"}</span>
-                          <div className="h-px flex-1 bg-border/40" />
-                        </div>
-                      )}
-                      {renderEntries(section.entries)}
-                    </div>
-                  ))}
                 </div>
               ) : renderEntries(entries)}
             </section>
