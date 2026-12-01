@@ -344,7 +344,7 @@ function SpineTile({ entry, index, onOpen }: { entry: LibraryEntry; index: numbe
       title={`${entry.title} — ${entry.author}`}
       style={{ zIndex: index }}
       className={cn(
-        "group relative h-[205px] w-[48px] shrink-0 overflow-hidden rounded-sm border shadow-[3px_4px_8px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-2 sm:h-[230px] sm:w-[56px]",
+        "group relative mx-auto h-[190px] w-full max-w-[60px] overflow-hidden rounded-sm border shadow-[3px_4px_8px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-2 sm:h-[230px]",
         entry.reread ? "border-primary/60" : "border-white/10",
         entry.status === "abandoned" && "opacity-60",
       )}
@@ -530,6 +530,13 @@ export default function LibraryPage() {
   const [confirmAbandonReread, setConfirmAbandonReread] = useState<string | null>(null);
   const activeFilterCount = [statusFilter !== "all", genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
   const compact = currentReads.length > 1;
+  const [spinesPerShelf, setSpinesPerShelf] = useState(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches ? 15 : 8));
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const update = () => setSpinesPerShelf(query.matches ? 15 : 8);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const renderEntries = (entries: LibraryEntry[]) =>
     viewMode === "covers" ? (
@@ -710,11 +717,15 @@ export default function LibraryPage() {
               </div>
 
               {viewMode === "spine" ? (
-                <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40 via-card to-background px-4 pb-7 pt-5 shadow-inner sm:px-6">
-                  <div className="relative flex gap-1.5 overflow-x-auto px-1 pb-2 pt-1 sm:gap-2">
-                    {entries.map((entry, index) => <SpineTile key={entry.id} entry={entry} index={index} onOpen={() => setOpenEntryId(entry.id)} />)}
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0 h-5 border-t border-border/40 bg-gradient-to-b from-muted/60 to-muted/20 shadow-[0_-4px_10px_rgba(0,0,0,0.25)]" aria-hidden="true" />
+                <div className="space-y-0 overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-b from-muted/30 via-card to-background px-4 pt-5 shadow-inner sm:px-6">
+                  {Array.from({ length: Math.ceil(entries.length / spinesPerShelf) }, (_, row) => entries.slice(row * spinesPerShelf, (row + 1) * spinesPerShelf)).map((shelf, row) => (
+                    <div key={row} className="pt-4 first:pt-0">
+                      <div className="grid gap-1.5 px-1 sm:gap-2" style={{ gridTemplateColumns: `repeat(${spinesPerShelf}, minmax(0, 1fr))` }}>
+                        {shelf.map((entry, index) => <SpineTile key={entry.id} entry={entry} index={index} onOpen={() => setOpenEntryId(entry.id)} />)}
+                      </div>
+                      <div className="-mx-4 mt-0 h-4 border-t border-border/40 bg-gradient-to-b from-muted/60 to-muted/20 shadow-[0_6px_10px_rgba(0,0,0,0.3)] sm:-mx-6" aria-hidden="true" />
+                    </div>
+                  ))}
                 </div>
               ) : renderEntries(entries)}
             </section>
