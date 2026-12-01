@@ -30,16 +30,17 @@ interface Achievement {
   description: string;
   unlocked: boolean;
   progress: { current: number; target: number };
+  color: string;
   category: AchievementCategory;
   /** Sólo en los logros personalizados: permite borrarlos. */
   onDelete?: () => void;
 }
 
-const CATEGORY_META: Record<AchievementCategory, { label: string; hint: string; icon: React.ReactNode }> = {
-  constancia: { label: "Constancia", hint: "Rachas y días de lectura", icon: <Flame className="h-5 w-5" /> },
-  volumen: { label: "Volumen", hint: "Libros y páginas del año", icon: <TrendingUp className="h-5 w-5" /> },
-  exploración: { label: "Exploración", hint: "Géneros, autores y sagas", icon: <Compass className="h-5 w-5" /> },
-  personal: { label: "Personales", hint: "Los logros que creas tú", icon: <Sparkles className="h-5 w-5" /> },
+const CATEGORY_META: Record<AchievementCategory, { label: string; hint: string; icon: React.ReactNode; gradient: string; tint: string }> = {
+  constancia: { label: "Constancia", hint: "Rachas y días de lectura", icon: <Flame className="h-5 w-5" />, gradient: "from-orange-500/15 via-amber-500/5 to-transparent", tint: "text-orange-400" },
+  volumen: { label: "Volumen", hint: "Libros y páginas del año", icon: <TrendingUp className="h-5 w-5" />, gradient: "from-blue-500/15 via-indigo-500/5 to-transparent", tint: "text-blue-400" },
+  exploración: { label: "Exploración", hint: "Géneros, autores y sagas", icon: <Compass className="h-5 w-5" />, gradient: "from-emerald-500/15 via-teal-500/5 to-transparent", tint: "text-emerald-400" },
+  personal: { label: "Personales", hint: "Los logros que creas tú", icon: <Sparkles className="h-5 w-5" />, gradient: "from-primary/20 via-primary/5 to-transparent", tint: "text-primary" },
 };
 
 // --- Achievement Card ---
@@ -52,14 +53,14 @@ function AchievementCard({ a }: { a: Achievement }) {
       className={cn(
         "relative overflow-hidden rounded-2xl border p-5 transition-all duration-300",
         a.unlocked
-          ? "border-primary/30 bg-card shadow-lg shadow-primary/5"
+          ? "border-border/40 bg-card shadow-lg"
           : isInProgress
           ? "border-border/30 bg-card/80"
           : "border-border/15 bg-muted/20"
       )}
     >
       {a.unlocked && (
-        <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-20 blur-xl" style={{ backgroundColor: a.color }} aria-hidden="true" />
       )}
 
       <div className="relative flex items-start gap-4">
@@ -67,15 +68,16 @@ function AchievementCard({ a }: { a: Achievement }) {
           className={cn(
             "relative grid h-12 w-12 flex-shrink-0 place-items-center rounded-xl transition-all",
             a.unlocked
-              ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+              ? "text-white shadow-lg"
               : isInProgress
               ? "bg-muted/60 text-muted-foreground"
               : "bg-muted/30 text-muted-foreground/40"
           )}
+          style={a.unlocked ? { backgroundColor: a.color, boxShadow: `0 4px 20px color-mix(in srgb, ${a.color} 25%, transparent)` } : undefined}
         >
           {a.unlocked || isInProgress ? a.icon : <Lock className="h-5 w-5" />}
           {a.unlocked && (
-            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-2 ring-primary" aria-label="Conseguido">
+            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card ring-2" style={{ color: a.color, ["--tw-ring-color" as string]: a.color }} aria-label="Conseguido">
               <Check className="h-3 w-3" strokeWidth={3} />
             </span>
           )}
@@ -97,9 +99,9 @@ function AchievementCard({ a }: { a: Achievement }) {
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-700",
-                  a.unlocked ? "bg-primary" : isInProgress ? "bg-primary/55" : "bg-muted-foreground/10"
+                  a.unlocked ? "" : isInProgress ? "bg-primary/55" : "bg-muted-foreground/10"
                 )}
-                style={{ width: `${Math.min(pct, 100)}%` }}
+                style={{ width: `${Math.min(pct, 100)}%`, ...(a.unlocked ? { backgroundColor: a.color } : {}) }}
               />
             </div>
             <div className="flex min-h-[22px] items-center justify-between gap-2">
@@ -223,6 +225,7 @@ export default function Achievements() {
         description: describeRule(c),
         unlocked: current >= c.target,
         progress: { current: Math.min(current, c.target), target: c.target },
+        color: "var(--primary)",
         category: "personal" as const,
         onDelete: async () => {
           if (!window.confirm(`¿Borrar el logro «${c.title}»?`)) return;
@@ -234,46 +237,46 @@ export default function Achievements() {
 
   const builtInAchievements: Achievement[] = useMemo(() => [
     // —— CONSTANCIA ——
-    { id: "streak_3", icon: <Flame className="h-6 w-6" />, title: "Chispa", description: "3 días seguidos leyendo", unlocked: maxStreak >= 3, progress: { current: Math.min(maxStreak, 3), target: 3 }, category: "constancia" as const },
-    { id: "streak_7", icon: <Flame className="h-6 w-6" />, title: "Semana en Llamas", description: "7 días seguidos leyendo", unlocked: maxStreak >= 7, progress: { current: Math.min(maxStreak, 7), target: 7 }, category: "constancia" as const },
-    { id: "streak_14", icon: <Zap className="h-6 w-6" />, title: "Quincena de Fuego", description: "14 días seguidos leyendo", unlocked: maxStreak >= 14, progress: { current: Math.min(maxStreak, 14), target: 14 }, category: "constancia" as const },
-    { id: "streak_30", icon: <Crown className="h-6 w-6" />, title: "Imparable", description: "30 días seguidos leyendo", unlocked: maxStreak >= 30, progress: { current: Math.min(maxStreak, 30), target: 30 }, category: "constancia" as const },
-    { id: "streak_60", icon: <Flame className="h-6 w-6" />, title: "Llama Eterna", description: "60 días seguidos leyendo", unlocked: maxStreak >= 60, progress: { current: Math.min(maxStreak, 60), target: 60 }, category: "constancia" as const },
-    { id: "50_days", icon: <Calendar className="h-6 w-6" />, title: "Medio Centenar", description: `50 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 50, progress: { current: Math.min(totalReadDays, 50), target: 50 }, category: "constancia" as const },
-    { id: "100_days", icon: <Calendar className="h-6 w-6" />, title: "Centenario", description: `100 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 100, progress: { current: Math.min(totalReadDays, 100), target: 100 }, category: "constancia" as const },
-    { id: "200_days", icon: <Sparkles className="h-6 w-6" />, title: "Leyenda", description: `200 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 200, progress: { current: Math.min(totalReadDays, 200), target: 200 }, category: "constancia" as const },
-    { id: "365_days", icon: <Sun className="h-6 w-6" />, title: "Año Lector", description: `Lee todos los días de ${selectedYear}`, unlocked: totalReadDays >= daysInYear, progress: { current: Math.min(totalReadDays, daysInYear), target: daysInYear }, category: "constancia" as const },
-    { id: "all_months", icon: <CalendarCheck className="h-6 w-6" />, title: "Todo el Año", description: `Al menos un libro cada mes de ${selectedYear}`, unlocked: monthsWithReading >= 12, progress: { current: monthsWithReading, target: 12 }, category: "constancia" as const },
-    { id: "month_by_month", icon: <CalendarCheck className="h-6 w-6" />, title: "Mes a Mes", description: monthly.summary.monthsWithGoal ? `Cumple la meta de todos los meses con reto en ${selectedYear}` : "Ponte metas en Retos Mensuales y cúmplelas todas", unlocked: monthly.summary.monthsWithGoal > 0 && monthly.summary.monthsCompleted === monthly.summary.monthsWithGoal, progress: { current: monthly.summary.monthsCompleted, target: Math.max(monthly.summary.monthsWithGoal, 1) }, category: "constancia" as const },
-    { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, category: "constancia" as const },
+    { id: "streak_3", icon: <Flame className="h-6 w-6" />, title: "Chispa", description: "3 días seguidos leyendo", unlocked: maxStreak >= 3, progress: { current: Math.min(maxStreak, 3), target: 3 }, color: "hsl(25, 80%, 55%)", category: "constancia" as const },
+    { id: "streak_7", icon: <Flame className="h-6 w-6" />, title: "Semana en Llamas", description: "7 días seguidos leyendo", unlocked: maxStreak >= 7, progress: { current: Math.min(maxStreak, 7), target: 7 }, color: "hsl(15, 85%, 50%)", category: "constancia" as const },
+    { id: "streak_14", icon: <Zap className="h-6 w-6" />, title: "Quincena de Fuego", description: "14 días seguidos leyendo", unlocked: maxStreak >= 14, progress: { current: Math.min(maxStreak, 14), target: 14 }, color: "hsl(40, 90%, 50%)", category: "constancia" as const },
+    { id: "streak_30", icon: <Crown className="h-6 w-6" />, title: "Imparable", description: "30 días seguidos leyendo", unlocked: maxStreak >= 30, progress: { current: Math.min(maxStreak, 30), target: 30 }, color: "hsl(50, 95%, 50%)", category: "constancia" as const },
+    { id: "streak_60", icon: <Flame className="h-6 w-6" />, title: "Llama Eterna", description: "60 días seguidos leyendo", unlocked: maxStreak >= 60, progress: { current: Math.min(maxStreak, 60), target: 60 }, color: "hsl(5, 85%, 50%)", category: "constancia" as const },
+    { id: "50_days", icon: <Calendar className="h-6 w-6" />, title: "Medio Centenar", description: `50 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 50, progress: { current: Math.min(totalReadDays, 50), target: 50 }, color: "hsl(30, 70%, 50%)", category: "constancia" as const },
+    { id: "100_days", icon: <Calendar className="h-6 w-6" />, title: "Centenario", description: `100 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 100, progress: { current: Math.min(totalReadDays, 100), target: 100 }, color: "hsl(20, 75%, 45%)", category: "constancia" as const },
+    { id: "200_days", icon: <Sparkles className="h-6 w-6" />, title: "Leyenda", description: `200 días de lectura en ${selectedYear}`, unlocked: totalReadDays >= 200, progress: { current: Math.min(totalReadDays, 200), target: 200 }, color: "hsl(10, 80%, 40%)", category: "constancia" as const },
+    { id: "365_days", icon: <Sun className="h-6 w-6" />, title: "Año Lector", description: `Lee todos los días de ${selectedYear}`, unlocked: totalReadDays >= daysInYear, progress: { current: Math.min(totalReadDays, daysInYear), target: daysInYear }, color: "hsl(45, 90%, 50%)", category: "constancia" as const },
+    { id: "all_months", icon: <CalendarCheck className="h-6 w-6" />, title: "Todo el Año", description: `Al menos un libro cada mes de ${selectedYear}`, unlocked: monthsWithReading >= 12, progress: { current: monthsWithReading, target: 12 }, color: "hsl(35, 80%, 50%)", category: "constancia" as const },
+    { id: "month_by_month", icon: <CalendarCheck className="h-6 w-6" />, title: "Mes a Mes", description: monthly.summary.monthsWithGoal ? `Cumple la meta de todos los meses con reto en ${selectedYear}` : "Ponte metas en Retos Mensuales y cúmplelas todas", unlocked: monthly.summary.monthsWithGoal > 0 && monthly.summary.monthsCompleted === monthly.summary.monthsWithGoal, progress: { current: monthly.summary.monthsCompleted, target: Math.max(monthly.summary.monthsWithGoal, 1) }, color: "hsl(185, 65%, 42%)", category: "constancia" as const },
+    { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, color: "hsl(330, 70%, 55%)", category: "constancia" as const },
 
     // —— VOLUMEN ——
-    { id: "five_books", icon: <BookMarked className="h-6 w-6" />, title: "Lector Novato", description: `Termina 5 libros en ${selectedYear}`, unlocked: yearFinished.length >= 5, progress: { current: Math.min(yearFinished.length, 5), target: 5 }, category: "volumen" as const },
-    { id: "ten_books", icon: <Library className="h-6 w-6" />, title: "Lector Dedicado", description: `Termina 10 libros en ${selectedYear}`, unlocked: yearFinished.length >= 10, progress: { current: Math.min(yearFinished.length, 10), target: 10 }, category: "volumen" as const },
-    { id: "25_books", icon: <Trophy className="h-6 w-6" />, title: "Bibliófilo", description: `Termina 25 libros en ${selectedYear}`, unlocked: yearFinished.length >= 25, progress: { current: Math.min(yearFinished.length, 25), target: 25 }, category: "volumen" as const },
-    { id: "50_books", icon: <Crown className="h-6 w-6" />, title: "Devoralibros", description: `Termina 50 libros en ${selectedYear}`, unlocked: yearFinished.length >= 50, progress: { current: Math.min(yearFinished.length, 50), target: 50 }, category: "volumen" as const },
-    { id: "75_books", icon: <Trophy className="h-6 w-6" />, title: "Insaciable", description: `Termina 75 libros en ${selectedYear}`, unlocked: yearFinished.length >= 75, progress: { current: Math.min(yearFinished.length, 75), target: 75 }, category: "volumen" as const },
-    { id: "100_books", icon: <Crown className="h-6 w-6" />, title: "Centenario de Libros", description: `Termina 100 libros en ${selectedYear}`, unlocked: yearFinished.length >= 100, progress: { current: Math.min(yearFinished.length, 100), target: 100 }, category: "volumen" as const },
-    { id: "goal_reached", icon: <Target className="h-6 w-6" />, title: "Objetivo Cumplido", description: yearGoal > 0 ? `Llega a tu objetivo de ${yearGoal} libros en ${selectedYear}` : "Ponte un objetivo anual en la Biblioteca y cúmplelo", unlocked: yearGoal > 0 && yearReadings >= yearGoal, progress: { current: yearGoal > 0 ? Math.min(yearReadings, yearGoal) : 0, target: Math.max(yearGoal, 1) }, category: "volumen" as const },
-    { id: "1000_pages", icon: <Target className="h-6 w-6" />, title: "Mil Páginas", description: `Lee 1.000 páginas en ${selectedYear}`, unlocked: totalPages >= 1000, progress: { current: Math.min(totalPages, 1000), target: 1000 }, category: "volumen" as const },
-    { id: "5000_pages", icon: <Target className="h-6 w-6" />, title: "Maratonista", description: `Lee 5.000 páginas en ${selectedYear}`, unlocked: totalPages >= 5000, progress: { current: Math.min(totalPages, 5000), target: 5000 }, category: "volumen" as const },
-    { id: "10000_pages", icon: <Sparkles className="h-6 w-6" />, title: "Ultra Lector", description: `Lee 10.000 páginas en ${selectedYear}`, unlocked: totalPages >= 10000, progress: { current: Math.min(totalPages, 10000), target: 10000 }, category: "volumen" as const },
-    { id: "20000_pages", icon: <Rocket className="h-6 w-6" />, title: "Viajera de Mundos", description: `Lee 20.000 páginas en ${selectedYear}`, unlocked: totalPages >= 20000, progress: { current: Math.min(totalPages, 20000), target: 20000 }, category: "volumen" as const },
-    { id: "30000_pages", icon: <Gem className="h-6 w-6" />, title: "Biblioteca Andante", description: `Lee 30.000 páginas en ${selectedYear}`, unlocked: totalPages >= 30000, progress: { current: Math.min(totalPages, 30000), target: 30000 }, category: "volumen" as const },
-    { id: "big_book", icon: <Mountain className="h-6 w-6" />, title: "Tocho", description: `Termina un libro de más de 600 páginas en ${selectedYear}`, unlocked: longestBook > 600, progress: { current: longestBook > 600 ? 1 : 0, target: 1 }, category: "volumen" as const },
+    { id: "five_books", icon: <BookMarked className="h-6 w-6" />, title: "Lector Novato", description: `Termina 5 libros en ${selectedYear}`, unlocked: yearFinished.length >= 5, progress: { current: Math.min(yearFinished.length, 5), target: 5 }, color: "hsl(220, 65%, 50%)", category: "volumen" as const },
+    { id: "ten_books", icon: <Library className="h-6 w-6" />, title: "Lector Dedicado", description: `Termina 10 libros en ${selectedYear}`, unlocked: yearFinished.length >= 10, progress: { current: Math.min(yearFinished.length, 10), target: 10 }, color: "hsl(240, 55%, 55%)", category: "volumen" as const },
+    { id: "25_books", icon: <Trophy className="h-6 w-6" />, title: "Bibliófilo", description: `Termina 25 libros en ${selectedYear}`, unlocked: yearFinished.length >= 25, progress: { current: Math.min(yearFinished.length, 25), target: 25 }, color: "hsl(260, 50%, 55%)", category: "volumen" as const },
+    { id: "50_books", icon: <Crown className="h-6 w-6" />, title: "Devoralibros", description: `Termina 50 libros en ${selectedYear}`, unlocked: yearFinished.length >= 50, progress: { current: Math.min(yearFinished.length, 50), target: 50 }, color: "hsl(280, 55%, 50%)", category: "volumen" as const },
+    { id: "75_books", icon: <Trophy className="h-6 w-6" />, title: "Insaciable", description: `Termina 75 libros en ${selectedYear}`, unlocked: yearFinished.length >= 75, progress: { current: Math.min(yearFinished.length, 75), target: 75 }, color: "hsl(290, 55%, 50%)", category: "volumen" as const },
+    { id: "100_books", icon: <Crown className="h-6 w-6" />, title: "Centenario de Libros", description: `Termina 100 libros en ${selectedYear}`, unlocked: yearFinished.length >= 100, progress: { current: Math.min(yearFinished.length, 100), target: 100 }, color: "hsl(300, 60%, 45%)", category: "volumen" as const },
+    { id: "goal_reached", icon: <Target className="h-6 w-6" />, title: "Objetivo Cumplido", description: yearGoal > 0 ? `Llega a tu objetivo de ${yearGoal} libros en ${selectedYear}` : "Ponte un objetivo anual en la Biblioteca y cúmplelo", unlocked: yearGoal > 0 && yearReadings >= yearGoal, progress: { current: yearGoal > 0 ? Math.min(yearReadings, yearGoal) : 0, target: Math.max(yearGoal, 1) }, color: "hsl(195, 70%, 45%)", category: "volumen" as const },
+    { id: "1000_pages", icon: <Target className="h-6 w-6" />, title: "Mil Páginas", description: `Lee 1.000 páginas en ${selectedYear}`, unlocked: totalPages >= 1000, progress: { current: Math.min(totalPages, 1000), target: 1000 }, color: "hsl(200, 60%, 50%)", category: "volumen" as const },
+    { id: "5000_pages", icon: <Target className="h-6 w-6" />, title: "Maratonista", description: `Lee 5.000 páginas en ${selectedYear}`, unlocked: totalPages >= 5000, progress: { current: Math.min(totalPages, 5000), target: 5000 }, color: "hsl(230, 60%, 50%)", category: "volumen" as const },
+    { id: "10000_pages", icon: <Sparkles className="h-6 w-6" />, title: "Ultra Lector", description: `Lee 10.000 páginas en ${selectedYear}`, unlocked: totalPages >= 10000, progress: { current: Math.min(totalPages, 10000), target: 10000 }, color: "hsl(270, 60%, 50%)", category: "volumen" as const },
+    { id: "20000_pages", icon: <Rocket className="h-6 w-6" />, title: "Viajera de Mundos", description: `Lee 20.000 páginas en ${selectedYear}`, unlocked: totalPages >= 20000, progress: { current: Math.min(totalPages, 20000), target: 20000 }, color: "hsl(255, 60%, 52%)", category: "volumen" as const },
+    { id: "30000_pages", icon: <Gem className="h-6 w-6" />, title: "Biblioteca Andante", description: `Lee 30.000 páginas en ${selectedYear}`, unlocked: totalPages >= 30000, progress: { current: Math.min(totalPages, 30000), target: 30000 }, color: "hsl(275, 65%, 48%)", category: "volumen" as const },
+    { id: "big_book", icon: <Mountain className="h-6 w-6" />, title: "Tocho", description: `Termina un libro de más de 600 páginas en ${selectedYear}`, unlocked: longestBook > 600, progress: { current: longestBook > 600 ? 1 : 0, target: 1 }, color: "hsl(215, 60%, 48%)", category: "volumen" as const },
 
     // —— EXPLORACIÓN ——
-    { id: "5_genres", icon: <Medal className="h-6 w-6" />, title: "Ecléctico", description: `Lee 5 géneros diferentes en ${selectedYear}`, unlocked: uniqueGenres >= 5, progress: { current: Math.min(uniqueGenres, 5), target: 5 }, category: "exploración" as const },
-    { id: "10_genres", icon: <Globe className="h-6 w-6" />, title: "Trotamundos", description: `Lee 10 géneros diferentes en ${selectedYear}`, unlocked: uniqueGenres >= 10, progress: { current: Math.min(uniqueGenres, 10), target: 10 }, category: "exploración" as const },
-    { id: "5_authors", icon: <Compass className="h-6 w-6" />, title: "Explorador", description: `Lee a 5 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 5, progress: { current: Math.min(uniqueAuthors, 5), target: 5 }, category: "exploración" as const },
-    { id: "10_authors", icon: <Sparkles className="h-6 w-6" />, title: "Coleccionista", description: `Lee a 10 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 10, progress: { current: Math.min(uniqueAuthors, 10), target: 10 }, category: "exploración" as const },
-    { id: "25_authors", icon: <Users className="h-6 w-6" />, title: "Gran Coleccionista", description: `Lee a 25 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 25, progress: { current: Math.min(uniqueAuthors, 25), target: 25 }, category: "exploración" as const },
-    { id: "fan_author", icon: <Award className="h-6 w-6" />, title: "Fan Número 1", description: topAuthor.name ? `5 libros de la misma autora o autor (tu favorito: ${topAuthor.name})` : "Lee 5 libros de la misma autora o autor", unlocked: topAuthor.count >= 5, progress: { current: Math.min(topAuthor.count, 5), target: 5 }, category: "exploración" as const },
-    { id: "five_star", icon: <Star className="h-6 w-6" />, title: "Exigente", description: `Da 5 estrellas a 3 libros en ${selectedYear}`, unlocked: fiveStarBooks >= 3, progress: { current: Math.min(fiveStarBooks, 3), target: 3 }, category: "exploración" as const },
-    { id: "saga_lover", icon: <Heart className="h-6 w-6" />, title: "Saga Lover", description: `Lee libros de 3 sagas diferentes en ${selectedYear}`, unlocked: uniqueSagas >= 3, progress: { current: Math.min(uniqueSagas, 3), target: 3 }, category: "exploración" as const },
-    { id: "saga_complete", icon: <Layers className="h-6 w-6" />, title: "Saga Completa", description: "Termina todos los libros que tienes de una saga (mínimo 2)", unlocked: completedSagas >= 1, progress: { current: Math.min(completedSagas, 1), target: 1 }, category: "exploración" as const },
-    { id: "reread", icon: <RotateCcw className="h-6 w-6" />, title: "Reencuentro", description: `Termina una relectura en ${selectedYear}`, unlocked: yearRereads.length >= 1, progress: { current: Math.min(yearRereads.length, 1), target: 1 }, category: "exploración" as const },
-    { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: `Lee en físico y en digital en ${selectedYear}`, unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, category: "exploración" as const },
+    { id: "5_genres", icon: <Medal className="h-6 w-6" />, title: "Ecléctico", description: `Lee 5 géneros diferentes en ${selectedYear}`, unlocked: uniqueGenres >= 5, progress: { current: Math.min(uniqueGenres, 5), target: 5 }, color: "hsl(160, 50%, 42%)", category: "exploración" as const },
+    { id: "10_genres", icon: <Globe className="h-6 w-6" />, title: "Trotamundos", description: `Lee 10 géneros diferentes en ${selectedYear}`, unlocked: uniqueGenres >= 10, progress: { current: Math.min(uniqueGenres, 10), target: 10 }, color: "hsl(165, 55%, 40%)", category: "exploración" as const },
+    { id: "5_authors", icon: <Compass className="h-6 w-6" />, title: "Explorador", description: `Lee a 5 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 5, progress: { current: Math.min(uniqueAuthors, 5), target: 5 }, color: "hsl(180, 50%, 38%)", category: "exploración" as const },
+    { id: "10_authors", icon: <Sparkles className="h-6 w-6" />, title: "Coleccionista", description: `Lee a 10 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 10, progress: { current: Math.min(uniqueAuthors, 10), target: 10 }, color: "hsl(140, 45%, 40%)", category: "exploración" as const },
+    { id: "25_authors", icon: <Users className="h-6 w-6" />, title: "Gran Coleccionista", description: `Lee a 25 autores diferentes en ${selectedYear}`, unlocked: uniqueAuthors >= 25, progress: { current: Math.min(uniqueAuthors, 25), target: 25 }, color: "hsl(150, 50%, 38%)", category: "exploración" as const },
+    { id: "fan_author", icon: <Award className="h-6 w-6" />, title: "Fan Número 1", description: topAuthor.name ? `5 libros de la misma autora o autor (tu favorito: ${topAuthor.name})` : "Lee 5 libros de la misma autora o autor", unlocked: topAuthor.count >= 5, progress: { current: Math.min(topAuthor.count, 5), target: 5 }, color: "hsl(330, 60%, 50%)", category: "exploración" as const },
+    { id: "five_star", icon: <Star className="h-6 w-6" />, title: "Exigente", description: `Da 5 estrellas a 3 libros en ${selectedYear}`, unlocked: fiveStarBooks >= 3, progress: { current: Math.min(fiveStarBooks, 3), target: 3 }, color: "hsl(45, 100%, 50%)", category: "exploración" as const },
+    { id: "saga_lover", icon: <Heart className="h-6 w-6" />, title: "Saga Lover", description: `Lee libros de 3 sagas diferentes en ${selectedYear}`, unlocked: uniqueSagas >= 3, progress: { current: Math.min(uniqueSagas, 3), target: 3 }, color: "hsl(340, 60%, 50%)", category: "exploración" as const },
+    { id: "saga_complete", icon: <Layers className="h-6 w-6" />, title: "Saga Completa", description: "Termina todos los libros que tienes de una saga (mínimo 2)", unlocked: completedSagas >= 1, progress: { current: Math.min(completedSagas, 1), target: 1 }, color: "hsl(350, 60%, 50%)", category: "exploración" as const },
+    { id: "reread", icon: <RotateCcw className="h-6 w-6" />, title: "Reencuentro", description: `Termina una relectura en ${selectedYear}`, unlocked: yearRereads.length >= 1, progress: { current: Math.min(yearRereads.length, 1), target: 1 }, color: "hsl(180, 55%, 40%)", category: "exploración" as const },
+    { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: `Lee en físico y en digital en ${selectedYear}`, unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, color: "hsl(190, 55%, 42%)", category: "exploración" as const },
   ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary]);
   const achievements = useMemo(() => [...builtInAchievements, ...customAchievements], [builtInAchievements, customAchievements]);
 
@@ -321,7 +324,7 @@ export default function Achievements() {
       >
         <div className="grid gap-3 border-t border-border/40 pt-5 sm:grid-cols-[0.7fr_1.3fr]">
           <div className="rounded-2xl border border-primary/25 bg-primary/10 px-5 py-4"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Colección</p><p className="mt-1 font-display text-3xl font-semibold text-primary">{unlockedCount}<span className="ml-1 text-sm text-muted-foreground">/ {achievements.length}</span></p><div className="mt-3 h-2 overflow-hidden rounded-full bg-background/50"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${achievementProgress}%` }} /></div></div>
-          {nextAchievement && <div className="flex items-center gap-4 rounded-2xl border border-border/45 bg-background/40 px-5 py-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary"><span>{nextAchievement.icon}</span></div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Tu próximo logro</p><p className="truncate font-display text-lg font-semibold">{nextAchievement.title}</p><p className="text-xs text-muted-foreground">{nextAchievement.progress.current.toLocaleString("es-ES")} de {nextAchievement.progress.target.toLocaleString("es-ES")} · {nextAchievement.description}</p></div></div>}
+          {nextAchievement && <div className="flex items-center gap-4 rounded-2xl border border-border/45 bg-background/40 px-5 py-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-lg" style={{ backgroundColor: nextAchievement.color }}><span>{nextAchievement.icon}</span></div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Tu próximo logro</p><p className="truncate font-display text-lg font-semibold">{nextAchievement.title}</p><p className="text-xs text-muted-foreground">{nextAchievement.progress.current.toLocaleString("es-ES")} de {nextAchievement.progress.target.toLocaleString("es-ES")} · {nextAchievement.description}</p></div></div>}
         </div>
       </PageHeader>
 
@@ -340,7 +343,7 @@ export default function Achievements() {
             )}
           >
             <div className="mb-2 flex items-center gap-2">
-              <div className="rounded-lg bg-primary/10 p-1.5 text-primary">{meta.icon}</div>
+              <div className={cn("rounded-lg bg-gradient-to-br p-1.5", meta.gradient, meta.tint)}>{meta.icon}</div>
               <span className="font-display text-sm font-semibold">{meta.label}</span>
             </div>
             <p className="font-display text-xl font-bold">
@@ -370,7 +373,7 @@ export default function Achievements() {
             <section key={cat} className="space-y-4">
               <div className="flex items-end justify-between gap-3 border-b border-border/40 pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-primary/10 p-2 text-primary">{meta.icon}</div>
+                  <div className={cn("rounded-xl bg-gradient-to-br p-2", meta.gradient, meta.tint)}>{meta.icon}</div>
                   <div>
                     <h2 className="font-display text-xl font-semibold">{meta.label}</h2>
                     <p className="text-xs text-muted-foreground">{meta.hint}</p>
