@@ -25,7 +25,6 @@ import { useShelfOrders } from "@/hooks/useShelfOrders";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen, Columns3, Image as ImageIcon, LibraryBig } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useBookDetail } from "@/components/bookDetailContext";
 import { PageHeader } from "@/components/PageHeader";
 import { StarRating } from "@/components/RatingStars";
 import { formatRating } from "@/lib/rating";
@@ -138,7 +137,6 @@ function Plant({ height }: { height: number }) {
 function SortableBook({ book, view, disabled }: { book: ShelfEntry; view: ShelfView; disabled: boolean }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id, disabled });
-  const { openBook } = useBookDetail();
   const showCover = view === "covers" && book.coverUrl && !coverFailed;
   const [bg, fg] = SPINE_COLORS[hash(book.title) % SPINE_COLORS.length];
   const w = view === "covers" ? COVER_W : spineWidth(book);
@@ -151,10 +149,9 @@ function SortableBook({ book, view, disabled }: { book: ShelfEntry; view: ShelfV
         <div
           ref={setNodeRef}
           style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined, width: w, height: h }}
-          onClick={() => { if (!isDragging) openBook(book.id); }}
           className={cn(
             "group relative shrink-0 select-none",
-            disabled ? "cursor-pointer" : "cursor-grab touch-none active:cursor-grabbing",
+            !disabled && "cursor-grab touch-none active:cursor-grabbing",
             isDragging ? "scale-105 opacity-80" : "transition-transform duration-200 hover:z-20 hover:-translate-y-2",
           )}
           {...attributes}

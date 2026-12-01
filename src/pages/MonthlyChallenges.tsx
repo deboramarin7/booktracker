@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useMonthlyProgress, type MonthProgress } from "@/hooks/useMonthlyProgress";
 import { cn } from "@/lib/utils";
 import { BookCoverImage } from "@/components/BookCoverImage";
-import { useBookDetail } from "@/components/bookDetailContext";
 
 export default function MonthlyChallenges() {
   const { toast } = useToast();
@@ -85,7 +84,6 @@ const MONTH_COLORS = [
 const MAX_COVERS = 5;
 
 function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: number) => void }) {
-  const { openBook } = useBookDetail();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const color = MONTH_COLORS[m.index];
@@ -134,12 +132,12 @@ function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: 
           {shown.length ? (
             <>
               {shown.map((b, i) => (
-                <button type="button" key={b.key} onClick={() => openBook(b.key)} className={cn("relative shrink-0 transition-transform hover:z-50 hover:-translate-y-1", i > 0 && "-ml-5")} style={{ zIndex: shown.length - i }} title={b.isReread ? `${b.title} (relectura)` : b.title}>
+                <div key={b.key} className={cn("relative shrink-0", i > 0 && "-ml-5")} style={{ zIndex: shown.length - i }} title={b.isReread ? `${b.title} (relectura)` : b.title}>
                   <BookCoverImage src={b.coverUrl} alt={b.title} title={b.title}
                     className="h-[62px] w-10 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.45)] ring-1 ring-black/20"
                     fallbackClassName="h-[62px] w-10 rounded-md" iconClassName="h-3 w-3" />
                   {b.isReread && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">↻</span>}
-                </button>
+                </div>
               ))}
               {extra > 0 && (
                 <span className="-ml-3 grid h-[62px] w-10 shrink-0 place-items-center rounded-md border border-border/50 bg-muted/60 text-xs font-semibold text-muted-foreground" style={{ zIndex: 0 }}>+{extra}</span>

@@ -1,5 +1,4 @@
 import { useState, Suspense } from "react";
-import { BookDetailProvider } from "@/components/BookDetailProvider";
 import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link } from "react-router-dom";
@@ -139,7 +138,6 @@ export default function Layout() {
 
   return (
     <BooksContext.Provider value={{ books, loading, addBook, addBooksInBatch, updateBook, deleteBook, addWishItem }}>
-      <BookDetailProvider>
       <div className="min-h-screen bg-background">
 
         {/* Desktop Sidebar */}
@@ -204,7 +202,6 @@ export default function Layout() {
       {/* Profile Modal - FUERA del sidebar para que se centre en pantalla */}
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
 
-      </BookDetailProvider>
     </BooksContext.Provider>
   );
 }

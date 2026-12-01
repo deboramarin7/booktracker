@@ -37,7 +37,6 @@ import { useBooksContext } from "@/components/BooksContext";
 import { useRereads } from "@/hooks/useRereads";
 import { useReadingHabits } from "@/hooks/useReadingHabits";
 import { useToast } from "@/hooks/use-toast";
-import { useBookDetail } from "@/components/bookDetailContext";
 
 const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -62,7 +61,7 @@ function getDaysInMonth(year: number, month: number) {
 }
 
 interface DayBooks {
-  reading: { id: string; title: string; coverUrl?: string }[];
+  reading: { title: string; coverUrl?: string }[];
   started: { id: string; title: string }[];
   finished: { id: string; title: string }[];
 }
@@ -189,7 +188,6 @@ function YearHeatmap({
 }
 
 export default function ReadingHabits() {
-  const { openBook } = useBookDetail();
   const { toast } = useToast();
   const { habits, toggleDay } = useReadingHabits();
   const { books } = useBooksContext();
@@ -334,16 +332,16 @@ export default function ReadingHabits() {
       if (!from || !to || from > monthEnd || to < monthStart) return;
       const first = from < monthStart ? 1 : from.getDate();
       const last = to > monthEnd ? daysInMonth : to.getDate();
-      for (let d = first; d <= last; d++) map.get(d)?.reading.push({ id, title: book.title, coverUrl: book.coverUrl });
+      for (let d = first; d <= last; d++) map.get(d)?.reading.push({ title: book.title, coverUrl: book.coverUrl });
     };
 
     books.forEach((book) => {
       const start = book.startDate ? parseKey(book.startDate) : null;
       if (book.status === "reading") {
         // En curso: desde que empezó hasta hoy.
-        if (start) addReading(book.id, book, start, parseKey(todayKey));
+        if (start) addReading(`book-${book.id}`, book, start, parseKey(todayKey));
       } else if (book.status === "finished") {
-        addReading(book.id, book, start, book.endDate ? parseKey(book.endDate) : null);
+        addReading(`book-${book.id}`, book, start, book.endDate ? parseKey(book.endDate) : null);
       }
       // "Quiero leer": aunque conserve una fecha antigua, no cuenta como lectura.
     });
@@ -640,8 +638,8 @@ export default function ReadingHabits() {
                           {data.reading.length > 0 && (
                             <div className="mb-0.5 flex flex-wrap gap-1">
                               {data.reading.slice(0, 3).map((b, idx) => (
-                                <button type="button" key={idx} onClick={() => openBook(b.id)} className="transition-transform hover:-translate-y-0.5">
                                 <BookCoverImage
+                                  key={idx}
                                   src={b.coverUrl}
                                   alt={b.title}
                                   title={b.title}
@@ -649,7 +647,6 @@ export default function ReadingHabits() {
                                   fallbackClassName="h-14 w-10 rounded-sm border border-background bg-primary/20"
                                   iconClassName="h-4 w-4"
                                 />
-                                </button>
                               ))}
                               {data.reading.length > 3 && (
                                 <span className="self-end text-[9px] text-muted-foreground">+{data.reading.length - 3}</span>
