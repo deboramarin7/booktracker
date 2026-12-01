@@ -120,7 +120,7 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
           className="w-full flex items-center gap-3 rounded-[var(--radius)] px-3 py-2 text-sm text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-all"
         >
           <LogOut className="h-4 w-4" />
-          <span>Cerrar sesion</span>
+          <span>Cerrar sesión</span>
         </button>
       </div>
     </div>
@@ -159,7 +159,7 @@ export default function Layout() {
           <div className="flex items-center gap-1">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" aria-label="Abrir el menú">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
