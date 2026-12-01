@@ -6,7 +6,7 @@ import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2, Search,
+  BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
   SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -382,7 +382,6 @@ export default function LibraryPage() {
   const [formatFilter, setFormatFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<ReadingStatus | "all">("all");
   const [sort, setSort] = useState<SortOption>("read-desc");
-  const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [finishBookId, setFinishBookId] = useState<string | null>(null);
   const [finishRereadId, setFinishRereadId] = useState<string | null>(null);
@@ -463,11 +462,6 @@ export default function LibraryPage() {
       return [{ ...original, id: `reread-${reread.id}`, status: "finished" as const, startDate: reread.startedAt, endDate: reread.finishedAt, addedAt: reread.finishedAt, rating: reread.rating, notes: reread.notes, reread }];
     });
     let result: LibraryEntry[] = [...yearBooks, ...rereadEntries];
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-    if (normalizedSearch) {
-      result = result.filter((b) =>
-        [b.title, b.author, b.saga, b.genre, ...(b.tags || [])].filter(Boolean).some((value) => value!.toLocaleLowerCase().includes(normalizedSearch)));
-    }
     if (statusFilter !== "all") result = result.filter((b) => b.status === statusFilter);
     if (genreFilter !== "all") result = result.filter((b) => b.genre === genreFilter);
     if (formatFilter !== "all") result = result.filter((b) => b.format === formatFilter);
@@ -485,7 +479,7 @@ export default function LibraryPage() {
       }
     });
     return result;
-  }, [yearBooks, yearRereads, books, search, statusFilter, genreFilter, formatFilter, sort]);
+  }, [yearBooks, yearRereads, books, statusFilter, genreFilter, formatFilter, sort]);
 
   const groups = useMemo(
     () => GROUPS.map((g) => ({ ...g, entries: filtered.filter((b) => b.status === g.status) })).filter((g) => g.entries.length > 0),
@@ -569,14 +563,9 @@ export default function LibraryPage() {
         </>}
       >
         <div className="space-y-5">
-          <div className={cn("grid gap-4", currentReads.length > 0 && !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]")}>
-            <label className="group flex h-14 items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
-              <Search className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Busca por título, autora, saga, género o etiqueta" aria-label="Buscar en mi biblioteca" />
-              {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
-            </label>
+          <div hidden={currentReads.length === 0}>
 
-            {currentReads.length > 0 && <div className={cn(compact ? "grid gap-3 md:grid-cols-2" : "space-y-3")}>
+            {currentReads.length > 0 && <div className={cn("grid gap-3", compact ? "md:grid-cols-2" : "lg:max-w-xl")}>
               {currentReads.map(({ book: currentRead, reread }) => {
                 const isRereadingNow = Boolean(reread);
                 const pages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
