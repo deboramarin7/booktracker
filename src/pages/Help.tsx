@@ -240,7 +240,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Elige tu @usuario",
-        text: "Lo eliges al registrarte (si tu cuenta es de antes, te lo pedirá la pestaña Lectores). Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil. Puedes cambiarlo en Lectores."
+        text: "Lo eliges al registrarte (si tu cuenta es de antes, te lo pedirá la pestaña Lectores). Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil. Puedes cambiarlo en tu perfil, debajo de tu nombre."
       },
       {
         title: "Busca y sigue",
@@ -260,7 +260,7 @@ const sections: Section[] = [
       }
     ],
     tips: [
-      "Entra en «ver mi perfil» para ver exactamente lo que ven las personas que te siguen."
+      "Arriba en Lectores ves cuántos te siguen y a cuántos sigues; pulsa las cifras para ver la lista."
     ]
   },
   {

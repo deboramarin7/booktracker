@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { saveAppearance, type Appearance } from "@/hooks/useAppearanceSync";
 import { downloadMyData, deleteMyAccount } from "@/lib/account";
+import { getMyUsername, isUsernameAvailable, normalizeUsername, saveUsername, USERNAME_RE } from "@/hooks/useReaders";
 
 interface ProfileDialogProps {
   open: boolean;
@@ -47,6 +48,10 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const [birthday, setBirthday] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
   const [motto, setMotto] = useState("");
+  // @usuario de Lectores: undefined = cargando, null = aún no tiene
+  const [currentUsername, setCurrentUsername] = useState<string | null | undefined>(undefined);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [usernameFree, setUsernameFree] = useState<boolean | null>(null);
   const [favoriteGenres, setFavoriteGenres] = useState<string[]>([]);
   const [preferences, setPreferences] = useState<ReadingPreferences>(DEFAULT_PREFERENCES);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -76,6 +81,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       initialAppearance.current = { dark, accent: customAccent, bg: customBg, titleStyle };
       savedRef.current = false;
       setNewPassword(""); setConfirmPassword(""); setDeleteText("");
+      setCurrentUsername(undefined); setUsernameInput("");
+      if (user) getMyUsername(user.id).then((u) => { setCurrentUsername(u); setUsernameInput(u ?? ""); });
     }
     // Sólo al abrir: no se debe volver a capturar mientras se prueban colores.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +126,35 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
     reader.readAsDataURL(file);
   };
 
+  const cleanUsername = normalizeUsername(usernameInput);
+  const usernameChanged = cleanUsername !== (currentUsername ?? "") && cleanUsername !== "";
+  const usernameValid = USERNAME_RE.test(cleanUsername);
+
+  // Comprueba si el nuevo @usuario está libre mientras se escribe.
+  useEffect(() => {
+    setUsernameFree(null);
+    if (!usernameChanged || !usernameValid) return;
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      isUsernameAvailable(cleanUsername).then((free) => { if (!cancelled) setUsernameFree(free); });
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [cleanUsername, usernameChanged, usernameValid]);
+
   const handleSave = async () => {
+    if (usernameChanged) {
+      if (!usernameValid || usernameFree === false) {
+        toast({ title: "Revisa tu @usuario", description: usernameFree === false ? "Ese @usuario ya está cogido." : "De 3 a 20: minúsculas sin tildes, números, punto o guion bajo.", variant: "destructive" });
+        return;
+      }
+      try {
+        await saveUsername(user!.id, cleanUsername, { displayName: name.trim(), avatarUrl: profile.avatarUrl, motto: motto.trim() });
+        setCurrentUsername(cleanUsername);
+      } catch (e) {
+        toast({ title: "No se pudo cambiar el @usuario", description: e instanceof Error ? e.message : "Inténtalo de nuevo.", variant: "destructive" });
+        return;
+      }
+    }
     // La foto sólo se sube si es nueva (las ya guardadas son una URL, no datos).
     const avatarChanged = avatarPreview !== profile.avatarUrl;
     await saveProfile({
@@ -234,6 +269,24 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <label htmlFor="profile-name" className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Nombre lector</label>
                     <input id="profile-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" className={inputClass} />
+                    {currentUsername !== undefined && (
+                      <div className="space-y-1 pt-1">
+                        <label htmlFor="profile-username" className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Nombre de usuario</label>
+                        <div className={`flex items-center gap-1 ${inputClass}`}>
+                          <span className="text-muted-foreground">@</span>
+                          <input id="profile-username" value={usernameInput} onChange={(e) => setUsernameInput(e.target.value)} maxLength={21}
+                            autoCapitalize="none" spellCheck={false} placeholder="tu.usuario" className="min-w-0 flex-1 bg-transparent outline-none" />
+                        </div>
+                        {usernameChanged && (
+                          <p className="px-1 text-[11px]" aria-live="polite">
+                            {!usernameValid ? <span className="text-muted-foreground">De 3 a 20: minúsculas sin tildes, números, punto o guion bajo.</span>
+                              : usernameFree === null ? <span className="text-muted-foreground">Comprobando…</span>
+                              : usernameFree ? <span className="text-primary">@{cleanUsername} está libre</span>
+                              : <span className="text-destructive">@{cleanUsername} ya está cogido</span>}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <p className="truncate px-1 text-[11px] text-muted-foreground">{user?.email}</p>
                   </div>
                 </div>

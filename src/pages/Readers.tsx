@@ -63,13 +63,20 @@ export default function Readers() {
           <UsernameForm userId={userId!} profile={profile} onSaved={reload} />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Link to={`/lectores/${username}`} className="inline-flex items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm transition-colors hover:border-primary/50">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm">
                 <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || username} className="h-6 w-6 text-xs" />
                 <span className="font-semibold">@{username}</span>
-                <span className="text-xs text-muted-foreground">· ver mi perfil</span>
-              </Link>
-              <UsernameForm userId={userId!} profile={profile} current={username} onSaved={reload} compact />
+              </span>
+              {([["followers", followers.length, followers.length === 1 ? "seguidor" : "seguidores"], ["following", following.filter((c) => c.status === "accepted").length, "siguiendo"]] as const).map(([id, n, label]) => (
+                <button key={id} type="button" onClick={() => { setTab(id); document.getElementById("mis-lectores")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                  className="rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                  <span className="font-display text-base font-semibold text-foreground">{n}</span> {label}
+                </button>
+              ))}
+              {requests.length > 0 && (
+                <span className="rounded-xl bg-primary/15 px-3 py-2 text-sm font-medium text-primary">{requests.length === 1 ? "1 solicitud nueva" : `${requests.length} solicitudes nuevas`}</span>
+              )}
             </div>
             <label className="flex h-12 max-w-2xl items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
               <Search className="h-5 w-5 text-muted-foreground" />
@@ -125,7 +132,7 @@ export default function Readers() {
             </section>
           )}
 
-          <section className="space-y-4">
+          <section id="mis-lectores" className="scroll-mt-6 space-y-4">
             <div className="flex w-fit rounded-xl border border-border/50 bg-card p-1" role="tablist">
               {([["following", `Sigues · ${following.length}`], ["followers", `Te siguen · ${followers.length}`]] as const).map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
@@ -198,17 +205,14 @@ function Empty({ text }: { text: string }) {
   );
 }
 
-function UsernameForm({ userId, profile, current, onSaved, compact }: {
+function UsernameForm({ userId, profile, onSaved }: {
   userId: string;
   profile: { displayName: string; avatarUrl: string; motto: string };
-  current?: string;
   onSaved: () => void;
-  compact?: boolean;
 }) {
   const { toast } = useToast();
-  const [open, setOpen] = useState(!compact);
   const { user } = useAuth();
-  const [value, setValue] = useState(current ?? (typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : ""));
+  const [value, setValue] = useState(typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : "");
   const [saving, setSaving] = useState(false);
   const clean = normalizeUsername(value);
   const valid = USERNAME_RE.test(clean);
@@ -219,8 +223,7 @@ function UsernameForm({ userId, profile, current, onSaved, compact }: {
     setSaving(true);
     try {
       await saveUsername(userId, clean, profile);
-      toast({ title: current ? "@usuario cambiado" : "¡Listo!", description: `Ahora eres @${clean}.` });
-      if (compact) setOpen(false);
+      toast({ title: "¡Listo!", description: `Ahora eres @${clean}.` });
       onSaved();
     } catch (err) {
       toast({ title: "No se pudo guardar", description: err instanceof Error ? err.message : "Inténtalo de nuevo.", variant: "destructive" });
@@ -229,29 +232,22 @@ function UsernameForm({ userId, profile, current, onSaved, compact }: {
     }
   };
 
-  if (compact && !open) {
-    return <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-primary hover:underline">Cambiar @usuario</button>;
-  }
-
   return (
-    <form onSubmit={save} className={cn("space-y-2", !compact && "max-w-xl rounded-2xl border border-primary/25 bg-primary/5 p-4")}>
-      {!compact && (
-        <div>
-          <p className="font-display text-lg font-semibold">Elige tu @usuario</p>
-          <p className="text-sm text-muted-foreground">Es como te encontrarán. Saldrán también tu nombre, tu foto y tu frase del perfil. Tus libros solo los verá quien tú aceptes.</p>
-        </div>
-      )}
+    <form onSubmit={save} className="max-w-xl space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+      <div>
+        <p className="font-display text-lg font-semibold">Elige tu @usuario</p>
+        <p className="text-sm text-muted-foreground">Es como te encontrarán. Saldrán también tu nombre, tu foto y tu frase del perfil. Tus libros solo los verá quien tú aceptes. Luego puedes cambiarlo en tu perfil.</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-border/60 bg-background/60 px-3 focus-within:border-primary/60">
           <AtSign className="h-4 w-4 text-muted-foreground" />
-          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="tu.usuario" aria-label="@usuario" autoFocus={compact}
+          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="tu.usuario" aria-label="@usuario"
             maxLength={21} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
         </label>
-        <button type="submit" disabled={!valid || saving || clean === current}
+        <button type="submit" disabled={!valid || saving}
           className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40">
-          {saving ? "Guardando..." : current ? "Guardar" : "Crear mi perfil"}
+          {saving ? "Guardando..." : "Crear mi perfil"}
         </button>
-        {compact && <button type="button" onClick={() => { setOpen(false); setValue(current ?? ""); }} className="text-xs text-muted-foreground hover:text-foreground">Cancelar</button>}
       </div>
       {value && !valid && <p className="text-xs text-muted-foreground">De 3 a 20 caracteres: letras minúsculas sin tildes, números, punto o guion bajo.</p>}
     </form>

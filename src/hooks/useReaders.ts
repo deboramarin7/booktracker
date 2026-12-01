@@ -157,6 +157,19 @@ export function useMyReader() {
   return { userId: user?.id ?? null, username, connections, available, reload };
 }
 
+/** Tu @usuario actual (o null si aún no tienes). */
+export async function getMyUsername(userId: string): Promise<string | null> {
+  const { data, error } = await db.from("reader_profiles").select("username").eq("user_id", userId).maybeSingle();
+  if (error) return null;
+  return ((data as Row | null)?.username as string) ?? null;
+}
+
+/** ¿Está libre este @usuario? */
+export async function isUsernameAvailable(username: string): Promise<boolean | null> {
+  const { data, error } = await db.rpc("username_available", { p_username: username });
+  return error ? null : data === true;
+}
+
 /** Crea o cambia tu @usuario, con tu nombre, foto y frase actuales. */
 export async function saveUsername(userId: string, username: string, profile: { displayName: string; avatarUrl: string; motto: string }) {
   const { error } = await db.from("reader_profiles").upsert({
