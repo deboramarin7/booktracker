@@ -462,13 +462,13 @@ export default function WishList() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-xl border border-border/50 bg-card p-1" role="group" aria-label="Vista">
               <button type="button" onClick={() => setView("grid")} aria-pressed={view === "grid"} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><LayoutGrid className="h-3.5 w-3.5" />Todo junto</button>
               <button type="button" onClick={() => setView("sagas")} aria-pressed={view === "sagas"} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", view === "sagas" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Layers className="h-3.5 w-3.5" />Por sagas</button>
             </div>
             <Select value={sort} onValueChange={(v) => setSort(v as SortMode)}>
-              <SelectTrigger aria-label="Ordenar" className="h-10 w-40 rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Ordenar" className="h-10 w-[150px] rounded-xl sm:w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="priority">Por prioridad</SelectItem>
                 <SelectItem value="recent">Recién añadidos</SelectItem>
