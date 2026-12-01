@@ -99,9 +99,6 @@ h1, h2, h3, h4, h5, h6 {
 :root[data-title-style="fantasy"] { --font-title: 'Cinzel', Georgia, serif; }
 :root[data-title-style="soft"] { --font-title: 'Lora', Georgia, serif; }
 
-/* Color propio de cada página, solo dentro de la caja del encabezado. */
-.page-accent { --primary: hsl(var(--page-hue) 72% 62%); --ring: hsl(var(--page-hue) 72% 62%); }
-:root:not(.dark) .page-accent { --primary: hsl(var(--page-hue) 65% 40%); --ring: hsl(var(--page-hue) 65% 40%); }
 
 /* ============================================================
    DETALLES DE INTERACCIÓN
