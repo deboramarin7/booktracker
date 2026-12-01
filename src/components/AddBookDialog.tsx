@@ -147,7 +147,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
       <DialogContent className="max-h-[92vh] gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-2xl">
         <DialogTitle className="sr-only">Añadir un libro</DialogTitle>
         <DialogDescription className="sr-only">Busca el libro o rellena los datos que quieras guardar.</DialogDescription>
-        <form onSubmit={handleSubmit} className="flex max-h-[92vh] flex-col">
+        <form onSubmit={handleSubmit} className="flex max-h-[92vh] min-w-0 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto" style={themedScrollbar}>
             <CoverHero
               coverUrl={coverUrl.trim() || undefined}

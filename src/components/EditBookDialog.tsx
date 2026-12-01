@@ -96,7 +96,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
       <DialogContent className="max-h-[92vh] gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-2xl">
         <DialogTitle className="sr-only">Editar «{book.title}»</DialogTitle>
         <DialogDescription className="sr-only">Cambia los datos del libro y guarda.</DialogDescription>
-        <form onSubmit={handleSubmit} className="flex max-h-[92vh] flex-col">
+        <form onSubmit={handleSubmit} className="flex max-h-[92vh] min-w-0 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto" style={themedScrollbar}>
             <CoverHero coverUrl={coverUrl.trim() || undefined} title={title} author={author} saga={sagaName} sagaOrder={sagaOrder} eyebrow="Editar libro" empty="Sin título">
               <button type="button" onClick={() => setShowCoverSearch((v) => !v)} className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80">
