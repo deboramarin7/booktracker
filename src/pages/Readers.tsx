@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ReaderAvatar } from "@/components/ReaderAvatar";
 import { FollowButton } from "@/components/FollowButton";
 import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
@@ -206,7 +207,8 @@ function UsernameForm({ userId, profile, current, onSaved, compact }: {
 }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(!compact);
-  const [value, setValue] = useState(current ?? "");
+  const { user } = useAuth();
+  const [value, setValue] = useState(current ?? (typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : ""));
   const [saving, setSaving] = useState(false);
   const clean = normalizeUsername(value);
   const valid = USERNAME_RE.test(clean);

@@ -240,7 +240,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Elige tu @usuario",
-        text: "La primera vez que entras en Lectores eliges tu @usuario. Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil."
+        text: "Lo eliges al registrarte (si tu cuenta es de antes, te lo pedirá la pestaña Lectores). Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil. Puedes cambiarlo en Lectores."
       },
       {
         title: "Busca y sigue",

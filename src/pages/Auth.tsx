@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { BookOpen } from "lucide-react";
+import { AtSign, BookOpen } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeUsername, USERNAME_RE } from "@/hooks/useReaders";
 
 export default function Auth() {
   const [email, setEmail] = useState("");
@@ -10,6 +12,23 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
+  // null = sin comprobar, true/false = libre/cogido
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const cleanUsername = normalizeUsername(username);
+  const usernameValid = USERNAME_RE.test(cleanUsername);
+
+  // Comprueba si el @usuario está libre mientras se escribe (con una pequeña espera).
+  useEffect(() => {
+    setAvailable(null);
+    if (isLogin || !usernameValid) return;
+    let cancelled = false;
+    const t = window.setTimeout(async () => {
+      const { data, error } = await (supabase as unknown as SupabaseClient).rpc("username_available", { p_username: cleanUsername });
+      if (!cancelled && !error) setAvailable(data === true);
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [cleanUsername, usernameValid, isLogin]);
   const navigate = useNavigate();
 
   // Handle email confirmation callback
@@ -36,10 +55,18 @@ export default function Auth() {
       if (error) setError(error.message);
       else navigate("/biblioteca");
     } else {
+      if (!usernameValid || available === false) {
+        setError(available === false ? "Ese @usuario ya está cogido. Prueba con otro." : "Elige un @usuario válido.");
+        setLoading(false);
+        return;
+      }
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: "https://mybooktracker.net/auth/callback" }
+        options: {
+          emailRedirectTo: "https://mybooktracker.net/auth/callback",
+          data: { username: cleanUsername },
+        }
       });
       if (error) setError(error.message);
       else setMessage("Revisa tu email para confirmar tu cuenta!");
@@ -86,6 +113,41 @@ export default function Auth() {
               />
             </div>
 
+            {!isLogin && (
+              <div>
+                <label htmlFor="auth-username" className="text-white/60 text-xs mb-1 block">Nombre de usuario</label>
+                <div className="flex items-center gap-1.5 w-full px-4 py-2.5 rounded-xl border border-white/10 focus-within:border-emerald-500/50 transition-colors"
+                  style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <AtSign className="h-4 w-4 text-white/40" />
+                  <input
+                    id="auth-username"
+                    name="username"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={21}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    className="min-w-0 flex-1 bg-transparent text-white text-sm outline-none"
+                    style={{ colorScheme: "dark" }}
+                    placeholder="tu.usuario"
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-white/45" aria-live="polite">
+                  {!username
+                    ? "Así te encontrarán otros lectores."
+                    : !usernameValid
+                    ? "De 3 a 20: minúsculas sin tildes, números, punto o guion bajo."
+                    : available === null
+                    ? "Comprobando…"
+                    : available
+                    ? <span className="text-emerald-400">@{cleanUsername} está libre</span>
+                    : <span className="text-red-400">@{cleanUsername} ya está cogido</span>}
+                </p>
+              </div>
+            )}
+
             <div>
               <label htmlFor="auth-password" className="text-white/60 text-xs mb-1 block">Contraseña</label>
               <input
@@ -107,7 +169,7 @@ export default function Auth() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (!isLogin && (!usernameValid || available === false))}
               className="w-full py-2.5 rounded-xl font-medium text-sm text-white transition-all hover:opacity-90 disabled:opacity-50"
               style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}
             >
