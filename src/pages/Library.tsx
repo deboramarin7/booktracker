@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
   SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
+  Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
@@ -135,9 +136,11 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 // ---------------------------------------------------------------------------
 // Ficha del libro (una sola para todas las vistas)
 // ---------------------------------------------------------------------------
-function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
+function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
   entry: LibraryEntry | null;
   bookRereads: Reread[];
+  sagaBooks: Book[];
+  onOpenBook: (id: string) => void;
   onClose: () => void;
   onUpdate: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void;
   onDelete: (id: string) => void;
@@ -177,45 +180,94 @@ function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onE
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl sm:max-w-md">
-        <div className="flex gap-4 pr-6">
-          <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-36 w-24 shrink-0 rounded-xl object-cover shadow-lg" fallbackClassName="h-36 w-24 shrink-0 rounded-xl bg-primary/15" iconClassName="h-8 w-8" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-              {reread ? "Relectura" : book.status === "reading" ? "Leyendo" : book.status === "abandoned" ? "Abandonado" : "Terminado"}
-            </p>
-            <DialogTitle className="mt-1 font-display text-xl leading-tight">{book.title}</DialogTitle>
-            <DialogDescription className="mt-1">{book.author}</DialogDescription>
-            {book.hasSaga && book.saga && <p className="mt-1 text-xs font-medium text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}
-            {(book.status === "finished" || reread) && (
-              <div className="mt-2.5 flex items-center gap-2">
-                {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" filledClassName="text-primary fill-primary" />}
-                {reread && rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
+      <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0 sm:max-w-md">
+        {/* Cabecera con la propia portada difuminada de fondo */}
+        <div className="relative overflow-hidden px-6 pb-5 pt-6">
+          {book.coverUrl && (
+            <img src={book.coverUrl} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-45 blur-2xl" style={{ transform: "scale(1.25)" }} />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/30 via-background/55 to-card" aria-hidden />
+          <div className="relative flex gap-5 pr-6">
+            <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-44 w-[118px] shrink-0 rounded-lg object-cover shadow-[0_18px_40px_rgba(0,0,0,0.55)] ring-1 ring-white/10" fallbackClassName="h-44 w-[118px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-8 w-8" />
+            <div className="flex min-w-0 flex-1 flex-col justify-end">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                {reread ? "Relectura" : book.status === "reading" ? "Leyendo" : book.status === "abandoned" ? "Abandonado" : "Terminado"}
+              </p>
+              <DialogTitle className="mt-1 font-display text-xl leading-tight drop-shadow">{book.title}</DialogTitle>
+              <DialogDescription className="mt-1 text-foreground/75">{book.author}</DialogDescription>
+              {book.hasSaga && book.saga && <p className="mt-1 text-xs font-semibold text-primary">{book.saga}{book.sagaOrder ? ` #${book.sagaOrder}` : ""}</p>}
+              {(book.status === "finished" || reread) && (
+                <div className="mt-3 flex items-center gap-2">
+                  {reread ? <StarRating rating={rating} sizeClassName="h-4 w-4" /> : <RatingInput value={rating} onChange={(value) => onUpdate(book.id, { rating: value })} sizeClassName="h-5 w-5" emptyLabel="Sin valorar" filledClassName="text-primary fill-primary" />}
+                  {reread && rating > 0 && <span className="text-xs text-muted-foreground">{formatRating(rating)}</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 px-6 pb-6 pt-1">
+        {/* Datos en etiquetas */}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            book.genre && { icon: Bookmark, text: book.genre },
+            book.format && { icon: book.format === "Digital" ? Tablet : book.format === "Audiolibro" ? Headphones : BookOpen, text: book.format },
+            book.totalPages > 0 && { icon: FileText, text: `${book.totalPages} págs.` },
+            book.source && { icon: book.source === "Regalo" ? Gift : book.source === "Biblioteca" ? Landmark : ShoppingBag, text: book.source },
+            book.price && { icon: Euro, text: formatPrice(book.price) },
+          ].filter(Boolean).map((chip) => {
+            const { icon: Icon, text } = chip as { icon: typeof Bookmark; text: string };
+            return <span key={text} className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-muted/30 px-2.5 py-1 text-xs font-medium"><Icon className="h-3.5 w-3.5 text-primary" />{text}</span>;
+          })}
+          {book.tags?.map((tag) => <span key={`tag-${tag}`} className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs text-primary">#{tag}</span>)}
+        </div>
+
+        {/* Tu lectura en una línea */}
+        {start && end && (
+          <div className="rounded-2xl border border-border/40 bg-muted/15 p-3.5">
+            <div className="flex items-center gap-3 text-xs font-medium">
+              <span className="shrink-0">{displayDate(start)}</span>
+              <div className="relative h-1.5 flex-1 rounded-full bg-gradient-to-r from-primary/40 via-primary to-primary">
+                <span className="absolute -left-0.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-primary bg-card" />
+                <span className="absolute -right-0.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-primary" />
               </div>
+              <span className="shrink-0">{displayDate(end)}</span>
+            </div>
+            {days && (
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                {book.status === "abandoned" && !reread ? "Lo intentaste durante " : ""}
+                <strong className="text-foreground">{days} {days === 1 ? "día" : "días"}</strong>
+                {book.status !== "abandoned" && book.totalPages > 0 && <> · unas <strong className="text-foreground">{Math.round(book.totalPages / days)}</strong> páginas al día</>}
+              </p>
             )}
           </div>
-        </div>
+        )}
+        {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}</p>}
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border/40 pt-3 text-sm">
-          {book.genre && <><span className="text-muted-foreground">Género</span><span className="font-medium">{book.genre}</span></>}
-          {book.format && <><span className="text-muted-foreground">Formato</span><span className="font-medium">{book.format}</span></>}
-          {book.totalPages > 0 && <><span className="text-muted-foreground">Páginas</span><span className="font-medium">{book.totalPages}</span></>}
-          {book.source && <><span className="text-muted-foreground">Procedencia</span><span className="font-medium">{book.source}</span></>}
-          {book.price && <><span className="text-muted-foreground">Precio</span><span className="font-medium">{formatPrice(book.price)}</span></>}
-          {(start || end) && <><span className="text-muted-foreground">Fechas</span><span className="text-xs font-medium">{displayDate(start)}{start && end && " → "}{displayDate(end)}</span></>}
-          {days && <><span className="text-muted-foreground">{book.status === "abandoned" && !reread ? "Lo intentaste" : "Lo leíste en"}</span><span className="font-medium">{days} {days === 1 ? "día" : "días"}</span></>}
-        </div>
-
-        {book.tags?.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {book.tags.map((tag) => <span key={tag} className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] text-primary">{tag}</span>)}
-          </div>
+        {/* Reseña como cita */}
+        {notes && (
+          <figure className="relative rounded-2xl border border-primary/15 bg-primary/[0.05] px-5 pb-4 pt-6">
+            <span className="absolute left-3 top-0 font-display text-6xl leading-none text-primary/40" aria-hidden>“</span>
+            <blockquote className="font-display text-[15px] italic leading-relaxed text-foreground/90"><RichNotesDisplay text={notes} /></blockquote>
+            <figcaption className="mt-2 text-right text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{reread ? "Tu reseña de la relectura" : "Tu reseña"}</figcaption>
+          </figure>
         )}
 
-        {notes && (
-          <div className="rounded-2xl border border-border/40 bg-muted/20 p-3.5">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{reread ? "Reseña de esta relectura" : "Tu reseña"}</p>
-            <div className="text-sm leading-relaxed"><RichNotesDisplay text={notes} /></div>
+        {/* Tu sitio en la saga */}
+        {sagaBooks.length > 1 && (
+          <div>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{book.saga} · {sagaBooks.length} en tu biblioteca</p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {sagaBooks.map((other) => {
+                const current = other.id === (reread ? reread.bookId : book.id);
+                return (
+                  <button key={other.id} type="button" disabled={current} onClick={() => onOpenBook(other.id)} title={other.title} className={cn("relative shrink-0 transition-all", current ? "-translate-y-1" : "opacity-55 hover:opacity-100")}>
+                    <BookCoverImage src={other.coverUrl} alt={other.title} title={other.title} className={cn("h-[66px] w-11 rounded-md object-cover", current && "ring-2 ring-primary ring-offset-2 ring-offset-card")} fallbackClassName="h-[66px] w-11 rounded-md bg-primary/15" iconClassName="h-4 w-4" />
+                    {other.sagaOrder && <span className={cn("mt-1 block text-center text-[10px] font-semibold", current ? "text-primary" : "text-muted-foreground")}>#{other.sagaOrder}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -272,6 +324,7 @@ function BookDetailDialog({ entry, bookRereads, onClose, onUpdate, onDelete, onE
             {confirmButton("delete", "Eliminar", "¿Seguro? Pulsa otra vez", <Trash2 className="h-3.5 w-3.5" />, () => onDelete(book.id), true)}
           </div>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -501,6 +554,11 @@ export default function LibraryPage() {
     ? rereads.filter((r) => r.bookId === openEntry.id).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
     : [];
   const editingBook = books.find((b) => b.id === editingBookId) || null;
+  const openSagaBooks = openEntry?.hasSaga && openEntry.saga
+    ? books
+        .filter((b) => b.hasSaga && b.saga && b.saga.trim().toLocaleLowerCase("es") === openEntry.saga!.trim().toLocaleLowerCase("es") && b.status !== "want-to-read")
+        .sort((a, b) => (Number(String(a.sagaOrder ?? "").replace(",", ".")) || 999) - (Number(String(b.sagaOrder ?? "").replace(",", ".")) || 999))
+    : [];
 
   const goalPercent = currentGoal > 0 ? Math.min(100, Math.round((annualReadingsCount / currentGoal) * 100)) : 0;
   const booksRemaining = Math.max(0, currentGoal - annualReadingsCount);
@@ -736,6 +794,8 @@ export default function LibraryPage() {
       <BookDetailDialog
         entry={openEntry}
         bookRereads={openBookRereads}
+        sagaBooks={openSagaBooks}
+        onOpenBook={(id) => setOpenEntryId(id)}
         onClose={() => setOpenEntryId(null)}
         onUpdate={updateBook}
         onDelete={(id) => { deleteBook(id); toast({ title: "Libro eliminado" }); }}
