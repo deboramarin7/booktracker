@@ -368,7 +368,7 @@ export default function AuthorsSagas() {
           <Select value={year} onValueChange={setYear}>
             <SelectTrigger aria-label="Año" className="h-11 flex-1 rounded-2xl border-border/50 bg-background/60 sm:w-36 sm:flex-none"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos los años</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
             </SelectContent>
           </Select>

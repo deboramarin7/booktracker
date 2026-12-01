@@ -66,7 +66,7 @@ export default function Auth() {
         <div className="rounded-3xl border border-white/10 p-6"
           style={{ background: "rgba(5,10,20,0.45)", backdropFilter: "blur(32px)", WebkitBackdropFilter: "blur(32px)", boxShadow: "0 8px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)" }}>
           <h2 className="text-white font-bold text-lg mb-6 text-center">
-            {isLogin ? "Iniciar sesion" : "Crear cuenta"}
+            {isLogin ? "Iniciar sesión" : "Crear cuenta"}
           </h2>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -119,7 +119,7 @@ export default function Auth() {
             {isLogin ? "No tienes cuenta?" : "Ya tienes cuenta?"}{" "}
             <button onClick={() => { setIsLogin(!isLogin); setError(null); setMessage(null); }}
               className="text-emerald-400 hover:text-emerald-300 transition-colors">
-              {isLogin ? "Registrate" : "Inicia sesion"}
+              {isLogin ? "Regístrate" : "Inicia sesión"}
             </button>
           </p>
         </div>

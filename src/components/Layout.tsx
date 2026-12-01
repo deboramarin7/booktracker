@@ -91,7 +91,7 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
         ))}
       </nav>
 
-      {/* Perfil y cerrar sesion */}
+      {/* Perfil y cerrar sesión */}
       <div className="border-t border-border px-3 py-4 shrink-0">
         <button
           onClick={onProfileClick}
