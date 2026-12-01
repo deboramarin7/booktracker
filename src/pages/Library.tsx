@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
   SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
-  Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, Star, ChevronLeft, ChevronRight,
+  Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
