@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
   SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
-  Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones,
+  Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, Star, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
 import { GENRES, FORMATS } from "@/lib/constants";
@@ -36,6 +36,7 @@ const MONTHS = [
 
 type SortOption = "read-desc" | "read-asc" | "added-desc" | "added-asc" | "title-asc" | "title-desc" | "rating-desc" | "author-asc";
 type ViewMode = "covers" | "grid" | "spine";
+type QuickFilter = "all" | "reading" | "finished" | "abandoned" | "top" | "rereads";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "read-desc", label: "Leídos recientemente" },
@@ -136,10 +137,11 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 // ---------------------------------------------------------------------------
 // Ficha del libro (una sola para todas las vistas)
 // ---------------------------------------------------------------------------
-function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
+function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
   entry: LibraryEntry | null;
   bookRereads: Reread[];
   sagaBooks: Book[];
+  nav: { index: number; total: number; onPrev: () => void; onNext: () => void } | null;
   onOpenBook: (id: string) => void;
   onClose: () => void;
   onUpdate: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void;
@@ -324,6 +326,13 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, 
             {confirmButton("delete", "Eliminar", "¿Seguro? Pulsa otra vez", <Trash2 className="h-3.5 w-3.5" />, () => onDelete(book.id), true)}
           </div>
         )}
+        {nav && nav.total > 1 && (
+          <div className="flex items-center justify-between border-t border-border/40 pt-3">
+            <button type="button" onClick={nav.onPrev} disabled={nav.index === 0} className="flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground disabled:opacity-30"><ChevronLeft className="h-4 w-4" />Anterior</button>
+            <span className="text-[11px] text-muted-foreground">{nav.index + 1} de {nav.total}</span>
+            <button type="button" onClick={nav.onNext} disabled={nav.index === nav.total - 1} className="flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground disabled:opacity-30">Siguiente<ChevronRight className="h-4 w-4" /></button>
+          </div>
+        )}
         </div>
       </DialogContent>
     </Dialog>
@@ -342,6 +351,17 @@ function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void 
         <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-full w-full object-cover", entry.status === "abandoned" && "opacity-60 grayscale-[40%]")} iconClassName="h-10 w-10" />
         {entry.reread && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground shadow"><RotateCcw className="h-3 w-3" />Relectura</span>}
         {entry.status === "abandoned" && <span className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground ring-1 ring-border backdrop-blur">Abandonado</span>}
+        {entry.status === "finished" && (entry.reread ? entry.reread.finishedAt : entry.endDate) && (() => {
+          const start = entry.reread ? entry.reread.startedAt : entry.startDate;
+          const end = entry.reread ? entry.reread.finishedAt : entry.endDate;
+          const days = daysBetween(start, end);
+          return (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-black/90 via-black/70 to-transparent px-2.5 pb-2.5 pt-8 text-white opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+              <p className="text-[11px] font-semibold">Terminado el {displayDate(end)}</p>
+              {days && <p className="text-[10px] text-white/75">Leído en {days} {days === 1 ? "día" : "días"}{entry.totalPages > 0 && ` · ${entry.totalPages} págs.`}</p>}
+            </div>
+          );
+        })()}
         {entry.status === "reading" && entry.totalPages > 0 && (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 to-background/50 px-2 pb-2 pt-3 backdrop-blur-[2px]">
             <div className="mb-1 flex justify-between text-[10px] font-semibold"><span>Leyendo</span><span className="text-primary">{progress}%</span></div>
@@ -433,7 +453,7 @@ export default function LibraryPage() {
   useEffect(() => { setViewMode(profile.preferences.defaultView); }, [profile.preferences.defaultView]);
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [formatFilter, setFormatFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<ReadingStatus | "all">("all");
+  const [quick, setQuick] = useState<QuickFilter>("all");
   const [sort, setSort] = useState<SortOption>("read-desc");
   const [showFilters, setShowFilters] = useState(false);
   const [finishBookId, setFinishBookId] = useState<string | null>(null);
@@ -508,14 +528,13 @@ export default function LibraryPage() {
   const physicalCount = finishedYearBooks.filter((b) => b.format === "Físico").length;
   const digitalCount = finishedYearBooks.filter((b) => b.format === "Digital").length;
 
-  const filtered = useMemo(() => {
+  const baseEntries = useMemo(() => {
     const rereadEntries: LibraryEntry[] = yearRereads.flatMap((reread) => {
       const original = books.find((book) => book.id === reread.bookId);
       if (!original) return [];
       return [{ ...original, id: `reread-${reread.id}`, status: "finished" as const, startDate: reread.startedAt, endDate: reread.finishedAt, addedAt: reread.finishedAt, rating: reread.rating, notes: reread.notes, reread }];
     });
     let result: LibraryEntry[] = [...yearBooks, ...rereadEntries];
-    if (statusFilter !== "all") result = result.filter((b) => b.status === statusFilter);
     if (genreFilter !== "all") result = result.filter((b) => b.genre === genreFilter);
     if (formatFilter !== "all") result = result.filter((b) => b.format === formatFilter);
     result.sort((a, b) => {
@@ -532,7 +551,23 @@ export default function LibraryPage() {
       }
     });
     return result;
-  }, [yearBooks, yearRereads, books, statusFilter, genreFilter, formatFilter, sort]);
+  }, [yearBooks, yearRereads, books, genreFilter, formatFilter, sort]);
+
+  const matchesQuick = (entry: LibraryEntry, filter: QuickFilter) =>
+    filter === "all" ||
+    (filter === "top" ? (entry.reread ? entry.reread.rating : entry.rating) >= 5 :
+      filter === "rereads" ? !!entry.reread : entry.status === filter);
+  const filtered = useMemo(() => baseEntries.filter((entry) => matchesQuick(entry, quick)),
+     
+    [baseEntries, quick]);
+  const quickChips: { id: QuickFilter; label: string }[] = [
+    { id: "all", label: "Todos" },
+    { id: "reading", label: "Leyendo" },
+    { id: "finished", label: "Terminados" },
+    { id: "abandoned", label: "Abandonados" },
+    { id: "top", label: "5 estrellas" },
+    { id: "rereads", label: "Relecturas" },
+  ];
 
   const groups = useMemo(
     () => GROUPS.map((g) => ({ ...g, entries: filtered.filter((b) => b.status === g.status) })).filter((g) => g.entries.length > 0),
@@ -554,6 +589,31 @@ export default function LibraryPage() {
     ? rereads.filter((r) => r.bookId === openEntry.id).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
     : [];
   const editingBook = books.find((b) => b.id === editingBookId) || null;
+  const bestOfMonth = monthFilter === "all" ? null : baseEntries
+    .filter((e) => e.status === "finished")
+    .reduce<LibraryEntry | null>((best, e) => {
+      const r = e.reread ? e.reread.rating : e.rating;
+      const br = best ? (best.reread ? best.reread.rating : best.rating) : -1;
+      return r > br ? e : best;
+    }, null);
+  const navList = groups.flatMap((g) => g.entries);
+  const navIndex = openEntryId ? navList.findIndex((e) => e.id === openEntryId) : -1;
+  const goTo = (delta: number) => {
+    if (navIndex < 0) return;
+    const next = navList[navIndex + delta];
+    if (next) setOpenEntryId(next.id);
+  };
+  useEffect(() => {
+    if (!openEntryId) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (event.key === "ArrowRight") goTo(1);
+      if (event.key === "ArrowLeft") goTo(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const openSagaBooks = openEntry?.hasSaga && openEntry.saga
     ? books
         .filter((b) => b.hasSaga && b.saga && b.saga.trim().toLocaleLowerCase("es") === openEntry.saga!.trim().toLocaleLowerCase("es") && b.status !== "want-to-read")
@@ -586,7 +646,7 @@ export default function LibraryPage() {
     if (!removed) toast({ title: "No se pudo abandonar la relectura", description: "Inténtalo de nuevo.", variant: "destructive" });
   };
   const [confirmAbandonReread, setConfirmAbandonReread] = useState<string | null>(null);
-  const activeFilterCount = [statusFilter !== "all", genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
+  const activeFilterCount = [genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
   const compact = currentReads.length > 1;
   const [spinesPerShelf, setSpinesPerShelf] = useState(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches ? 15 : 8));
   useEffect(() => {
@@ -688,6 +748,19 @@ export default function LibraryPage() {
               <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
             </div>
           )}
+          {monthFilter !== "all" && bestOfMonth && (
+            <button type="button" onClick={() => setOpenEntryId(bestOfMonth.id)} className="flex w-full items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[0.07] p-3 text-left transition-colors hover:bg-primary/[0.12]">
+              <BookCoverImage src={bestOfMonth.coverUrl} alt={bestOfMonth.title} title={bestOfMonth.title} className="h-16 w-11 shrink-0 rounded-md object-cover shadow" fallbackClassName="h-16 w-11 shrink-0 rounded-md bg-primary/15" iconClassName="h-4 w-4" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Lo mejor de {MONTHS[Number(monthFilter)].toLowerCase()}</p>
+                <p className="truncate font-display text-base font-semibold">{bestOfMonth.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{bestOfMonth.author}</p>
+              </div>
+              {(bestOfMonth.reread ? bestOfMonth.reread.rating : bestOfMonth.rating) > 0 && (
+                <span className="flex shrink-0 items-center gap-1 font-display text-lg font-semibold text-primary"><Star className="h-4 w-4 fill-primary" />{formatRating(bestOfMonth.reread ? bestOfMonth.reread.rating : bestOfMonth.rating)}</span>
+              )}
+            </button>
+          )}
           {selectedYear && !loading && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-4">
               <span className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" />Objetivo {selectedYear}</span>
@@ -737,10 +810,6 @@ export default function LibraryPage() {
 
       {showFilters && (
         <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border/40 bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
-          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ReadingStatus | "all")}>
-            <SelectTrigger aria-label="Filtrar por estado" className="h-10 w-full text-sm lg:w-[180px]"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">Todos los estados</SelectItem><SelectItem value="reading">Leyendo</SelectItem><SelectItem value="finished">Terminados</SelectItem><SelectItem value="abandoned">Abandonados</SelectItem></SelectContent>
-          </Select>
           <Select value={genreFilter} onValueChange={setGenreFilter}>
             <SelectTrigger aria-label="Filtrar por género" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los géneros</SelectItem>{genreOptions.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
@@ -749,7 +818,33 @@ export default function LibraryPage() {
             <SelectTrigger aria-label="Filtrar por formato" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los formatos</SelectItem>{FORMATS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
           </Select>
-          {activeFilterCount > 0 && <button onClick={() => { setStatusFilter("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground transition-colors hover:text-foreground">Limpiar filtros</button>}
+          {activeFilterCount > 0 && <button onClick={() => { setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground transition-colors hover:text-foreground">Limpiar filtros</button>}
+        </div>
+      )}
+
+      {!loading && baseEntries.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {quickChips.map((chip) => {
+            const count = baseEntries.filter((entry) => matchesQuick(entry, chip.id)).length;
+            if (chip.id !== "all" && count === 0) return null;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setQuick(chip.id)}
+                aria-pressed={quick === chip.id}
+                className={cn(
+                  "flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                  quick === chip.id ? "border-primary bg-primary text-primary-foreground" : "border-border/50 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground",
+                )}
+              >
+                {chip.id === "top" && <Star className="h-3.5 w-3.5" />}
+                {chip.id === "rereads" && <RotateCcw className="h-3.5 w-3.5" />}
+                {chip.label}
+                <span className={cn("text-xs", quick === chip.id ? "text-primary-foreground/80" : "text-muted-foreground/70")}>{count}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -760,10 +855,22 @@ export default function LibraryPage() {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center space-y-5 py-24 text-center">
           <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-primary/20 bg-primary/10"><BookOpen className="h-12 w-12 text-primary/40" /></div>
-          <div className="space-y-2">
-            <p className="font-display text-2xl font-light tracking-tight">{books.length === 0 ? "Tu historia empieza aquí" : "Ningún libro coincide"}</p>
-            <p className="mx-auto max-w-sm text-sm text-muted-foreground">{books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : "Prueba a cambiar los filtros, el mes o el año."}</p>
-          </div>
+          {books.length > 0 && monthFilter !== "all" && baseEntries.length === 0 ? (
+            <div className="space-y-4">
+              <p className="font-display text-2xl font-light tracking-tight">En {MONTHS[Number(monthFilter)].toLowerCase()} no terminaste ningún libro</p>
+              <p className="mx-auto max-w-sm text-sm text-muted-foreground">A veces la vida no deja hueco para leer, y no pasa nada.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {Number(monthFilter) > 0 && <button type="button" onClick={() => setMonthFilter(String(Number(monthFilter) - 1))} className="h-9 rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-primary hover:bg-primary/20">Ver {MONTHS[Number(monthFilter) - 1].toLowerCase()}</button>}
+                <button type="button" onClick={() => setMonthFilter("all")} className="h-9 rounded-xl border border-border/50 px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Ver todo el año</button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="font-display text-2xl font-light tracking-tight">{books.length === 0 ? "Tu historia empieza aquí" : "Ningún libro coincide"}</p>
+              <p className="mx-auto max-w-sm text-sm text-muted-foreground">{books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : "Prueba con otro filtro, otro mes u otro año."}</p>
+              {books.length > 0 && (quick !== "all" || activeFilterCount > 0) && <button type="button" onClick={() => { setQuick("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="mt-2 h-9 rounded-xl border border-border/50 px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Quitar filtros</button>}
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-12">
@@ -795,6 +902,7 @@ export default function LibraryPage() {
         entry={openEntry}
         bookRereads={openBookRereads}
         sagaBooks={openSagaBooks}
+        nav={navIndex >= 0 ? { index: navIndex, total: navList.length, onPrev: () => goTo(-1), onNext: () => goTo(1) } : null}
         onOpenBook={(id) => setOpenEntryId(id)}
         onClose={() => setOpenEntryId(null)}
         onUpdate={updateBook}
