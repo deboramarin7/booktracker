@@ -180,13 +180,13 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0 sm:max-w-md">
+      <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0 sm:max-w-md" style={{ scrollbarWidth: "thin", scrollbarColor: "color-mix(in srgb, var(--primary) 45%, transparent) transparent" }}>
         {/* Cabecera con la propia portada difuminada de fondo */}
         <div className="relative overflow-hidden px-6 pb-5 pt-6">
           {book.coverUrl && (
-            <img src={book.coverUrl} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-45 blur-2xl" style={{ transform: "scale(1.25)" }} />
+            <img src={book.coverUrl} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 blur-2xl saturate-150" style={{ transform: "scale(1.4)" }} />
           )}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/30 via-background/55 to-card" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-black/35 to-card" aria-hidden />
           <div className="relative flex gap-5 pr-6">
             <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-44 w-[118px] shrink-0 rounded-lg object-cover shadow-[0_18px_40px_rgba(0,0,0,0.55)] ring-1 ring-white/10" fallbackClassName="h-44 w-[118px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-8 w-8" />
             <div className="flex min-w-0 flex-1 flex-col justify-end">
@@ -257,7 +257,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, 
         {sagaBooks.length > 1 && (
           <div>
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{book.saga} · {sagaBooks.length} en tu biblioteca</p>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto pb-1 pt-2">
               {sagaBooks.map((other) => {
                 const current = other.id === (reread ? reread.bookId : book.id);
                 return (
