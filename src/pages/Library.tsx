@@ -569,15 +569,15 @@ export default function LibraryPage() {
         </>}
       >
         <div className="space-y-5">
-          <div className={cn("grid gap-4", !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]")}>
+          <div className={cn("grid gap-4", currentReads.length > 0 && !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]")}>
             <label className="group flex h-14 items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
               <Search className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
               <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Busca por título, autora, saga, género o etiqueta" aria-label="Buscar en mi biblioteca" />
               {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
             </label>
 
-            <div className={cn(compact ? "grid gap-3 md:grid-cols-2" : "space-y-3")}>
-              {currentReads.length ? currentReads.map(({ book: currentRead, reread }) => {
+            {currentReads.length > 0 && <div className={cn(compact ? "grid gap-3 md:grid-cols-2" : "space-y-3")}>
+              {currentReads.map(({ book: currentRead, reread }) => {
                 const isRereadingNow = Boolean(reread);
                 const pages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
                 const progress = currentRead.totalPages > 0 ? Math.min(100, Math.round((pages / currentRead.totalPages) * 100)) : 0;
@@ -631,10 +631,8 @@ export default function LibraryPage() {
                     </div>
                   </div>
                 );
-              }) : (
-                <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border/60 bg-background/30 px-4 py-3 text-sm text-muted-foreground"><BookOpen className="h-5 w-5 text-primary" /> Tu próxima lectura te está esperando.</div>
-              )}
-            </div>
+              })}
+            </div>}
           </div>
 
           {!loading && finishedReadingsCount > 0 && (
@@ -645,36 +643,28 @@ export default function LibraryPage() {
               <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
             </div>
           )}
+          {selectedYear && !loading && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-4">
+              <span className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" />Objetivo {selectedYear}</span>
+              {editingGoal ? (
+                <div className="flex items-center gap-2">
+                  <input ref={goalInputRef} type="number" min={0} value={goalInput} onChange={(e) => setGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }} className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" placeholder="0" aria-label="Libros que quieres leer" />
+                  <button onClick={handleGoalSave} className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90" aria-label="Guardar objetivo"><Check className="h-4 w-4" /></button>
+                </div>
+              ) : currentGoal > 0 ? (
+                <>
+                  <span className="text-sm text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
+                  <div className="h-2 min-w-[140px] flex-1 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
+                  <span className="text-sm font-semibold text-primary">{goalPercent}% · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span>
+                  <button onClick={handleGoalEdit} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
+                </>
+              ) : (
+                <button onClick={handleGoalEdit} className="text-sm font-medium text-primary hover:underline">Fijar cuántos libros quieres leer</button>
+              )}
+            </div>
+          )}
         </div>
       </PageHeader>
-
-      {selectedYear && (
-        <section className="rounded-3xl border border-border/40 bg-card p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3"><Target className="h-5 w-5 text-primary" /><span className="text-base font-semibold">Objetivo anual {selectedYear}</span></div>
-            {editingGoal ? (
-              <div className="flex items-center gap-2">
-                <input ref={goalInputRef} type="number" min={0} value={goalInput} onChange={(e) => setGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }} className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" placeholder="0" />
-                <button onClick={handleGoalSave} className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90" aria-label="Guardar objetivo"><Check className="h-4 w-4" /></button>
-              </div>
-            ) : (
-              <button onClick={handleGoalEdit} className="flex h-8 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"><Pencil className="h-3.5 w-3.5" />{currentGoal > 0 ? "Editar" : "Fijar objetivo"}</button>
-            )}
-          </div>
-          {currentGoal > 0 ? (
-            <>
-              <div className="mb-4 flex items-end gap-8">
-                <div><p className="font-display text-4xl font-light tracking-tighter">{annualReadingsCount}</p><p className="text-sm text-muted-foreground">Libros leídos</p></div>
-                <div><p className="font-display text-4xl font-light tracking-tighter text-muted-foreground/60">{currentGoal}</p><p className="text-sm text-muted-foreground">Objetivo</p></div>
-                <div className="ml-auto text-right"><p className="font-display text-3xl font-light tracking-tighter text-primary">{goalPercent}%</p><p className="text-sm font-medium text-primary">{booksRemaining === 0 ? "¡Objetivo conseguido!" : `Faltan ${booksRemaining} ${booksRemaining === 1 ? "libro" : "libros"}`}</p></div>
-              </div>
-              <div className="h-3 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Sin objetivo definido. Pulsa «Fijar objetivo» para decidir cuántos libros quieres leer este año.</p>
-          )}
-        </section>
-      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/40 py-4">
         <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-card p-1" role="group" aria-label="Cambiar vista">
