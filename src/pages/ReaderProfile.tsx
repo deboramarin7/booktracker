@@ -69,11 +69,12 @@ export default function ReaderProfile() {
       <Link to="/lectores" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Lectores</Link>
       <PageHeader
         hue={95}
+        compact
         icon={UserRound}
         eyebrow={`@${reader.username}`}
         title={
           <span className="flex items-center gap-4">
-            <ReaderAvatar src={reader.avatarUrl} name={name} className="h-16 w-16 text-2xl sm:h-20 sm:w-20" />
+            <ReaderAvatar src={reader.avatarUrl} name={name} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
             <span className="min-w-0 break-words">{name}</span>
           </span>
         }
@@ -83,12 +84,12 @@ export default function ReaderProfile() {
             onChange={(s) => { setReader({ ...reader, followStatus: s }); if (s !== "accepted") setBooks([]); }} />
         ) : reader.isSelf ? <span className="rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-xs text-muted-foreground">Así te ven quienes te siguen</span> : undefined}
       >
-        <div className="grid grid-cols-3 gap-3 border-t border-border/40 pt-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border/40 pt-3 text-sm">
           <Stat value={reader.booksCount} label={reader.booksCount === 1 ? "libro leído" : "libros leídos"} />
           <Stat value={reader.followersCount} label={reader.followersCount === 1 ? "seguidor" : "seguidores"} />
           <Stat value={reader.followingCount} label="siguiendo" />
+          {!reader.isSelf && reader.followsMe === "accepted" && <span className="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground">Te sigue</span>}
         </div>
-        {!reader.isSelf && reader.followsMe === "accepted" && <p className="mt-3 text-xs text-muted-foreground">Te sigue</p>}
       </PageHeader>
 
       {!canSee ? (
@@ -117,17 +118,17 @@ export default function ReaderProfile() {
               <Chip active={onlyReviews} onClick={() => setOnlyReviews((v) => !v)} className="sm:ml-auto">Con reseña · {reviewsCount}</Chip>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
             {shown.map((b) => (
               <button key={b.id} type="button" onClick={() => setOpen(b)} className="group text-left">
                 <div className="relative">
                   <BookCoverImage src={b.coverUrl} alt={b.title} title={b.title}
-                    className="aspect-[2/3] w-full rounded-xl object-cover shadow-lg ring-1 ring-black/20 transition-transform group-hover:-translate-y-1"
-                    fallbackClassName="aspect-[2/3] w-full rounded-xl" />
-                  {b.review && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow" title="Tiene reseña"><Quote className="h-3 w-3" /></span>}
+                    className="aspect-[2/3] w-full rounded-lg object-cover shadow-lg ring-1 ring-black/20 transition-transform group-hover:-translate-y-1"
+                    fallbackClassName="aspect-[2/3] w-full rounded-lg" />
+                  {b.review && <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow" title="Tiene reseña"><Quote className="h-2.5 w-2.5" /></span>}
                 </div>
-                <p className="mt-2 line-clamp-2 font-display text-sm font-semibold leading-tight">{b.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{b.author}</p>
+                <p className="mt-1.5 line-clamp-2 font-display text-xs font-semibold leading-tight sm:text-sm">{b.title}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{b.author}</p>
                 {b.rating > 0 && <StarRating rating={b.rating} sizeClassName="h-3 w-3" className="mt-1" filledClassName="text-primary fill-primary" />}
               </button>
             ))}
@@ -173,10 +174,9 @@ export default function ReaderProfile() {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div>
-      <p className="font-display text-2xl font-semibold">{value.toLocaleString("es-ES")}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    <p className="text-muted-foreground">
+      <span className="font-display text-lg font-semibold text-foreground">{value.toLocaleString("es-ES")}</span> {label}
+    </p>
   );
 }
 
