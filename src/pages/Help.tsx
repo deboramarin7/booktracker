@@ -13,6 +13,8 @@ import {
   Trophy,
   LayoutGrid,
   Heart,
+  CalendarCheck,
+  UserRound,
 } from "lucide-react";
 
 interface Section {
@@ -29,186 +31,241 @@ const sections: Section[] = [
     id: "biblioteca",
     icon: <BookOpen className="h-5 w-5" />,
     title: "Mi Biblioteca",
-    description: "El corazón de la app. Aquí viven todos tus libros leídos, en progreso y pendientes.",
+    description: "El corazón de la app: los libros que estás leyendo, los que has terminado y los que dejaste a medias.",
     steps: [
-       {
+      {
         title: "Añadir un libro",
-        text: "Haz clic en '+ Añadir libro' (esquina superior derecha). Puedes buscar por título, autor o ISBN usando el buscador automático — se rellenarán los datos solos. Si el libro no aparece, rellénalo a mano. El campo URL de portada se autorellena con la búsqueda, pero si no te gusta, puedes buscar la URL de la imagen de la portada y cambiarlo. El resto de campos como Género, Formato, Procedencia etc. es necesario que sean rellenados por ti."
+        text: "Pulsa «Añadir libro». Busca por título, autor o ISBN: la búsqueda mira en Open Library y en Google Books y rellena sola el título, el autor, la portada, las páginas y la saga. Si no aparece, rellénalo a mano. Si ya lo tienes en la biblioteca o en la Wish List, te avisa."
       },
       {
-        title: "Estados de lectura",
-        text: "Cada libro tiene tres estados: Terminado, Leyendo o Quiero leer. Si eliges 'Quiero leer', el libro irá automáticamente a tu Wish List en vez de a la biblioteca."
+        title: "Elige cómo lo añades",
+        text: "«Estoy leyendo» lo guarda para que sigas tu progreso, «Ya lo terminé» te deja poner fechas y valoración, y «Quiero leerlo» lo manda directamente a tu Wish List."
       },
       {
-        title: "Filtros y ordenación",
-        text: "Filtra por año, género o formato. Ordena por fecha de lectura, valoración, título o autor. Usa el selector de año (junto al título) para ver libros de un año concreto o todos a la vez."
+        title: "La ficha del libro",
+        text: "Pulsa una portada para abrir su ficha: datos, tu reseña, tus relecturas y botones para editar, marcarlo como abandonado, devolverlo a la Wish List, empezar una relectura o eliminarlo. Con las flechas del teclado pasas al libro anterior o siguiente."
       },
       {
-        title: "Vista de lomos",
-        text: "Haz clic en el icono de rayas (☰) junto al grid para ver tus libros como lomos en una estantería. Haz clic de nuevo para volver a la vista de tarjetas."
+        title: "Tres formas de verla",
+        text: "Arriba a la izquierda de la lista eliges la vista: portadas, detallada (con más datos de cada libro) o lomos, como una estantería."
       },
       {
-        title: "Exportar a Excel",
-        text: "Haz clic en 'Exportar' para descargar todos tus libros en un archivo .xlsx con título, autor, género, páginas, valoración, precio y más."
+        title: "Año, mes, orden y filtros",
+        text: "Elige el año y el mes que quieres ver, cambia el orden (leídos o añadidos recientemente, título, autor o mejor valorados) y abre «Filtros» para ver solo un estado, un género o un formato."
+      },
+      {
+        title: "Objetivo anual",
+        text: "Pulsa el lápiz de la barra del objetivo para decir cuántos libros quieres leer este año. Cuentan los libros terminados y las relecturas, y verás a qué ritmo tienes que ir para llegar."
+      },
+      {
+        title: "Exportar",
+        text: "El botón «Exportar» descarga en Excel todos tus libros, con título, autor, género, páginas, valoración, precio y más."
       }
     ],
     tips: [
-      "Haz clic encima de la imagen de la portada para ver la ficha técnica del libro.",
-      "Para editar un libro, pasa el ratón por encima de la portada y haz clic en el lápiz ✏️.",
-      "Para eliminar, pasa el ratón por la portada y haz clic en el 🗑️."
-    ]
-  },
-  {
-    id: "wishlist",
-    icon: <Heart className="h-5 w-5" />,
-    title: "Wish List",
-    description: "Tu lista de libros que quieres leer. Tu lista de deseos en formato visual. Navega por las portadas, consulta la ficha de cada libro y gestiona tus próximas lecturas.",
-    steps: [
-      {
-        title: "Añadir a la Wish List",
-        text: "Se añaden directamente desde '+ Añadir libro' en Mi Biblioteca eligiendo el estado 'Quiero leer'."
-      },
-      {
-        title: "Agrupación por sagas",
-        text: "Los libros que pertenecen a una saga se agrupan automáticamente bajo el nombre de la saga. Los libros individuales aparecen en una sección separada."
-      },
-      {
-        title: "Estados de seguimiento",
-        text: "Cada libro de la Wish List tiene un estado: Comprado, Buscar, En biblioteca y en Kindle. Úsalos para saber en qué punto estás con cada libro."
-      },
-      {
-        title: "Mover a la biblioteca",
-        text: "Cuando vayas a empezar un libro que esta en la Wishlist, le das a 'Empezar a leer' y automaticamente se añade a Mi Biblioteca con el estado 'Leyendo'."
-      }
-    ],
-    tips: [
-      "Filtra por saga, género, estado o prioridad (corazones) para encontrar rápidamente lo que buscas.",
-      "La prioridad va de 1 (baja) a 5 (alta). Usa los corazones de arriba a la derecha para buscar libros con esa prioridad."
+      "Los libros abandonados no cuentan para tu objetivo, pero siguen guardados con sus fechas.",
+      "Una relectura aparece como una lectura más, con su propia fecha y su propia valoración."
     ]
   },
   {
     id: "autores",
     icon: <BookMarked className="h-5 w-5" />,
     title: "Autores y Sagas",
-    description: "Vista agrupada de todos tus libros organizados por autor y saga.",
+    description: "Tus libros agrupados por las voces y los universos que más lees.",
     steps: [
       {
-        title: "Ver por autor",
-        text: "Todos los autores de tu biblioteca aparecen con sus libros agrupados."
+        title: "Autores",
+        text: "Cada autora o autor aparece con sus libros, cuántos has leído y tu valoración media. Los libros escritos a cuatro manos cuentan para cada autor."
       },
       {
-        title: "Ver por saga",
-        text: "Las sagas se muestran con todos sus volúmenes en orden. Puedes ver de un vistazo qué libros de cada saga tienes ya leídos."
+        title: "Sagas",
+        text: "Cada saga muestra sus tomos en orden, cuáles has leído y cuáles te faltan."
+      },
+      {
+        title: "Buscar y ordenar",
+        text: "El buscador encuentra autores, sagas o títulos. También puedes elegir un año y ordenar por más leídos, mejor valorados o de la A a la Z."
       }
     ],
     tips: [
-      "Si un libro pertenece a una saga, asegúrate de rellenar 'Nombre de saga' y 'Orden en saga' al añadirlo para que aparezca correctamente agrupado."
+      "Para que un libro se agrupe bien, rellena «Saga» y el número de tomo al añadirlo. La búsqueda suele rellenarlo sola."
+    ]
+  },
+  {
+    id: "wishlist",
+    icon: <Heart className="h-5 w-5" />,
+    title: "Wish List",
+    description: "Los libros que quieres leer, con sus portadas, su prioridad y en qué punto estás con cada uno.",
+    steps: [
+      {
+        title: "Añadir un deseo",
+        text: "Pulsa «Añadir deseo» en la Wish List, o elige «Quiero leerlo» al añadir un libro desde la Biblioteca."
+      },
+      {
+        title: "Estado y prioridad",
+        text: "Cada libro tiene un estado (Comprado, Buscar, En biblioteca o En kindle) y una prioridad de 1 a 5 corazones. Los de 5 corazones son tus «Must read»."
+      },
+      {
+        title: "Filtros rápidos",
+        text: "Arriba puedes ver solo los que ya tienes, los que te faltan por conseguir, los Must read o el «Siguiente en tu saga»: el próximo tomo de las sagas que estás leyendo."
+      },
+      {
+        title: "¿Qué leo ahora?",
+        text: "Si no sabes qué empezar, este botón te propone uno, dando preferencia a los que ya tienes, a los Must read y a los siguientes de tus sagas."
+      },
+      {
+        title: "Empezar a leer",
+        text: "Abre el libro y pulsa «Empezar a leer»: pasa a tu Biblioteca como «Leyendo» y sale de la Wish List."
+      }
+    ],
+    tips: [
+      "Cambia a la vista «Por sagas» para ver juntos los tomos que te faltan de cada saga."
     ]
   },
   {
     id: "estanteria",
     icon: <LayoutGrid className="h-5 w-5" />,
     title: "Estantería",
-    description: "Visualización de tus libros terminados como lomos en una estantería real.",
+    description: "Tus libros terminados colocados en una estantería de madera, en portadas o en lomos.",
     steps: [
       {
-        title: "Reorganizar libros",
-        text: "Arrastra y suelta los lomos para cambiar el orden de tu estantería. El orden se guarda automáticamente en este dispositivo."
+        title: "Ordénala a tu gusto",
+        text: "Arrastra los libros para cambiarlos de sitio (en el móvil, mantén pulsado y arrastra). El orden se guarda en tu cuenta, así que lo verás igual en cualquier dispositivo."
       },
       {
         title: "Agrupar por saga",
-        text: "Haz clic en '📚 Agrupar por saga' para que los libros de la misma saga se coloquen juntos automáticamente, ordenados del primero al último."
+        text: "Pulsa «Agrupar por saga» para colocar juntos los tomos de cada saga, del primero al último. Mientras está activado no se puede arrastrar."
+      },
+      {
+        title: "Por años",
+        text: "Elige un año para ver la estantería de ese año, o «Todos» para verla completa."
       }
     ],
     tips: [
-      "Solo aparecen los libros con estado 'Terminado'.",
-      "Pasa el ratón por encima de un lomo para ver el título, autor y valoración.",
-      "Los lomos sin portada se muestran con un color y el título en vertical."
+      "Solo aparecen los libros terminados y las relecturas.",
+      "Los libros sin portada se muestran con un lomo de color y el título."
     ]
   },
   {
     id: "habitos",
     icon: <Calendar className="h-5 w-5" />,
-    title: "Hábitos de Lectura",
-    description: "Registra cuándo lees y cuántas páginas. Visualiza tu constancia con el calendario anual.",
+    title: "Hábitos",
+    description: "Marca los días que lees y mira cómo se va construyendo tu constancia.",
     steps: [
       {
-        title: "Registrar una sesión",
-        text: "Haz clic en cualquier día del calendario para marcar que leíste ese día."
+        title: "Ritmo de lectura",
+        text: "Pulsa cualquier día para marcar o desmarcar que leíste. Verás tus rachas, la media de días al mes y tu consistencia."
       },
       {
-        title: "Ver estadísticas",
-        text: "Muestra los libros leídos, los que has empezado y terminado en ese mes."
-      },
-       {
-        title: "Calendario",
-        text: "El calendario muestra los días que has leído y la portada del libro."
-      },
+        title: "Calendario de libros",
+        text: "Muestra mes a mes qué libros empezaste, terminaste o estabas leyendo cada día. Pasa el ratón (o toca) un día para ver el detalle."
+      }
     ],
     tips: [
-      "Consulta la pestaña 'Calendario' para ver el mapa de calor anual de tu lectura."
+      "Los días que marcas aquí son los que cuentan para los logros de constancia, como «Semana en Llamas» o «Centenario»."
     ]
   },
   {
     id: "logros",
     icon: <Trophy className="h-5 w-5" />,
-    title: "Logros y Retos",
-    description: "Desafíos de lectura y objetivos personales para motivarte a leer más.",
+    title: "Logros",
+    description: "Pequeñas victorias que se desbloquean solas con tus libros y tus días de lectura.",
     steps: [
       {
         title: "Logros automáticos",
-        text: "Algunos logros se desbloquean automáticamente según tus datos: libros leídos, géneros explorados, racha de días, etc."
+        text: "Hay tres familias: Constancia (rachas y días leídos), Volumen (libros y páginas del año) y Exploración (géneros, autores, sagas y formatos). Se calculan solos para el año que elijas."
       },
       {
-        title: "Objetivo anual",
-        text: "Fija cuántos libros quieres leer este año y sigue tu progreso con la barra de porcentaje en Mi Biblioteca."
+        title: "Tu próximo logro",
+        text: "Arriba verás el logro que tienes más cerca de conseguir y cuánto te falta."
       },
       {
-        title: "Retos mensuales",
-        text: "En la pestaña Retos pon una meta de libros para cada mes (o la misma para todos con «Misma meta para todos»). Cuentan los libros y las relecturas que terminas ese mes. Si cumples todas, desbloqueas el logro «Mes a Mes»."
-      },
-     {
-        title: "Retos personalizados",
-        text: "Pulsa «Crear logro» en Logros y elige qué contar: libros de un género, de una autora o autor, de una saga, con una etiqueta, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con tus libros terminados de ese año. Aparecen en «Tus retos»."
+        title: "Logros personales",
+        text: "Pulsa «Crear logro» para inventar el tuyo: libros de un género, de una autora o autor, de una saga, con una etiqueta, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con los libros que terminas ese año."
       }
     ],
+    tips: [
+      "Pulsa una categoría (Constancia, Volumen…) para ver solo esos logros.",
+      "Pon tu cumpleaños en el perfil para poder conseguir «Lectura de cumpleaños»."
+    ]
+  },
+  {
+    id: "retos",
+    icon: <CalendarCheck className="h-5 w-5" />,
+    title: "Retos",
+    description: "Una meta de libros para cada mes, para avanzar paso a paso.",
+    steps: [
+      {
+        title: "Pon tu meta",
+        text: "Toca el número de un mes para cambiar su meta, o usa «Misma meta para todos». Si tienes objetivo anual, te propone repartirlo entre los 12 meses."
+      },
+      {
+        title: "Qué cuenta",
+        text: "Cuentan los libros y las relecturas que terminas ese mes. Cada mes muestra sus portadas y si cumpliste la meta o cuántos te faltaron."
+      }
+    ],
+    tips: [
+      "Si cumples la meta de todos los meses que tienen reto, desbloqueas el logro «Mes a Mes»."
+    ]
   },
   {
     id: "dashboard",
     icon: <TrendingUp className="h-5 w-5" />,
     title: "Dashboard",
-    description: "Estadísticas detalladas de tus hábitos lectores: géneros, páginas, valoraciones y más.",
+    description: "Tu año lector en números y gráficos.",
     steps: [
       {
-        title: "Estadísticas generales",
-        text: "Ve el total de libros leídos, páginas, autores y géneros diferentes. Filtra por año para ver la evolución."
+        title: "Resumen del año",
+        text: "Libros, páginas, ritmo y la comparación con el año anterior. Elige el año arriba."
       },
       {
-        title: "Gráficos",
-        text: "Distribución por géneros (gráfico circular), libros por mes (barras), evolución de páginas (líneas) y más."
+        title: "Tus gustos y cómo lees",
+        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes."
       },
       {
-        title: "Mejores del año",
-        text: "Ve tu libro favorito, autor más leído y género predominante de cada año."
+        title: "El libro del año",
+        text: "Elige tu favorito de cada mes; de ahí salen las semifinales, la final y tu libro del año."
       },
       {
-        title: "Comparte tu resumen del año",
-        text: "En el botón de compartir se crea una imagen del resumen del Dashboard para que lo compartas donde quieras!"
+        title: "Compartir",
+        text: "El botón de compartir crea una imagen con el resumen del año para que la publiques donde quieras."
       }
     ],
-    tips: [
-      "Puedes compartir tus estadísticas con el botón de compartir que encontrarás en el Dashboard."
-    ]
+  },
+  {
+    id: "perfil",
+    icon: <UserRound className="h-5 w-5" />,
+    title: "Tu perfil",
+    description: "Pulsa tu nombre, abajo en el menú, para personalizar Book Tracker.",
+    steps: [
+      {
+        title: "Perfil",
+        text: "Tu nombre, tu foto, una frase que aparece bajo tu nombre y tu cumpleaños (ese día Book Tracker te felicita)."
+      },
+      {
+        title: "Lectura",
+        text: "Tus géneros favoritos (salen los primeros al añadir un libro), el formato y la vista de la Biblioteca que prefieres y tu objetivo anual por defecto."
+      },
+      {
+        title: "Apariencia",
+        text: "El color de tu biblioteca y el estilo de los títulos: Editorial, Fantasía o Suave."
+      },
+      {
+        title: "Cuenta",
+        text: "Cambia tu contraseña, descarga todos tus datos en un Excel (libros, Wish List, relecturas, objetivos, días de lectura y perfil) o elimina tu cuenta."
+      }
+    ],
   },
 ];
 
-function SectionCard({ section }: { section: Section }) {
-  const [open, setOpen] = useState(false);
+function SectionCard({ section, forceOpen }: { section: Section; forceOpen?: boolean }) {
+  const [manualOpen, setOpen] = useState(false);
+  const open = forceOpen || manualOpen;
 
   return (
     <div className="rounded-2xl border border-border/30 bg-card overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
         className="w-full flex items-center justify-between p-5 text-left hover:bg-muted/20 transition-colors"
       >
         <div className="flex items-center gap-3">
@@ -266,12 +323,13 @@ export default function Help() {
   const [formMessage, setFormMessage] = useState("");
   const [formSent, setFormSent] = useState(false);
   const [formSending, setFormSending] = useState(false);
+  const [formError, setFormError] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormSending(true);
     try {
-      await fetch("https://formspree.io/f/mwvaewlr", {
+      const res = await fetch("https://formspree.io/f/mwvaewlr", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -281,19 +339,22 @@ export default function Help() {
           mensaje: formMessage,
         }),
       });
+      if (!res.ok) throw new Error(String(res.status));
+      setFormError(false);
       setFormSent(true);
       setFormName(""); setFormEmail(""); setFormMessage("");
     } catch {
       // Si falla el envío, el formulario se queda con lo escrito para reintentar.
+      setFormError(true);
     }
     setFormSending(false);
   };
 
-  const filtered = search.trim()
-    ? sections.filter(s =>
-        s.title.toLowerCase().includes(search.toLowerCase()) ||
-        s.description.toLowerCase().includes(search.toLowerCase()) ||
-        s.steps.some(step => step.text.toLowerCase().includes(search.toLowerCase()) || step.title.toLowerCase().includes(search.toLowerCase()))
+  const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const query = plain(search.trim());
+  const filtered = query
+    ? sections.filter((s) =>
+        [s.title, s.description, ...s.steps.flatMap((step) => [step.title, step.text]), ...(s.tips ?? [])].some((t) => plain(t).includes(query))
       )
     : sections;
 
@@ -320,7 +381,7 @@ export default function Help() {
           </label>
           <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-5 sm:grid-cols-3">
             {[
-              { icon: <BookOpen className="h-4 w-4" />, label: "Registra libros", desc: "Leídos, leyendo o pendientes" },
+              { icon: <BookOpen className="h-4 w-4" />, label: "Registra libros", desc: "Leyendo, terminados o en tu Wish List" },
               { icon: <Star className="h-4 w-4" />, label: "Valora y reseña", desc: "Guarda tus opiniones" },
               { icon: <TrendingUp className="h-4 w-4" />, label: "Estadísticas", desc: "Ve tu evolución lectora" },
             ].map((item) => (
@@ -344,7 +405,7 @@ export default function Help() {
           </div>
         ) : (
           filtered.map(section => (
-            <SectionCard key={section.id} section={section} />
+            <SectionCard key={section.id} section={section} forceOpen={!!search.trim()} />
           ))
         )}
       </div>
@@ -359,15 +420,15 @@ export default function Help() {
         </div>
 
         {formSent ? (
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-center">
-            <p className="text-sm font-semibold text-emerald-500">¡Mensaje enviado! ✅</p>
+          <div className="rounded-xl border border-primary/25 bg-primary/10 p-4 text-center">
+            <p className="text-sm font-semibold text-primary">¡Mensaje enviado!</p>
             <p className="text-xs text-muted-foreground mt-1">Te responderemos lo antes posible.</p>
             <button onClick={() => setFormSent(false)} className="mt-2 text-xs text-muted-foreground hover:text-foreground underline">Enviar otro mensaje</button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             {/* Tipo */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[
                 { value: "libro", label: "📚 Libro no encontrado" },
                 { value: "pregunta", label: "❓ Pregunta" },
@@ -377,7 +438,7 @@ export default function Help() {
                   key={opt.value}
                   type="button"
                   onClick={() => setFormType(opt.value)}
-                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs border transition-colors ${
+                  className={`flex-1 whitespace-nowrap py-1.5 px-2 rounded-lg text-xs border transition-colors ${
                     formType === opt.value
                       ? "bg-primary/15 text-primary border-primary/30"
                       : "text-muted-foreground border-border/40 hover:border-border"
@@ -389,7 +450,7 @@ export default function Help() {
             </div>
 
             {/* Nombre + Email */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input
                 type="text"
                 placeholder="Tu nombre"
@@ -418,6 +479,7 @@ export default function Help() {
               className="w-full px-3 py-2 rounded-xl border border-border/40 bg-muted/20 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none"
             />
 
+            {formError && <p className="text-xs text-destructive">No se pudo enviar el mensaje. Revisa tu conexión e inténtalo de nuevo.</p>}
             <button
               type="submit"
               disabled={formSending}

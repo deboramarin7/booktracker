@@ -76,7 +76,7 @@ export function CreateAchievementDialog({ books, defaultYear, years, onCreate }:
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-border/60 bg-card">
         <div className="pr-6">
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Tus retos</p>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Logro personal</p>
           <DialogTitle className="font-display text-2xl font-semibold">Crea tu propio logro</DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">Elige qué contar y cuánto; el progreso se calcula solo con tus libros terminados.</DialogDescription>
         </div>
