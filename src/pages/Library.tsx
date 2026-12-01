@@ -186,7 +186,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, onOpenBook, onClose, 
           {book.coverUrl && (
             <img src={book.coverUrl} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 blur-2xl saturate-150" style={{ transform: "scale(1.4)" }} />
           )}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-black/35 to-card" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-black/35 to-background" aria-hidden />
           <div className="relative flex gap-5 pr-6">
             <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-44 w-[118px] shrink-0 rounded-lg object-cover shadow-[0_18px_40px_rgba(0,0,0,0.55)] ring-1 ring-white/10" fallbackClassName="h-44 w-[118px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-8 w-8" />
             <div className="flex min-w-0 flex-1 flex-col justify-end">
