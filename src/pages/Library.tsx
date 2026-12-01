@@ -440,7 +440,7 @@ function SpineTile({ entry, index, onOpen }: { entry: LibraryEntry; index: numbe
 export default function LibraryPage() {
   // Los mismos libros que el resto de la web: al editar aquí, todas las páginas se enteran.
   const { books, loading, addBook, updateBook, deleteBook } = useBooksContext();
-  const { addItem } = useWishlist();
+  const { items: wishItems, addItem, deleteItem: deleteWish } = useWishlist();
   const { rereads, addReread } = useRereads();
   const { activeRereads, startReread, updatePages: updateActiveRereadPages, clearActiveReread } = useActiveReread();
   const { toast } = useToast();
@@ -668,7 +668,7 @@ export default function LibraryPage() {
         title="Mi Biblioteca"
         description="Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."
         actions={<>
-          <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} />
+          <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={wishItems} onRemoveWish={deleteWish} />
         </>}
       >
         <div className="space-y-5">

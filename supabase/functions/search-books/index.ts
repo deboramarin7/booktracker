@@ -1,3 +1,11 @@
+// Búsqueda de libros para Book Tracker.
+// Combina Open Library y Google Books, junta los duplicados y ordena primero
+// las ediciones en español con portada. Si una fuente falla o tarda, se sigue
+// con la otra.
+//
+// Opcional: secreto GOOGLE_BOOKS_API_KEY en Supabase (Edge Functions → Secrets)
+// para no depender del cupo anónimo de Google.
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
@@ -5,17 +13,30 @@ const corsHeaders = {
 }
 
 const OL_HEADERS = {
-  'User-Agent': 'MyBookTracker/1.0 (mybooktracker.net; deboramarin94@gmail.com)'
+  'User-Agent': 'MyBookTracker/1.0 (+https://mybooktracker.net)',
+}
+
+const GOOGLE_KEY = Deno.env.get('GOOGLE_BOOKS_API_KEY') || ''
+const TIMEOUT_MS = 6000
+
+export interface BookResult {
+  title: string
+  author: string
+  coverUrl: string | null
+  totalPages: number
+  genre: string | null
+  description: string | null
+  language: string | null
+  isbn: string | null
+  sagaName: string
+  sagaOrder: string
+  source: string
 }
 
 // ─── Utilidades ───────────────────────────────────────────────────────────────
 
-function normalize(str: string): string {
-  return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim()
-}
-
-function removeDiacritics(str: string): string {
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+export function normalize(str: string): string {
+  return str.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 function cleanTitle(title: string): string {
@@ -28,124 +49,191 @@ function cleanTitle(title: string): string {
 
 function cleanAuthor(author: string): string {
   const parts = author.split(',')
-  if (parts.length > 1) return `${parts[1].trim()} ${parts[0].trim()}`
-  return author.replace(/\b[A-Z]\.\s*/g, '').replace(/\s+/g, ' ').trim()
+  if (parts.length > 1 && !parts[1].trim().includes(' ')) return `${parts[1].trim()} ${parts[0].trim()}`
+  return author.replace(/\s+/g, ' ').trim()
 }
 
-function lastNameOnly(author: string): string {
-  const parts = cleanAuthor(author).split(' ')
-  return parts[parts.length - 1]
+function lastName(author: string): string {
+  const first = cleanAuthor(author.split(/,|&| y /)[0] || '')
+  const parts = first.split(' ')
+  return parts[parts.length - 1] || ''
 }
 
-// ─── Open Library: búsqueda ────────────────────────────────────────────────────
+/** "Alas de sangre (Empíreo 1)" → { title: "Alas de sangre", saga: "Empíreo", order: "1" } */
+export function sagaFromTitle(title: string): { title: string; saga: string; order: string } {
+  const m = title.match(/^(.*?)\s*\(\s*([^()]+?)[\s,]+(?:vol\.?|libro|book|n\.?º|#)?\s*(\d+(?:[.,]\d+)?)\s*\)\s*$/i)
+  if (m && m[1].trim()) return { title: m[1].trim(), saga: m[2].trim(), order: m[3].replace(',', '.') }
+  return { title, saga: '', order: '' }
+}
+
+function fetchWithTimeout(url: string, init: RequestInit = {}, ms = TIMEOUT_MS): Promise<Response> {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(ms) })
+}
+
+// ─── Open Library ─────────────────────────────────────────────────────────────
+
+const OL_FIELDS = 'key,title,author_name,cover_i,isbn,number_of_pages_median,subject,language,series,editions,editions.key,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.language,editions.series'
 
 async function olSearch(query: string, author?: string): Promise<any[]> {
-  try {
-    const fields = 'key,title,author_name,cover_i,isbn,number_of_pages_median,subject,language,series,first_publish_year,editions,editions.key,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.language,editions.series'
-
-    const requests: Promise<Response>[] = [
-      fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&lang=es&fields=${fields}&limit=15`, { headers: OL_HEADERS }),
-      fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&language=spa&fields=${fields}&limit=10`, { headers: OL_HEADERS }),
-    ]
-
-    if (author) {
-      requests.push(
-        fetch(`https://openlibrary.org/search.json?author=${encodeURIComponent(author)}&title=${encodeURIComponent(query)}&lang=es&fields=${fields}&limit=10`, { headers: OL_HEADERS })
-      )
-    }
-
-    const responses = await Promise.all(requests)
-    const allDocs = await Promise.all(responses.map(r => r.ok ? r.json().then((d: any) => d.docs || []) : []))
-
-    const seen = new Set<string>()
-    return allDocs.flat().filter((doc: any) => {
-      if (seen.has(doc.key)) return false
-      seen.add(doc.key)
-      return true
-    })
-  } catch { return [] }
+  const urls = [
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&lang=es&fields=${OL_FIELDS}&limit=12`,
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&language=spa&fields=${OL_FIELDS}&limit=8`,
+  ]
+  if (author) {
+    urls.push(`https://openlibrary.org/search.json?author=${encodeURIComponent(author)}&title=${encodeURIComponent(query)}&lang=es&fields=${OL_FIELDS}&limit=8`)
+  }
+  const lists = await Promise.all(urls.map(async (url) => {
+    try {
+      const res = await fetchWithTimeout(url, { headers: OL_HEADERS })
+      return res.ok ? ((await res.json()).docs || []) : []
+    } catch { return [] }
+  }))
+  const seen = new Set<string>()
+  return lists.flat().filter((doc: any) => {
+    if (!doc?.key || seen.has(doc.key)) return false
+    seen.add(doc.key)
+    return true
+  })
 }
 
-async function olDocToBook(doc: any) {
+export function olDocToBook(doc: any): BookResult {
   const spanishEd = doc.editions?.docs?.find((e: any) =>
-    (e.language || []).some((l: string) => ['spa', 'es'].includes(l.toLowerCase()))
-  )
+    (e.language || []).some((l: string) => ['spa', 'es'].includes(l.toLowerCase())))
   const langs: string[] = doc.language || []
-  const isSpanish = !!spanishEd || langs.some((l: string) => ['spa', 'es', 'spanish'].includes(l.toLowerCase()))
+  const isSpanish = !!spanishEd || langs.some((l) => ['spa', 'es'].includes(l.toLowerCase()))
   const isbn = (spanishEd?.isbn || doc.isbn || []).find((i: string) => i.length === 13) || null
   const coverId = spanishEd?.cover_i || doc.cover_i
   const coverUrl = coverId
     ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
-    : isbn
-    ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`
-    : null
-  const seriesRaw: string[] = spanishEd?.series || doc.series || []
-  if (seriesRaw.length === 0 && spanishEd?.key) {
-    try {
-      const edRes = await fetch(`https://openlibrary.org${spanishEd.key}.json`, { headers: OL_HEADERS })
-      if (edRes.ok) {
-        const edData = await edRes.json()
-        if (edData.series?.length > 0) seriesRaw.push(...edData.series)
-      }
-    } catch { }
-  }
-  const seriesText = (seriesRaw[0] || '').trim()
-  const seriesMatch = seriesText.match(/^(.+?)[\s,]+(?:vol\.?\s*|book\s*|tome\s*|#)?(\d+\.?\d*)\s*$/i)
-  const sagaName = seriesMatch ? seriesMatch[1].trim() : seriesText
-  const sagaOrder = seriesMatch ? seriesMatch[2] : ''
+    : isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false` : null
+
+  const seriesText = String((spanishEd?.series || doc.series || [])[0] || '').trim()
+  const seriesMatch = seriesText.match(/^(.+?)[\s,;]+(?:vol\.?\s*|book\s*|libro\s*|#)?(\d+(?:\.\d+)?)\s*$/i)
+  const fromTitle = sagaFromTitle(spanishEd?.title || doc.title || '')
+
   return {
-    title: spanishEd?.title || doc.title || '',
-    author: (doc.author_name || []).join(', '),
+    title: fromTitle.title,
+    author: (doc.author_name || []).slice(0, 2).join(', '),
     coverUrl,
     totalPages: spanishEd?.number_of_pages || doc.number_of_pages_median || 0,
     genre: (doc.subject || [])[0] || null,
     description: null,
     language: isSpanish ? 'es' : (langs[0] || null),
     isbn,
-    sagaName,
-    sagaOrder,
-    _isSpanish: isSpanish,
-    _coverId: coverId || null,
+    sagaName: seriesMatch ? seriesMatch[1].trim() : seriesText || fromTitle.saga,
+    sagaOrder: seriesMatch ? seriesMatch[2] : fromTitle.order,
+    source: 'Open Library',
   }
 }
 
-// Búsqueda por ISBN en Open Library
-async function olByISBN(isbn: string): Promise<any | null> {
-  try {
-    const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`, { headers: OL_HEADERS })
-    if (!res.ok) return null
-    const data = await res.json()
-    const book = data[`ISBN:${isbn}`]
-    if (!book) return null
-    return {
-      title: book.title || '',
-      author: (book.authors || []).map((a: any) => a.name).join(', '),
-      coverUrl: book.cover?.large || book.cover?.medium || book.cover?.small || null,
-      totalPages: book.number_of_pages || 0,
-      genre: (book.subjects || [])[0]?.name || null,
-      description: book.excerpts?.[0]?.text || null,
-      language: null,
-      isbn,
-    }
-  } catch { return null }
+// ─── Google Books ─────────────────────────────────────────────────────────────
+
+async function googleSearch(q: string): Promise<any[]> {
+  const key = GOOGLE_KEY ? `&key=${GOOGLE_KEY}` : ''
+  const urls = [
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&langRestrict=es&maxResults=20${key}`,
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=10${key}`,
+  ]
+  const lists = await Promise.all(urls.map(async (url) => {
+    try {
+      const res = await fetchWithTimeout(url)
+      if (!res.ok) {
+        console.warn('Google Books', res.status)
+        return []
+      }
+      return (await res.json()).items || []
+    } catch { return [] }
+  }))
+  const seen = new Set<string>()
+  return lists.flat().filter((item: any) => {
+    if (!item?.id || seen.has(item.id)) return false
+    seen.add(item.id)
+    return true
+  })
 }
 
-// Portada directa por ISBN de Open Library
-async function olCoverByISBN(isbn: string): Promise<string | null> {
-  try {
-    const url = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`
-    const res = await fetch(url, { method: 'HEAD', headers: OL_HEADERS })
-    if (res.ok && res.headers.get('content-type')?.startsWith('image/jpeg')) {
-      const size = parseInt(res.headers.get('content-length') || '0')
-      if (size > 2000) return url // Evitar placeholders pequeños
-    }
-  } catch { }
-  return null
+/** Portada de Google en buen tamaño (las miniaturas por defecto son de 128 px). */
+export function googleCover(item: any): string | null {
+  const links = item.volumeInfo?.imageLinks
+  if (!links) return null
+  const best: string = links.extraLarge || links.large || links.medium || links.thumbnail || links.smallThumbnail
+  if (!best) return null
+  const url = best.replace(/^http:/, 'https:').replace(/&edge=curl/g, '').replace(/&zoom=\d/, '&zoom=1')
+  return url.includes('fife=') ? url : `${url}&fife=w600`
 }
 
-// Amazon como fallback de portadas
+export function googleItemToBook(item: any): BookResult {
+  const v = item.volumeInfo || {}
+  const ids: { type: string; identifier: string }[] = v.industryIdentifiers || []
+  const isbn = ids.find((i) => i.type === 'ISBN_13')?.identifier || null
+  const fromTitle = sagaFromTitle(v.title || '')
+  return {
+    title: fromTitle.title,
+    author: (v.authors || []).slice(0, 2).join(', '),
+    coverUrl: googleCover(item),
+    totalPages: v.pageCount || 0,
+    genre: (v.categories || [])[0] || null,
+    description: v.description || null,
+    language: v.language || null,
+    isbn,
+    sagaName: fromTitle.saga,
+    sagaOrder: fromTitle.order,
+    source: 'Google Books',
+  }
+}
+
+// ─── Mezcla y orden ───────────────────────────────────────────────────────────
+
+const bookKey = (b: BookResult) => `${normalize(cleanTitle(b.title))}|${normalize(lastName(b.author))}`
+
+/** Junta el mismo libro de las dos fuentes quedándose con lo mejor de cada una. */
+export function mergeBooks(books: BookResult[]): BookResult[] {
+  const map = new Map<string, BookResult>()
+  for (const book of books) {
+    if (!book.title || !book.author) continue
+    const key = bookKey(book)
+    const prev = map.get(key)
+    if (!prev) { map.set(key, { ...book }); continue }
+    const prevEs = prev.language === 'es'
+    const bookEs = book.language === 'es'
+    map.set(key, {
+      ...prev,
+      title: !prevEs && bookEs ? book.title : prev.title,
+      coverUrl: prev.coverUrl || book.coverUrl,
+      totalPages: prev.totalPages || book.totalPages,
+      genre: prev.genre || book.genre,
+      description: prev.description || book.description,
+      language: prevEs || bookEs ? 'es' : prev.language || book.language,
+      isbn: prev.isbn || book.isbn,
+      sagaName: prev.sagaName || book.sagaName,
+      sagaOrder: prev.sagaOrder || book.sagaOrder,
+      source: prev.source === book.source ? prev.source : 'Open Library + Google Books',
+    })
+  }
+  return [...map.values()]
+}
+
+export function scoreBook(book: BookResult, normQuery: string): number {
+  const t = normalize(book.title)
+  const a = normalize(book.author)
+  const words = normQuery.split(' ').filter((w) => w.length > 2)
+  let titleScore = 0
+  if (t === normQuery) titleScore = 100
+  else if (normQuery.includes(t) && t.length > 3) titleScore = 70
+  else if (t.includes(normQuery)) titleScore = 60
+  else if (words.length) titleScore = (words.filter((w) => t.includes(w)).length / words.length) * 50
+  const authorScore = words.some((w) => a.includes(w)) ? 15 : 0
+  return titleScore + authorScore +
+    (book.language === 'es' ? 30 : 0) +
+    (book.coverUrl ? 20 : 0) +
+    (book.totalPages > 0 ? 5 : 0) +
+    (book.sagaName ? 3 : 0)
+}
+
+// ─── Portadas para CoverSearch ────────────────────────────────────────────────
+
 async function amazonCover(isbn: string): Promise<string | null> {
-  function to10(isbn13: string): string | null {
+  const to10 = (isbn13: string) => {
     if (isbn13.length !== 13 || !isbn13.startsWith('978')) return null
     const core = isbn13.slice(3, 12)
     let sum = 0
@@ -154,134 +242,67 @@ async function amazonCover(isbn: string): Promise<string | null> {
     return core + (check === 10 ? 'X' : String(check))
   }
   try {
-    const isbn10 = to10(isbn) || isbn
-    const url = `https://images-na.ssl-images-amazon.com/images/P/${isbn10}.01.LZZZZZZZ.jpg`
-    const res = await fetch(url, { method: 'HEAD' })
-    if (res.ok && res.headers.get('content-type')?.startsWith('image/jpeg')) {
-      if (parseInt(res.headers.get('content-length') || '0') > 15000) return url
-    }
-  } catch { }
+    const url = `https://images-na.ssl-images-amazon.com/images/P/${to10(isbn) || isbn}.01.LZZZZZZZ.jpg`
+    const res = await fetchWithTimeout(url, { method: 'HEAD' }, 3000)
+    if (res.ok && res.headers.get('content-type')?.startsWith('image/jpeg') && parseInt(res.headers.get('content-length') || '0') > 15000) return url
+  } catch { /* sin portada */ }
   return null
 }
 
-// Puntuación para ordenar resultados (español y con portada primero)
-function scoreBook(book: any, normQuery: string): number {
-  const t = normalize(book.title || '')
-  const qWords = normQuery.split(' ').filter((w: string) => w.length > 2)
-  const isSpanish = book._isSpanish || book.language === 'es' ? 30 : 0
-  const hasCover = book.coverUrl ? 20 : 0
-  const hasPages = book.totalPages > 0 ? 5 : 0
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-  let titleScore = 0
-  if (t === normQuery) titleScore = 100
-  else if (t.includes(normQuery) || normQuery.includes(t)) titleScore = 60
-  else if (qWords.length > 0) {
-    const matched = qWords.filter((w: string) => t.includes(w)).length
-    titleScore = (matched / qWords.length) * 50
-  }
+// ─── Handler ──────────────────────────────────────────────────────────────────
 
-  return titleScore + isSpanish + hasCover + hasPages
-}
-
-// ─── Handler principal ────────────────────────────────────────────────────────
-
-Deno.serve(async (req: Request) => {
+if (import.meta.main) Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders })
 
   try {
-    const body = await req.json()
-    const { query, title, author, isbn, coversOnly } = body
+    const { query, title, author, isbn, coversOnly } = await req.json()
+    if (!query && !title && !isbn) return json({ error: 'Query or title is required' }, 400)
 
-    if (!query && !title) {
-      return new Response(JSON.stringify({ error: 'Query or title is required' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-
-    // ── Modo coversOnly: múltiples opciones para CoverSearch ──
+    // Varias portadas para elegir (Editar libro → Buscar portadas)
     if (coversOnly && title) {
+      const t = cleanTitle(title)
+      const a = author ? cleanAuthor(author) : ''
+      const [olDocs, gItems] = await Promise.all([
+        olSearch(t, a || undefined),
+        googleSearch(a ? `intitle:${t} inauthor:${lastName(a)}` : t),
+      ])
       const covers: { url: string; source: string }[] = []
       const seen = new Set<string>()
-      const add = (url: string, source: string) => {
-        if (!seen.has(url)) { seen.add(url); covers.push({ url, source }) }
+      const add = (url: string | null, source: string) => {
+        if (url && !seen.has(url)) { seen.add(url); covers.push({ url, source }) }
       }
-
-      const ct = cleanTitle(title)
-      const ca = author ? cleanAuthor(author) : ''
-      const docs = await olSearch(ct, ca || undefined)
-
-      for (const doc of docs) {
-        const book = olDocToBook(doc)
-        if (book.coverUrl) add(book.coverUrl, 'Open Library')
-        if (covers.length >= 8) break
-      }
-
-      if (isbn) {
-        const cover = await olCoverByISBN(isbn)
-        if (cover) add(cover, 'Open Library (ISBN)')
-        const amz = await amazonCover(isbn)
-        if (amz) add(amz, 'Amazon')
-      }
-
-      return new Response(JSON.stringify({ covers: covers.slice(0, 8) }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      gItems.slice(0, 6).forEach((item) => add(googleCover(item), 'Google Books'))
+      olDocs.slice(0, 6).forEach((doc) => add(olDocToBook(doc).coverUrl, 'Open Library'))
+      if (isbn) add(await amazonCover(isbn), 'Amazon')
+      return json({ covers: covers.slice(0, 10) })
     }
 
-    // ── Modo búsqueda por ISBN ──
-    if (isbn && !title) {
-      const book = await olByISBN(isbn)
-      if (book) {
-        return new Response(JSON.stringify({ books: [book] }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-    }
+    const raw = String(query || title || isbn || '').trim()
+    const maybeIsbn = raw.replace(/[-\s]/g, '')
+    const isIsbn = /^(97[89])?\d{9}[\dX]$/i.test(maybeIsbn)
 
-    // ── Modo búsqueda libre o por título+autor ──
-    const searchTerm = title ? cleanTitle(title) : query
+    const searchTerm = isIsbn ? maybeIsbn : title ? cleanTitle(title) : raw
     const searchAuthor = author ? cleanAuthor(author) : undefined
+    const googleQuery = isIsbn ? `isbn:${maybeIsbn}` : searchAuthor ? `${searchTerm} inauthor:${lastName(searchAuthor)}` : searchTerm
 
-    // Detectar ISBN en query
-    const isISBN = /^(97[89])?\d{9}[\dX]$/i.test((query || '').replace(/-/g, ''))
-    if (isISBN) {
-      const cleanIsbn = (query || '').replace(/-/g, '')
-      const book = await olByISBN(cleanIsbn)
-      if (book) {
-        return new Response(JSON.stringify({ books: [book] }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-    }
+    const [olDocs, gItems] = await Promise.all([
+      olSearch(isIsbn ? `isbn:${maybeIsbn}` : searchTerm, searchAuthor),
+      googleSearch(googleQuery),
+    ])
 
-    const docs = await olSearch(searchTerm, searchAuthor)
-    let books = docs.map(olDocToBook)
-
-    // Enriquecer portadas faltantes con Amazon
-    books = await Promise.all(books.map(async (book) => {
-      if (book.coverUrl) return book
-      if (book.isbn) {
-        const amz = await amazonCover(book.isbn)
-        if (amz) return { ...book, coverUrl: amz }
-      }
-      return book
-    }))
-
-    // Ordenar: español con portada primero
+    const books = mergeBooks([
+      ...gItems.map(googleItemToBook),
+      ...olDocs.map(olDocToBook),
+    ])
     const normQ = normalize(searchTerm)
     books.sort((a, b) => scoreBook(b, normQ) - scoreBook(a, normQ))
 
-    // Limpiar campos internos
-    const result = books.map(({ _isSpanish, _coverId, ...b }: any) => b)
-
-    return new Response(JSON.stringify({ books: result.slice(0, 15) }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-
+    return json({ books: books.slice(0, 15) })
   } catch (err) {
     console.error('Error:', err)
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return json({ error: 'Internal error' }, 500)
   }
 })

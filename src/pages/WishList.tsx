@@ -422,7 +422,7 @@ export default function WishList() {
             <button type="button" onClick={suggest} disabled={!items.length} className="flex h-10 items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary transition-transform hover:-translate-y-0.5 hover:bg-primary/15 disabled:opacity-50">
               <Dices className="h-4 w-4" />¿Qué leo ahora?
             </button>
-            <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} defaultStatus="want-to-read" triggerLabel="Añadir deseo" />
+            <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={items} onRemoveWish={deleteItem} defaultStatus="want-to-read" triggerLabel="Añadir deseo" />
           </>
         }
       >
