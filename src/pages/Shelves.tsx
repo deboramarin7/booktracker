@@ -380,6 +380,7 @@ export default function Shelves() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={28}
         icon={BookOpen}
         eyebrow="Tu refugio lector"
         title="Mi Estantería"

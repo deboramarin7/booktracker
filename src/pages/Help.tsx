@@ -361,6 +361,7 @@ export default function Help() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={300}
         icon={Info}
         eyebrow="Tu guía lectora"
         title="Guía de uso"

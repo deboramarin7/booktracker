@@ -35,6 +35,7 @@ export default function MonthlyChallenges() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={180}
         icon={CalendarCheck}
         eyebrow="Paso a paso"
         title="Retos Mensuales"

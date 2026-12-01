@@ -413,6 +413,7 @@ export default function WishList() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={335}
         icon={Sparkles}
         eyebrow="Próximas obsesiones"
         title="Wish List"

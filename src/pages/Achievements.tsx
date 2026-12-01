@@ -316,6 +316,7 @@ export default function Achievements() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={48}
         icon={Sparkles}
         eyebrow="Tu historia en progreso"
         title="Logros"

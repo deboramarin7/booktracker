@@ -683,6 +683,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={210}
         icon={Sparkles}
         eyebrow="Tu rincón lector"
         title="Mi Biblioteca"

@@ -384,6 +384,7 @@ export default function ReadingHabits() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={145}
         icon={Flame}
         eyebrow="Tu ritual lector"
         title="Hábitos y Calendario"

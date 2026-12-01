@@ -522,6 +522,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={240}
         icon={TrendingUp}
         eyebrow="Tu historia en cifras"
         title="Dashboard"

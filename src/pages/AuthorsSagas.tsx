@@ -346,6 +346,7 @@ export default function AuthorsSagas() {
   return (
     <div className="space-y-8 pb-8">
       <PageHeader
+        hue={270}
         icon={Sparkles}
         eyebrow="Tu mapa literario"
         title="Autores y Sagas"
