@@ -1,38 +1,140 @@
 import { supabase } from "@/integrations/supabase/client";
 
-/** Tablas con datos del usuario que entran en la descarga. */
-const USER_TABLES = [
-  "books",
-  "wishlist",
-  "book_rereads",
-  "active_rereads",
-  "reading_goals",
-  "monthly_goals",
-  "reading_habits",
-  "book_of_year_selections",
-  "shelf_orders",
-  "custom_achievements",
-] as const;
+type Row = Record<string, unknown>;
 
-/** Descarga un archivo JSON con todos los datos del usuario. */
-export async function downloadMyData(userId: string, extra: Record<string, unknown>) {
-  const data: Record<string, unknown> = { exportedAt: new Date().toISOString(), ...extra };
+const STATUS: Record<string, string> = {
+  "want-to-read": "Quiero leer",
+  reading: "Leyendo",
+  finished: "Terminado",
+  abandoned: "Abandonado",
+};
 
-  for (const table of USER_TABLES) {
-    const { data: rows, error } = await supabase.from(table).select("*").eq("user_id", userId);
-    if (error) throw new Error(`No se pudo leer ${table}: ${error.message}`);
-    data[table] = rows ?? [];
+/** Nombre de columna en la base de datos → encabezado en el Excel. */
+const HEADERS: Record<string, string> = {
+  title: "Título",
+  author: "Autor/a",
+  saga: "Saga",
+  saga_order: "Nº en la saga",
+  has_saga: "Es de una saga",
+  genre: "Género",
+  format: "Formato",
+  source: "Procedencia",
+  price: "Precio",
+  status: "Estado",
+  total_pages: "Páginas",
+  pages_read: "Páginas leídas",
+  start_date: "Empezado",
+  end_date: "Terminado",
+  started_at: "Empezado",
+  finished_at: "Terminado",
+  rating: "Valoración",
+  notes: "Notas / reseña",
+  tags: "Etiquetas",
+  synopsis: "Sinopsis",
+  cover_url: "Portada",
+  added_at: "Añadido",
+  priority: "Prioridad",
+  book: "Libro",
+  year: "Año",
+  month: "Mes",
+  goal: "Objetivo",
+  date: "Día",
+  emoji: "Emoji",
+  rule_type: "Tipo de reto",
+  rule_value: "Valor",
+  target: "Meta",
+  created_at: "Creado",
+  updated_at: "Actualizado",
+};
+
+const HIDDEN = new Set(["id", "user_id", "book_id", "winner_id", "notes_backup"]);
+
+/** Fechas con hora → solo el día, listas → texto, estados → en español. */
+function cell(key: string, value: unknown): unknown {
+  if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "boolean") return value ? "Sí" : "No";
+  if (key === "status" && typeof value === "string") return STATUS[value] ?? value;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) return value.slice(0, 10);
+  if (typeof value === "object") return JSON.stringify(value);
+  return value;
+}
+
+function sheetRows(rows: Row[], titles: Map<string, string>): Row[] {
+  return rows.map((row) => {
+    const out: Row = {};
+    if (typeof row.book_id === "string") out["Libro"] = titles.get(row.book_id) ?? "";
+    Object.entries(row).forEach(([key, value]) => {
+      if (HIDDEN.has(key)) return;
+      out[HEADERS[key] ?? key] = cell(key, value);
+    });
+    return out;
+  });
+}
+
+/** Cambia los id de libros que aparezcan (p. ej. en el libro del año) por su título. */
+function withTitles(value: unknown, titles: Map<string, string>): unknown {
+  if (typeof value === "string") return titles.get(value) ?? value;
+  if (Array.isArray(value)) return value.map((v) => withTitles(v, titles)).join(", ");
+  if (value && typeof value === "object") {
+    return Object.entries(value as Row).map(([k, v]) => `${k}: ${withTitles(v, titles)}`).join(" · ");
   }
+  return value ?? "";
+}
 
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `mybooktracker-mis-datos-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+async function read(table: string, userId: string): Promise<Row[]> {
+  const { data, error } = await supabase.from(table as "books").select("*").eq("user_id", userId);
+  if (error) throw new Error(`No se pudo leer ${table}: ${error.message}`);
+  return (data ?? []) as Row[];
+}
+
+/** Descarga un Excel con todos los datos del usuario, una hoja por tipo de dato. */
+export async function downloadMyData(userId: string, extra: { profile?: Record<string, unknown> }) {
+  const XLSX = await import("xlsx");
+  const [books, wishlist, rereads, active, goals, monthly, habits, bookOfYear, custom] = await Promise.all([
+    read("books", userId),
+    read("wishlist", userId),
+    read("book_rereads", userId),
+    read("active_rereads", userId),
+    read("reading_goals", userId),
+    read("monthly_goals", userId),
+    read("reading_habits", userId),
+    read("book_of_year_selections", userId),
+    read("custom_achievements", userId),
+  ]);
+  const titles = new Map(books.map((b) => [String(b.id), String(b.title)]));
+  const byDate = (key: string) => (a: Row, b: Row) => String(b[key] ?? "").localeCompare(String(a[key] ?? ""));
+
+  const sheets: [string, Row[]][] = [
+    ["Libros", sheetRows([...books].sort(byDate("end_date")), titles)],
+    ["Wish List", sheetRows(wishlist, titles)],
+    ["Relecturas", sheetRows([...rereads].sort(byDate("finished_at")), titles)],
+    ["Releyendo ahora", sheetRows(active, titles)],
+    ["Objetivos anuales", sheetRows(goals, titles)],
+    ["Objetivos mensuales", sheetRows(monthly, titles)],
+    ["Días de lectura", habits.map((h) => ({ Día: cell("date", h.date) })).sort((a, b) => String(b.Día).localeCompare(String(a.Día)))],
+    ["Libro del año", bookOfYear.map((row) => ({
+      Año: row.year,
+      Ganador: withTitles(row.winner_id, titles),
+      Finalistas: withTitles(row.finalists, titles),
+      Semifinalistas: withTitles(row.semifinalists, titles),
+      "Elegidos por mes": withTitles(row.monthly_picks, titles),
+    }))],
+    ["Logros propios", sheetRows(custom, titles)],
+    ["Perfil", Object.entries(extra.profile ?? {}).map(([key, value]) => ({ Dato: key, Valor: withTitles(value, titles) }))],
+  ];
+
+  const wb = XLSX.utils.book_new();
+  sheets.forEach(([name, rows]) => {
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "": "Sin datos" }]);
+    // Ancho de columna según el contenido (con un máximo para las reseñas).
+    const headers = Object.keys(rows[0] ?? { "": "" });
+    ws["!cols"] = headers.map((h) => ({
+      wch: Math.min(50, Math.max(h.length, ...rows.map((r) => String(r[h] ?? "").length)) + 2),
+    }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  });
+  XLSX.writeFile(wb, `mybooktracker-mis-datos-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 /**

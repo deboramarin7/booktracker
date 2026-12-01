@@ -159,6 +159,17 @@ export function useTheme() {
 function applyVars(vars: Record<string, string>) {
   const root = document.documentElement;
   Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  // La barra superior del móvil (y de la app instalada) toma el fondo del tema.
+  const background = vars["--background"];
+  if (background) {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = background;
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
