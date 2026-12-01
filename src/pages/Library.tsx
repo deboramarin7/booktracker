@@ -589,13 +589,6 @@ export default function LibraryPage() {
     ? rereads.filter((r) => r.bookId === openEntry.id).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
     : [];
   const editingBook = books.find((b) => b.id === editingBookId) || null;
-  const bestOfMonth = monthFilter === "all" ? null : baseEntries
-    .filter((e) => e.status === "finished")
-    .reduce<LibraryEntry | null>((best, e) => {
-      const r = e.reread ? e.reread.rating : e.rating;
-      const br = best ? (best.reread ? best.reread.rating : best.rating) : -1;
-      return r > br ? e : best;
-    }, null);
   const navList = groups.flatMap((g) => g.entries);
   const navIndex = openEntryId ? navList.findIndex((e) => e.id === openEntryId) : -1;
   const goTo = (delta: number) => {
@@ -646,7 +639,7 @@ export default function LibraryPage() {
     if (!removed) toast({ title: "No se pudo abandonar la relectura", description: "Inténtalo de nuevo.", variant: "destructive" });
   };
   const [confirmAbandonReread, setConfirmAbandonReread] = useState<string | null>(null);
-  const activeFilterCount = [genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
+  const activeFilterCount = [quick !== "all", genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
   const compact = currentReads.length > 1;
   const [spinesPerShelf, setSpinesPerShelf] = useState(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches ? 15 : 8));
   useEffect(() => {
@@ -748,19 +741,6 @@ export default function LibraryPage() {
               <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
             </div>
           )}
-          {monthFilter !== "all" && bestOfMonth && (
-            <button type="button" onClick={() => setOpenEntryId(bestOfMonth.id)} className="flex w-full items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[0.07] p-3 text-left transition-colors hover:bg-primary/[0.12]">
-              <BookCoverImage src={bestOfMonth.coverUrl} alt={bestOfMonth.title} title={bestOfMonth.title} className="h-16 w-11 shrink-0 rounded-md object-cover shadow" fallbackClassName="h-16 w-11 shrink-0 rounded-md bg-primary/15" iconClassName="h-4 w-4" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Lo mejor de {MONTHS[Number(monthFilter)].toLowerCase()}</p>
-                <p className="truncate font-display text-base font-semibold">{bestOfMonth.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{bestOfMonth.author}</p>
-              </div>
-              {(bestOfMonth.reread ? bestOfMonth.reread.rating : bestOfMonth.rating) > 0 && (
-                <span className="flex shrink-0 items-center gap-1 font-display text-lg font-semibold text-primary"><Star className="h-4 w-4 fill-primary" />{formatRating(bestOfMonth.reread ? bestOfMonth.reread.rating : bestOfMonth.rating)}</span>
-              )}
-            </button>
-          )}
           {selectedYear && !loading && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-4">
               <span className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" />Objetivo {selectedYear}</span>
@@ -810,6 +790,10 @@ export default function LibraryPage() {
 
       {showFilters && (
         <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border/40 bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+          <Select value={quick} onValueChange={(v) => setQuick(v as QuickFilter)}>
+            <SelectTrigger aria-label="Filtrar por estado" className="h-10 w-full text-sm lg:w-[180px]"><SelectValue /></SelectTrigger>
+            <SelectContent>{quickChips.map((c) => <SelectItem key={c.id} value={c.id}>{c.id === "all" ? "Todos los estados" : c.label}</SelectItem>)}</SelectContent>
+          </Select>
           <Select value={genreFilter} onValueChange={setGenreFilter}>
             <SelectTrigger aria-label="Filtrar por género" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los géneros</SelectItem>{genreOptions.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
@@ -818,33 +802,7 @@ export default function LibraryPage() {
             <SelectTrigger aria-label="Filtrar por formato" className="h-10 w-full text-sm lg:w-[190px]"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los formatos</SelectItem>{FORMATS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
           </Select>
-          {activeFilterCount > 0 && <button onClick={() => { setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground transition-colors hover:text-foreground">Limpiar filtros</button>}
-        </div>
-      )}
-
-      {!loading && baseEntries.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {quickChips.map((chip) => {
-            const count = baseEntries.filter((entry) => matchesQuick(entry, chip.id)).length;
-            if (chip.id !== "all" && count === 0) return null;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => setQuick(chip.id)}
-                aria-pressed={quick === chip.id}
-                className={cn(
-                  "flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
-                  quick === chip.id ? "border-primary bg-primary text-primary-foreground" : "border-border/50 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground",
-                )}
-              >
-                {chip.id === "top" && <Star className="h-3.5 w-3.5" />}
-                {chip.id === "rereads" && <RotateCcw className="h-3.5 w-3.5" />}
-                {chip.label}
-                <span className={cn("text-xs", quick === chip.id ? "text-primary-foreground/80" : "text-muted-foreground/70")}>{count}</span>
-              </button>
-            );
-          })}
+          {activeFilterCount > 0 && <button onClick={() => { setQuick("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="h-10 text-sm text-muted-foreground transition-colors hover:text-foreground">Limpiar filtros</button>}
         </div>
       )}
 
