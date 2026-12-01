@@ -58,9 +58,10 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "sans-serif"],
-        serif: ["Cormorant Garamond", "Georgia", "serif"],
-        display: ["Cormorant Garamond", "Georgia", "serif"],
-        body: ["Cormorant Garamond", "Georgia", "serif"],
+        // Letra de títulos: la elige cada persona en Perfil → Apariencia (--font-title).
+        serif: ["var(--font-title)", "Georgia", "serif"],
+        display: ["var(--font-title)", "Georgia", "serif"],
+        body: ["Inter", "sans-serif"],
         mono: ["ui-monospace", "monospace"],
       },
     },
