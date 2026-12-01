@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
-  SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart,
+  SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart, BookCheck, Layers, Wallet,
   Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -615,6 +615,26 @@ export default function LibraryPage() {
 
   const goalPercent = currentGoal > 0 ? Math.min(100, Math.round((annualReadingsCount / currentGoal) * 100)) : 0;
   const booksRemaining = Math.max(0, currentGoal - annualReadingsCount);
+  // Previsión: solo para el año en curso y si aún falta algo.
+  const goalForecast = (() => {
+    if (selectedYear !== currentYear || currentGoal <= 0 || booksRemaining === 0) return "";
+    const now = new Date();
+    const start = new Date(currentYear, 0, 1);
+    const end = new Date(currentYear, 11, 31);
+    const dayMs = 86400000;
+    const elapsed = Math.max(1, Math.round((now.getTime() - start.getTime()) / dayMs) + 1);
+    const left = Math.max(1, Math.round((end.getTime() - now.getTime()) / dayMs) + 1);
+    const perDay = annualReadingsCount / elapsed;
+    if (perDay > 0) {
+      const eta = new Date(now.getTime() + (booksRemaining / perDay) * dayMs);
+      if (eta <= end) return `A este ritmo lo conseguirás hacia el ${eta.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}.`;
+    }
+    const weeks = left / 7;
+    const perWeek = booksRemaining / weeks;
+    return weeks < 1
+      ? `Para llegar te quedan ${left} ${left === 1 ? "día" : "días"} y ${booksRemaining === 1 ? "1 libro" : `${booksRemaining} libros`}.`
+      : `Para llegar necesitas unos ${perWeek.toLocaleString("es-ES", { maximumFractionDigits: 1 })} libros por semana.`;
+  })();
 
   const handleStartReread = async (book: Book) => {
     if (activeRereads.some((item) => item.bookId === book.id)) {
@@ -734,11 +754,21 @@ export default function LibraryPage() {
           </div>
 
           {!loading && finishedReadingsCount > 0 && (
-            <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 sm:grid-cols-4">
-              <div><p className="font-display text-2xl font-semibold">{finishedReadingsCount}</p><p className="text-xs text-muted-foreground">lecturas terminadas{yearRereads.length > 0 ? ` · incluye ${yearRereads.length} relectura${yearRereads.length === 1 ? "" : "s"}` : ""}</p></div>
-              <div><p className="font-display text-2xl font-semibold">{totalPages.toLocaleString("es-ES")}</p><p className="text-xs text-muted-foreground">páginas vividas</p></div>
-              <div><p className="font-display text-2xl font-semibold">{digitalCount} <span className="text-base text-primary">digitales</span> <span className="text-muted-foreground/50">·</span> {physicalCount} <span className="text-base text-primary">físicos</span></p><p className="text-xs text-muted-foreground">formatos de tus lecturas</p></div>
-              <div><p className="font-display text-2xl font-semibold">{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</p><p className="text-xs text-muted-foreground">invertidos en historias</p></div>
+            <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 lg:grid-cols-4">
+              {[
+                { icon: BookCheck, value: <>{finishedReadingsCount}</>, label: `lecturas terminadas${yearRereads.length > 0 ? ` · ${yearRereads.length} ${yearRereads.length === 1 ? "relectura" : "relecturas"}` : ""}` },
+                { icon: FileText, value: <>{totalPages.toLocaleString("es-ES")}</>, label: "páginas vividas" },
+                { icon: Layers, value: <>{digitalCount} <span className="text-sm font-normal text-muted-foreground">dig.</span> · {physicalCount} <span className="text-sm font-normal text-muted-foreground">fís.</span></>, label: "digitales y físicos" },
+                { icon: Wallet, value: <>{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</>, label: "invertidos en historias" },
+              ].map(({ icon: Icon, value, label }) => (
+                <div key={label} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-background/40 p-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <p className="font-display text-2xl font-semibold leading-none">{value}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
           {selectedYear && !loading && (
@@ -755,6 +785,7 @@ export default function LibraryPage() {
                   <div className="h-2 min-w-[140px] flex-1 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
                   <span className="text-sm font-semibold text-primary">{goalPercent}% · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span>
                   <button onClick={handleGoalEdit} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
+                  {goalForecast && <p className="w-full text-xs text-muted-foreground">{goalForecast}</p>}
                 </>
               ) : (
                 <button onClick={handleGoalEdit} className="text-sm font-medium text-primary hover:underline">Fijar cuántos libros quieres leer</button>
