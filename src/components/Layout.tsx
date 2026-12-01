@@ -15,7 +15,9 @@ import {
   HelpCircle,
   LogOut,
   CalendarCheck,
+  UsersRound,
 } from "lucide-react";
+import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -38,10 +40,11 @@ const navLinks = [
   { to: "/logros", label: "Logros", icon: <Trophy className="h-5 w-5" /> },
   { to: "/retos", label: "Retos", icon: <CalendarCheck className="h-5 w-5" /> },
   { to: "/dashboard", label: "Dashboard", icon: <TrendingUp className="h-5 w-5" /> },
+  { to: "/lectores", label: "Lectores", icon: <UsersRound className="h-5 w-5" /> },
   { to: "/ayuda", label: "Ayuda", icon: <HelpCircle className="h-5 w-5" /> },
 ];
 
-function NavItem({ to, label, icon, onClick }: { to: string; label: string; icon: React.ReactNode; onClick?: () => void }) {
+function NavItem({ to, label, icon, onClick, badge }: { to: string; label: string; icon: React.ReactNode; onClick?: () => void; badge?: number }) {
   return (
     <NavLink
       to={to}
@@ -56,6 +59,9 @@ function NavItem({ to, label, icon, onClick }: { to: string; label: string; icon
     >
       {icon}
       {label}
+      {!!badge && (
+        <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-white" aria-label={`${badge} solicitudes pendientes`}>{badge}</span>
+      )}
     </NavLink>
   );
 }
@@ -63,6 +69,7 @@ function NavItem({ to, label, icon, onClick }: { to: string; label: string; icon
 function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => void; onProfileClick: () => void }) {
   const { signOut, user } = useAuth();
   const { profile } = useProfile();
+  const pendingRequests = usePendingRequests();
 
   const displayName = profile.displayName || user?.email?.split("@")[0] || "";
   const initials = profile.displayName
@@ -86,7 +93,7 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
       {/* Nav */}
       <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
         {navLinks.map((link) => (
-          <NavItem key={link.to} {...link} onClick={onNavClick} />
+          <NavItem key={link.to} {...link} onClick={onNavClick} badge={link.to === "/lectores" ? pendingRequests : undefined} />
         ))}
       </nav>
 
@@ -134,6 +141,7 @@ export default function Layout() {
   const [profileOpen, setProfileOpen] = useState(false);
   const { profile } = useProfile();
   useAppearanceSync();
+  useReaderProfileSync();
   useBirthdayGreeting(profile.birthday, profile.displayName);
 
   return (

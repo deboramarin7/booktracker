@@ -26,6 +26,8 @@ export interface Book {
   status: ReadingStatus;
   tags: string[];
   addedAt: string;
+  /** La reseña no la ven las personas que te siguen. */
+  reviewPrivate?: boolean;
 }
 
 interface DbBook {
@@ -50,6 +52,7 @@ interface DbBook {
   status: string;
   tags: string[] | null;
   added_at: string;
+  review_private?: boolean | null;
 }
 
 function dbToBook(db: DbBook): Book {
@@ -74,6 +77,7 @@ function dbToBook(db: DbBook): Book {
     status: db.status as ReadingStatus,
     tags: db.tags || [],
     addedAt: db.added_at,
+    reviewPrivate: db.review_private === true,
   };
 }
 
@@ -201,6 +205,8 @@ export function useBooks() {
       notes: data.notes,
       status: data.status,
       tags: data.tags || [],
+      // Solo se envía si es privada, para no depender de la columna en los demás casos.
+      ...(data.reviewPrivate ? { review_private: true } : {}),
     }).select().single();
 
     if (error) {
@@ -295,6 +301,9 @@ export function useBooks() {
     if (data.notes !== undefined) updateData.notes = data.notes;
     if (data.status !== undefined) updateData.status = data.status;
     if (data.tags !== undefined) updateData.tags = data.tags;
+    if (data.reviewPrivate !== undefined && data.reviewPrivate !== (currentBook?.reviewPrivate ?? false)) {
+      updateData.review_private = data.reviewPrivate;
+    }
 
     if (data.status === "reading" && currentBook?.status !== "reading" && !data.startDate) {
       updateData.start_date = today;

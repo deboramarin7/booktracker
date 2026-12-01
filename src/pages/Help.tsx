@@ -15,6 +15,7 @@ import {
   Heart,
   CalendarCheck,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 
 interface Section {
@@ -230,6 +231,37 @@ const sections: Section[] = [
         text: "El botón de compartir crea una imagen con el resumen del año para que la publiques donde quieras."
       }
     ],
+  },
+  {
+    id: "lectores",
+    icon: <UsersRound className="h-5 w-5" />,
+    title: "Lectores",
+    description: "Sigue a otras personas para ver los libros que han terminado y sus reseñas.",
+    steps: [
+      {
+        title: "Elige tu @usuario",
+        text: "La primera vez que entras en Lectores eliges tu @usuario. Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil."
+      },
+      {
+        title: "Busca y sigue",
+        text: "Busca por @usuario o por nombre y pulsa «Seguir». Se envía una solicitud: hasta que la otra persona la acepte, no ves sus libros."
+      },
+      {
+        title: "Acepta solicitudes",
+        text: "Cuando alguien quiere seguirte, verás un número en «Lectores» en el menú. Acéptala o recházala; también puedes quitar a un seguidor cuando quieras."
+      },
+      {
+        title: "Qué ven de ti",
+        text: "Solo tus libros terminados: portada, título, autor, saga, género, valoración, fecha y tu reseña. Nunca tu Wish List, lo que estás leyendo, precios, estadísticas ni las reseñas que marques como privadas."
+      },
+      {
+        title: "Reseñas privadas",
+        text: "Si una reseña es solo para ti, al añadir o editar el libro activa «Reseña privada»: quien te sigue verá el libro, pero no la reseña."
+      }
+    ],
+    tips: [
+      "Entra en «ver mi perfil» para ver exactamente lo que ven las personas que te siguen."
+    ]
   },
   {
     id: "perfil",

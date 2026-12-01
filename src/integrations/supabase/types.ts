@@ -124,6 +124,7 @@ export type Database = {
           pages_read: number | null
           price: string | null
           rating: number | null
+          review_private: boolean
           saga: string | null
           saga_order: string | null
           source: string | null
@@ -148,6 +149,7 @@ export type Database = {
           pages_read?: number | null
           price?: string | null
           rating?: number | null
+          review_private?: boolean
           saga?: string | null
           saga_order?: string | null
           source?: string | null
@@ -172,6 +174,7 @@ export type Database = {
           pages_read?: number | null
           price?: string | null
           rating?: number | null
+          review_private?: boolean
           saga?: string | null
           saga_order?: string | null
           source?: string | null

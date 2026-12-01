@@ -4,6 +4,7 @@ import { TagInput } from "@/components/TagInput";
 import { BookSearch } from "@/components/BookSearch";
 import { CoverSearch } from "@/components/CoverSearch";
 import { RichNotesEditor } from "@/components/RichNotesEditor";
+import { PrivateReviewToggle } from "@/components/PrivateReviewToggle";
 import { CoverHero, FormSection, StatusPicker } from "@/components/BookFormParts";
 import { useBooksContext } from "@/components/BooksContext";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -73,6 +74,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const [endDate, setEndDate] = useState(localToday());
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
+  const [reviewPrivate, setReviewPrivate] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [wishStatus, setWishStatus] = useState<WishStatus>("Buscar");
   const [wishPriority, setWishPriority] = useState(3);
@@ -120,6 +122,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
         endDate: status === "finished" ? endDate || localToday() : undefined,
         rating: status === "finished" ? normalizeRating(rating) : 0,
         notes: status === "finished" ? review.trim() : "",
+        reviewPrivate: status === "finished" && !!review.trim() && reviewPrivate,
       });
       // Si estaba en la Wish List, deja de estarlo.
       if (inWishlist && onRemoveWish) onRemoveWish(inWishlist.id);
@@ -311,6 +314,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
                         <div className="space-y-1.5 sm:col-span-2">
                           <Label className="text-sm">Tu reseña <span className="font-normal text-muted-foreground">opcional</span></Label>
                           <RichNotesEditor value={review} onChange={setReview} maxLength={2000} placeholder="¿Qué te ha parecido esta historia?" />
+                          {review.trim() && <PrivateReviewToggle checked={reviewPrivate} onChange={setReviewPrivate} />}
                         </div>
                       </>
                     )}
