@@ -615,15 +615,6 @@ export default function LibraryPage() {
         title="Mi Biblioteca"
         description="Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."
         actions={<>
-          <Select value={yearFilter} onValueChange={setYearFilter}>
-            <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 border-border/50 bg-background/50 text-sm"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-          </Select>
-          <Select value={monthFilter} onValueChange={setMonthFilter}>
-            <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 border-border/50 bg-background/50 text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
-            <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
-          </Select>
-          <ExportBooksButton books={books} />
           <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} />
         </>}
       >
@@ -726,7 +717,16 @@ export default function LibraryPage() {
             <button key={value} type="button" onClick={() => setViewMode(value as ViewMode)} aria-label={label} title={label} aria-pressed={viewMode === value} className={cn("rounded-lg p-2 transition-colors", viewMode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}><Icon className="h-4 w-4" /></button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={yearFilter} onValueChange={setYearFilter}>
+            <SelectTrigger aria-label="Filtrar por año" className="h-10 w-24 rounded-xl bg-card text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos</SelectItem>{availableYears.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={monthFilter} onValueChange={setMonthFilter}>
+            <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 rounded-xl bg-card text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
+          </Select>
+          <ExportBooksButton books={books} />
           <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
             <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[230px] gap-2 rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>
             <SelectContent>{SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
