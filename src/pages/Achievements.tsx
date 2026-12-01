@@ -77,7 +77,7 @@ function AchievementCard({ a }: { a: Achievement }) {
         >
           {a.unlocked || isInProgress ? a.icon : <Lock className="h-5 w-5" />}
           {a.unlocked && (
-            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card ring-2" style={{ color: a.color, ["--tw-ring-color" as string]: a.color }} aria-label="Conseguido">
+            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card" style={{ color: a.color, boxShadow: `0 0 0 2px ${a.color}` }} aria-label="Conseguido">
               <Check className="h-3 w-3" strokeWidth={3} />
             </span>
           )}
