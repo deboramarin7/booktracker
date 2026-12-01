@@ -9,6 +9,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import type { Book } from "@/hooks/useBooks";
 import { formatRating } from "@/lib/rating";
 import { cn } from "@/lib/utils";
+import { useBookDetail } from "@/components/bookDetailContext";
 import { splitAuthors } from "@/lib/authors";
 import { BookOpen, Heart, LibraryBig, Search, Sparkles, Star, UsersRound } from "lucide-react";
 
@@ -164,6 +165,7 @@ const STATE_LABEL: Record<SagaItem["state"], string> = {
 };
 
 function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: Kind } | null; onClose: () => void }) {
+  const { openBook } = useBookDetail();
   const entry = selected?.entry;
   const isSaga = selected?.kind === "saga";
 
@@ -201,7 +203,7 @@ function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: K
               {rows.map((item) => {
                 const read = item.state === "read";
                 return (
-                  <div key={item.key} className={cn("flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-2.5", !read && "opacity-60")}>
+                  <button type="button" key={item.key} disabled={!item.book} onClick={() => { if (item.book) { onClose(); openBook(item.book.id); } }} className={cn("flex w-full items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-2.5 text-left transition-colors enabled:hover:border-primary/40", !read && "opacity-60")}>
                     <BookCoverImage
                       src={item.coverUrl}
                       alt=""
@@ -230,7 +232,7 @@ function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: K
                         )}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Clock, Zap, Hourglass, Wallet } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
+import { useBookDetail } from "@/components/bookDetailContext";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
 import { parsePrice } from "@/lib/money";
@@ -97,13 +98,14 @@ function KpiCard({ value, label, icon: Icon, accent = false, hint }: {
 
 // --- Book highlight card ---
 function BookHighlight({ book, label, metric, icon: Icon }: {
-  book: { title: string; author: string; coverUrl?: string; totalPages: number; rating: number };
+  book: { id: string; title: string; author: string; coverUrl?: string; totalPages: number; rating: number };
   label: string;
   metric: string;
   icon: React.ElementType;
 }) {
+  const { openBook } = useBookDetail();
   return (
-    <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/30">
+    <button type="button" onClick={() => openBook(book.id)} className="flex w-full items-center gap-4 rounded-2xl border border-border/30 bg-muted/30 p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/50">
       <BookCoverImage
         src={book.coverUrl}
         alt={book.title}
@@ -120,7 +122,7 @@ function BookHighlight({ book, label, metric, icon: Icon }: {
         <p className="text-xs text-muted-foreground truncate">{book.author}</p>
         <p className="text-xs text-primary font-semibold mt-0.5">{metric}</p>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -780,14 +782,15 @@ function TopList({ icon: Icon, title, total, items, empty }: {
 
 /** Fila con portada pequeña para el libro más rápido / más pausado. */
 function PaceRow({ label, book, days, icon: Icon }: { label: string; book: Book; days: number; icon: React.ElementType }) {
+  const { openBook } = useBookDetail();
   return (
-    <div className="flex items-center gap-3">
+    <button type="button" onClick={() => openBook(book.id)} className="flex w-full items-center gap-3 rounded-xl text-left transition-opacity hover:opacity-80">
       <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-12 w-8 shrink-0 rounded object-cover shadow-sm" fallbackClassName="h-12 w-8 shrink-0 rounded" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><Icon className="h-3 w-3 text-primary" /> {label}</p>
         <p className="line-clamp-2 text-sm font-medium leading-tight" title={book.title}>{book.title}</p>
       </div>
       <span className="shrink-0 text-xs font-semibold">{days} {days === 1 ? "día" : "días"}</span>
-    </div>
+    </button>
   );
 }
