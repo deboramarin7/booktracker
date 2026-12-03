@@ -24,6 +24,7 @@ import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads, type Reread } from "@/hooks/useRereads";
 import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
+import { EditRereadDialog } from "@/components/EditRereadDialog";
 import { RatingInput, StarRating } from "@/components/RatingStars";
 import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { formatRating } from "@/lib/rating";
@@ -137,7 +138,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 // ---------------------------------------------------------------------------
 // Ficha del libro (una sola para todas las vistas)
 // ---------------------------------------------------------------------------
-function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist }: {
+function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist, onEditReread, onDeleteReread }: {
   entry: LibraryEntry | null;
   bookRereads: Reread[];
   sagaBooks: Book[];
@@ -150,6 +151,8 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
   onFinish: (book: Book) => void;
   onReread: (book: Book) => void;
   onMoveToWishlist: (book: Book) => void;
+  onEditReread: (reread: Reread) => void;
+  onDeleteReread: (reread: Reread) => void;
 }) {
   const [confirm, setConfirm] = useState<null | "delete" | "abandon" | "wishlist">(null);
   useEffect(() => setConfirm(null), [entry?.id]);
@@ -320,6 +323,13 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
           </button>
         )}
 
+        {reread && (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => onEditReread(reread)} className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-border/50 text-xs font-medium hover:border-primary/40"><Pencil className="h-3.5 w-3.5" />Editar relectura</button>
+            {confirmButton("delete", "Eliminar relectura", "¿Seguro? Pulsa otra vez", <Trash2 className="h-3.5 w-3.5" />, () => onDeleteReread(reread), true)}
+          </div>
+        )}
+
         {!reread && (
           <div className="flex gap-2">
             <button type="button" onClick={() => { onClose(); onEdit(book); }} className="flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border border-border/50 text-xs font-medium hover:border-primary/40"><Pencil className="h-3.5 w-3.5" />Editar</button>
@@ -441,7 +451,9 @@ export default function LibraryPage() {
   // Los mismos libros que el resto de la web: al editar aquí, todas las páginas se enteran.
   const { books, loading, addBook, updateBook, deleteBook } = useBooksContext();
   const { items: wishItems, addItem, deleteItem: deleteWish } = useWishlist();
-  const { rereads, addReread } = useRereads();
+  const { rereads, addReread, updateReread, deleteReread } = useRereads();
+  const [editingRereadId, setEditingRereadId] = useState<string | null>(null);
+  const editingReread = rereads.find((r) => r.id === editingRereadId) || null;
   const { activeRereads, startReread, updatePages: updateActiveRereadPages, clearActiveReread } = useActiveReread();
   const { toast } = useToast();
 
@@ -900,6 +912,22 @@ export default function LibraryPage() {
         onFinish={(book) => setFinishBookId(book.id)}
         onReread={handleStartReread}
         onMoveToWishlist={handleMoveToWishlist}
+        onEditReread={(r) => setEditingRereadId(r.id)}
+        onDeleteReread={async (r) => {
+          if (await deleteReread(r.id)) toast({ title: "Relectura eliminada" });
+          else toast({ title: "No se pudo eliminar la relectura", variant: "destructive" });
+        }}
+      />
+      <EditRereadDialog
+        book={editingReread ? books.find((b) => b.id === editingReread.bookId) || null : null}
+        reread={editingReread}
+        open={!!editingReread}
+        onOpenChange={(o) => { if (!o) setEditingRereadId(null); }}
+        onSave={async (id, changes) => {
+          const ok = await updateReread(id, changes);
+          toast(ok ? { title: "Relectura actualizada" } : { title: "No se pudo guardar", description: "Inténtalo de nuevo.", variant: "destructive" });
+          return ok;
+        }}
       />
       {editingBook && <EditBookDialog book={editingBook} open={!!editingBook} onOpenChange={(open) => !open && setEditingBookId(null)} onSave={updateBook} />}
       <FinishReadingDialog book={finishingBook || null} open={Boolean(finishBookId)} onOpenChange={(open) => { if (!open) setFinishBookId(null); }} onFinish={updateBook} />

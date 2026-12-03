@@ -104,5 +104,27 @@ export function useRereads() {
     return true;
   }, [user]);
 
-  return { rereads, loading, addReread, deleteReread, refetch: fetchRereads };
+  const updateReread = useCallback(async (rereadId: string, changes: Partial<Pick<Reread, "startedAt" | "finishedAt" | "rating" | "notes">>) => {
+    if (!user) return false;
+    const update: { started_at?: string | null; finished_at?: string; rating?: number; notes?: string | null } = {};
+    if (changes.startedAt !== undefined) update.started_at = changes.startedAt || null;
+    if (changes.finishedAt !== undefined) update.finished_at = changes.finishedAt;
+    if (changes.rating !== undefined) update.rating = changes.rating;
+    if (changes.notes !== undefined) update.notes = changes.notes || null;
+
+    const { error } = await supabase.from("book_rereads")
+      .update(update)
+      .eq("id", rereadId)
+      .eq("user_id", user.id);
+
+    if (error) {
+      console.error("Error updating reread:", error);
+      return false;
+    }
+
+    setRereads((previous) => previous.map((reread) => (reread.id === rereadId ? { ...reread, ...changes } : reread)));
+    return true;
+  }, [user]);
+
+  return { rereads, loading, addReread, updateReread, deleteReread, refetch: fetchRereads };
 }
