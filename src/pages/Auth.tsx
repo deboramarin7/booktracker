@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { AtSign, BookOpen } from "lucide-react";
+import { AtSign } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeUsername, USERNAME_RE } from "@/hooks/useReaders";
 
@@ -84,7 +84,7 @@ export default function Auth() {
       <div className="relative z-10 w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <BookOpen className="text-emerald-400" size={28} />
+            <img src="/favicon.svg" alt="" width={32} height={32} />
             <span className="text-white font-bold text-xl">Book Tracker</span>
           </div>
           <p className="text-white/50 text-sm">Tu diario lector</p>

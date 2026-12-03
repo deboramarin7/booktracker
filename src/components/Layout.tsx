@@ -3,7 +3,6 @@ import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link } from "react-router-dom";
 import {
-  BookOpen,
   Library,
   Users,
   Heart,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
 import { SantaHat } from "@/components/ChristmasDecor";
+import { BrandLogo } from "@/components/BrandLogo";
 import { HolidayGreeting } from "@/components/HolidayGreeting";
 import { SeasonalBackground } from "@/components/SeasonalBackground";
 import { useBooks } from "@/hooks/useBooks";
@@ -85,10 +85,7 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
       {/* Logo */}
       <div className="flex h-16 items-center gap-3 px-6 border-b border-border shrink-0">
         <div className="relative shrink-0">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl"
-            style={{ background: "var(--primary)", opacity: 0.9 }}>
-            <BookOpen className="h-5 w-5 text-primary-foreground" />
-          </div>
+          <BrandLogo size={36} />
           <SantaHat size={24} className="-left-2.5 -top-3.5 -rotate-[20deg]" />
         </div>
         <div>
@@ -169,9 +166,8 @@ export default function Layout() {
         {/* Mobile Header */}
         <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between px-4 border-b border-border bg-card/95 backdrop-blur-sm">
           <Link to="/biblioteca" className="flex items-center gap-2 min-w-0">
-            <div className="relative w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: "var(--primary)" }}>
-              <BookOpen className="h-4 w-4 text-primary-foreground" />
+            <div className="relative flex-shrink-0">
+              <BrandLogo size={28} />
               <SantaHat size={19} className="-left-2 -top-3 -rotate-[20deg]" />
             </div>
             <span className="font-semibold font-display text-base text-foreground">Book Tracker</span>

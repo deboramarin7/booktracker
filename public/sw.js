@@ -1,4 +1,4 @@
-const CACHE_NAME = 'booktracker-20260416';
+const CACHE_NAME = 'booktracker-20261203';
 
 // Install - cache basic shell
 self.addEventListener('install', (event) => {
