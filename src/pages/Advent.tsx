@@ -179,7 +179,7 @@ export default function Advent() {
                   ) : isToday ? (
                     <span className="mt-0.5 rounded-full bg-[#ffd23f] px-1.5 py-0.5 text-[9px] font-bold text-[#3a2412]">¡Hoy!</span>
                   ) : null}
-                  <span className="absolute right-1.5 top-1 text-[10px] opacity-80 sm:text-xs" aria-hidden="true">{day === 25 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
+                  <span className="absolute right-1.5 top-1 hidden text-xs opacity-80 sm:inline" aria-hidden="true">{day === 25 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
                 </div>
               </button>
             );

@@ -812,7 +812,7 @@ export default function LibraryPage() {
           </Select>
           <ExportBooksButton books={books} />
           <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
-            <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[230px] gap-2 rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[165px] gap-2 sm:w-[230px] rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>
             <SelectContent>{SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
           </Select>
           <button type="button" onClick={() => setShowFilters((visible) => !visible)} aria-expanded={showFilters} className="relative flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-card px-3 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"><SlidersHorizontal className="h-4 w-4" /> Filtros {activeFilterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{activeFilterCount}</span>}</button>
