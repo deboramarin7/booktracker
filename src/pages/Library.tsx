@@ -49,8 +49,8 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "author-asc", label: "Autor A-Z" },
 ];
 
+// Los libros que estás leyendo no salen en la lista: se siguen desde la tarjeta «Leyendo ahora» de la cabecera.
 const GROUPS: { status: ReadingStatus; label: string }[] = [
-  { status: "reading", label: "Leyendo" },
   { status: "finished", label: "Terminados" },
   { status: "abandoned", label: "Abandonados" },
 ];
@@ -557,12 +557,12 @@ export default function LibraryPage() {
     filter === "all" ||
     (filter === "top" ? (entry.reread ? entry.reread.rating : entry.rating) >= 5 :
       filter === "rereads" ? !!entry.reread : entry.status === filter);
-  const filtered = useMemo(() => baseEntries.filter((entry) => matchesQuick(entry, quick)),
+  const listedEntries = useMemo(() => baseEntries.filter((entry) => entry.status !== "reading"), [baseEntries]);
+  const filtered = useMemo(() => listedEntries.filter((entry) => matchesQuick(entry, quick)),
      
-    [baseEntries, quick]);
+    [listedEntries, quick]);
   const quickChips: { id: QuickFilter; label: string }[] = [
     { id: "all", label: "Todos" },
-    { id: "reading", label: "Leyendo" },
     { id: "finished", label: "Terminados" },
     { id: "abandoned", label: "Abandonados" },
     { id: "top", label: "5 estrellas" },
@@ -845,7 +845,7 @@ export default function LibraryPage() {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center space-y-5 py-24 text-center">
           <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-primary/20 bg-primary/10"><BookOpen className="h-12 w-12 text-primary/40" /></div>
-          {books.length > 0 && monthFilter !== "all" && baseEntries.length === 0 ? (
+          {books.length > 0 && monthFilter !== "all" && listedEntries.length === 0 ? (
             <div className="space-y-4">
               <p className="font-display text-2xl font-light tracking-tight">En {MONTHS[Number(monthFilter)].toLowerCase()} no terminaste ningún libro</p>
               <p className="mx-auto max-w-sm text-sm text-muted-foreground">A veces la vida no deja hueco para leer, y no pasa nada.</p>
@@ -856,8 +856,8 @@ export default function LibraryPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="font-display text-2xl font-light tracking-tight">{books.length === 0 ? "Tu historia empieza aquí" : "Ningún libro coincide"}</p>
-              <p className="mx-auto max-w-sm text-sm text-muted-foreground">{books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : "Prueba con otro filtro, otro mes u otro año."}</p>
+              <p className="font-display text-2xl font-light tracking-tight">{books.length === 0 ? "Tu historia empieza aquí" : listedEntries.length === 0 ? "Aún no hay libros terminados aquí" : "Ningún libro coincide"}</p>
+              <p className="mx-auto max-w-sm text-sm text-muted-foreground">{books.length === 0 ? "Cada gran biblioteca empezó con un único libro." : listedEntries.length === 0 ? "Cuando termines un libro, aparecerá en tu biblioteca. Lo que estás leyendo lo sigues desde la tarjeta de arriba." : "Prueba con otro filtro, otro mes u otro año."}</p>
               {books.length > 0 && (quick !== "all" || activeFilterCount > 0) && <button type="button" onClick={() => { setQuick("all"); setGenreFilter("all"); setFormatFilter("all"); }} className="mt-2 h-9 rounded-xl border border-border/50 px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Quitar filtros</button>}
             </div>
           )}
