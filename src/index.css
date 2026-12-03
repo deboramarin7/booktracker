@@ -180,4 +180,4 @@ img.object-cover {
 
 /* Fondo de temporada: muy tenue para que no moleste al leer */
 .seasonal-bg { opacity: 0.18; }
-:root:not(.dark) .seasonal-bg { opacity: 0.14; }
+:root:not(.dark) .seasonal-bg { opacity: 0.16; }

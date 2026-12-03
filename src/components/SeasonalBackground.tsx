@@ -7,6 +7,7 @@
  * Dibujos propios en SVG; se repiten como un papel pintado muy tenue.
  */
 import { useEffect, useState } from "react";
+import { useTheme } from "@/hooks/useTheme";
 
 export type Season = "winter" | "spring" | "summer" | "autumn";
 
@@ -78,6 +79,14 @@ const pumpkin = () =>
   `<ellipse cx="13" cy="24" rx="8" ry="11" fill="#e07a24"/><ellipse cx="27" cy="24" rx="8" ry="11" fill="#e07a24"/>` +
   `<ellipse cx="20" cy="24" rx="8" ry="12" fill="#f08c2e"/><path d="M20 12 C20 9 22 6 25 5" stroke="#5a7a2c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
+// En modo claro los colores pálidos se pierden sobre el blanco: versión más intensa.
+const MOTIFS_LIGHT: Record<Season, string[]> = {
+  winter: [snowflake("#4f86cf"), snowflake("#7aa7e0"), snowflake("#3a6fb8")],
+  spring: [flower("#f26aa0", "#f2b705"), flower("#9a78f0", "#f2c94c"), tulip("#e8476d"), flower("#f59ac0", "#f2b705")],
+  summer: [iceCream("#f26aa0"), iceCream("#38b98a"), sun("#f5a700"), iceCream("#f2c14e")],
+  autumn: [leaf("#d9622b"), oakLeaf("#c98a2a"), leaf("#b8432b"), pumpkin()],
+};
+
 const MOTIFS: Record<Season, string[]> = {
   winter: [snowflake("#cfe6ff"), snowflake("#ffffff"), snowflake("#a9d2ff")],
   spring: [flower("#ff9ec7", "#ffd23f"), flower("#c8a6ff", "#ffe08a"), tulip("#ff6b8b"), flower("#ffffff", "#ffcf4d")],
@@ -86,8 +95,8 @@ const MOTIFS: Record<Season, string[]> = {
 };
 
 /** Papel pintado de 360×360 con los motivos repartidos y girados (siempre igual). */
-function patternUrl(season: Season): string {
-  const motifs = MOTIFS[season];
+function patternUrl(season: Season, light = false): string {
+  const motifs = (light ? MOTIFS_LIGHT : MOTIFS)[season];
   const spots = [
     [24, 30, -15, 0.9], [150, 18, 20, 0.7], [280, 46, -30, 1], [92, 118, 35, 0.8], [214, 136, -10, 1.1],
     [330, 170, 15, 0.75], [30, 210, 25, 1], [140, 236, -25, 0.85], [262, 262, 40, 0.9], [70, 318, -5, 0.7], [196, 330, 10, 1],
@@ -101,11 +110,12 @@ function patternUrl(season: Season): string {
 
 export function SeasonalBackground() {
   const { on, season } = useSeasonalBackground();
+  const { dark } = useTheme();
   if (!on) return null;
   return (
     <div
       className="seasonal-bg pointer-events-none fixed inset-0 z-0"
-      style={{ backgroundImage: patternUrl(season), backgroundSize: "360px 360px" }}
+      style={{ backgroundImage: patternUrl(season, !dark), backgroundSize: "360px 360px" }}
       aria-hidden="true"
     />
   );

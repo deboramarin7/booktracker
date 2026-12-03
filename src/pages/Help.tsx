@@ -305,7 +305,7 @@ const sections: Section[] = [
       },
       {
         title: "Apariencia",
-        text: "El color de tu biblioteca, el estilo de los títulos (Editorial, Fantasía o Suave), el modo claro u oscuro y, en Navidad, la decoración navideña."
+        text: "El color de tu biblioteca, el estilo de los títulos (Editorial, Fantasía o Suave), el modo claro u oscuro, el fondo de temporada (copos en invierno, flores en primavera, helados en verano y hojas en otoño) y, en Navidad, la decoración navideña."
       },
       {
         title: "Cuenta",
