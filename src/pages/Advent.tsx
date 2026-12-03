@@ -117,7 +117,7 @@ export default function Advent() {
 
       <div className="relative overflow-hidden rounded-3xl border border-border/40 p-4 sm:p-6"
         style={{ background: "radial-gradient(circle at 20% 0%, rgba(200,60,70,0.18), transparent 50%), radial-gradient(circle at 90% 100%, rgba(40,120,80,0.18), transparent 50%), hsl(var(--card))" }}>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4">
+        <div className="mx-auto grid max-w-2xl grid-cols-5 gap-2 sm:gap-3">
           {ORDER.map((day, i) => {
             const isOpen = opened.includes(day);
             const locked = day > today;
@@ -132,27 +132,27 @@ export default function Advent() {
                 className={cn("advent-door-wrap group relative aspect-square [perspective:700px]", day === 25 && "sm:col-span-1", shake === day && "advent-shake")}
               >
                 {/* Interior: se ve al abrir la puerta */}
-                <div className="absolute inset-0 grid place-items-center rounded-2xl border border-white/10 bg-black/40 text-3xl sm:text-4xl">
+                <div className="absolute inset-0 grid place-items-center rounded-xl border border-white/10 bg-black/40 text-2xl sm:text-3xl">
                   <span>{DAYS[day - 1].emoji}</span>
                 </div>
                 {/* Puerta */}
                 <div
                   className={cn(
-                    "advent-door absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-white/15 shadow-lg transition-transform duration-700 [transform-origin:left] [backface-visibility:hidden]",
+                    "advent-door absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-white/15 shadow-lg transition-transform duration-700 [transform-origin:left] [backface-visibility:hidden]",
                     isOpen && "[transform:rotateY(-105deg)]",
                     !locked && !isOpen && "group-hover:[transform:rotateY(-12deg)]",
                     isToday && "ring-2 ring-[#ffd23f] ring-offset-2 ring-offset-transparent",
                   )}
                   style={{ background: `linear-gradient(145deg, ${color}, color-mix(in srgb, ${color} 70%, black))` }}
                 >
-                  <span className="pointer-events-none absolute inset-2 rounded-xl border border-dashed border-white/25" aria-hidden="true" />
-                  <span className={cn("font-display font-bold text-white drop-shadow", day === 25 ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl")}>{day}</span>
+                  <span className="pointer-events-none absolute inset-1.5 rounded-lg border border-dashed border-white/25" aria-hidden="true" />
+                  <span className={cn("font-display font-bold text-white drop-shadow", day === 25 ? "text-2xl sm:text-4xl" : "text-xl sm:text-3xl")}>{day}</span>
                   {locked ? (
-                    <Lock className="mt-1 h-3.5 w-3.5 text-white/60" />
+                    <Lock className="mt-0.5 h-3 w-3 text-white/60" />
                   ) : isToday ? (
-                    <span className="mt-1 rounded-full bg-[#ffd23f] px-2 py-0.5 text-[10px] font-bold text-[#3a2412]">¡Hoy!</span>
+                    <span className="mt-0.5 rounded-full bg-[#ffd23f] px-1.5 py-0.5 text-[9px] font-bold text-[#3a2412]">¡Hoy!</span>
                   ) : null}
-                  <span className="absolute right-2 top-1.5 text-sm opacity-80" aria-hidden="true">{day === 25 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
+                  <span className="absolute right-1.5 top-1 text-[10px] opacity-80 sm:text-xs" aria-hidden="true">{day === 25 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
                 </div>
               </button>
             );
