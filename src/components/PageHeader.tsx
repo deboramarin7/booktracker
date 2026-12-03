@@ -1,5 +1,6 @@
 import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { LightString, Snowfall, useChristmasDecor } from "@/components/ChristmasDecor";
 
 interface PageHeaderProps {
   /** Icono pequeño del rótulo superior. */
@@ -26,6 +27,7 @@ interface PageHeaderProps {
  * el fondo de esta caja; botones y cifras siguen con el color del tema.
  */
 export function PageHeader({ icon: Icon, eyebrow, title, description, actions, children, hue, compact, aside }: PageHeaderProps) {
+  const xmas = useChristmasDecor();
   return (
     <section
       className={cn("relative overflow-clip rounded-3xl border border-primary/20 bg-card shadow-[0_18px_70px_rgba(0,0,0,0.18)]", compact ? "px-5 py-5 sm:px-6" : "px-5 py-7 sm:p-8")}
@@ -39,6 +41,13 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, c
         </>
       ) : (
         <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
+      )}
+      {xmas.active && (
+        <>
+          {/* Navidad (del 1 de diciembre al 6 de enero): guirnalda de luces y unos copos. */}
+          <LightString count={22} className="top-0 z-[1] opacity-90" />
+          <Snowfall flakes={12} short />
+        </>
       )}
       <div className="relative">
         <div className={cn("flex flex-col gap-5", aside ? "lg:flex-row lg:items-start lg:justify-between lg:gap-8" : "xl:flex-row xl:items-end xl:justify-between")}>

@@ -131,9 +131,15 @@ img.object-cover {
   50% { transform: translate3d(12px, 50vh, 0); }
   100% { transform: translate3d(-6px, 105vh, 0); }
 }
+@keyframes xmas-snow-short {
+  0% { transform: translate3d(0, -10px, 0); }
+  50% { transform: translate3d(10px, 160px, 0); }
+  100% { transform: translate3d(-5px, 340px, 0); }
+}
+.xmas-flake-short { animation: xmas-snow-short 10s linear infinite; }
 .xmas-bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; }
 .xmas-flake { animation: xmas-snow 12s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .xmas-bulb, .xmas-flake { animation: none; }
-  .xmas-flake { display: none; }
+  .xmas-bulb, .xmas-flake, .xmas-flake-short { animation: none; }
+  .xmas-flake, .xmas-flake-short { display: none; }
 }

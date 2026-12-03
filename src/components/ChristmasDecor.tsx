@@ -2,7 +2,7 @@
  * Decoración navideña de la estantería (dibujos propios).
  * Solo se muestra en temporada: del 1 de diciembre al 6 de enero.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function isChristmasSeason(date = new Date()) {
   const m = date.getMonth();
@@ -14,13 +14,20 @@ const KEY = "booktracker-xmas-decor";
 /** Preferencia de mostrar la decoración (activada por defecto en temporada). */
 export function useChristmasDecor() {
   const inSeason = isChristmasSeason();
-  const [on, setOn] = useState(() => {
-    try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
-  });
-  const toggle = () => setOn((v) => {
-    try { localStorage.setItem(KEY, v ? "off" : "on"); } catch { /* sin almacenamiento */ }
-    return !v;
-  });
+  const read = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
+  const [on, setOn] = useState(read);
+  // Todas las partes de la web (cabeceras y estantería) comparten el mismo botón.
+  useEffect(() => {
+    const sync = () => setOn(read());
+    window.addEventListener("xmas-decor-changed", sync);
+    return () => window.removeEventListener("xmas-decor-changed", sync);
+  }, []);
+  const toggle = () => {
+    const next = !on;
+    try { localStorage.setItem(KEY, next ? "on" : "off"); } catch { /* sin almacenamiento */ }
+    setOn(next);
+    window.dispatchEvent(new Event("xmas-decor-changed"));
+  };
   return { inSeason, active: inSeason && on, on, toggle };
 }
 
@@ -104,8 +111,8 @@ export function MiniTree({ height }: { height: number }) {
   );
 }
 
-/** Copos de nieve cayendo suavemente sobre la estantería. */
-export function Snowfall({ flakes = 22 }: { flakes?: number }) {
+/** Copos de nieve cayendo suavemente (en la estantería, o «short» para cajas bajas como las cabeceras). */
+export function Snowfall({ flakes = 22, short = false }: { flakes?: number; short?: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
       {Array.from({ length: flakes }, (_, i) => {
@@ -113,13 +120,13 @@ export function Snowfall({ flakes = 22 }: { flakes?: number }) {
         return (
           <span
             key={i}
-            className="xmas-flake absolute -top-3 rounded-full bg-white"
+            className={`${short ? "xmas-flake-short" : "xmas-flake"} absolute -top-3 rounded-full bg-white`}
             style={{
               left: `${(i * 53) % 100}%`,
               width: size,
               height: size,
               opacity: 0.35 + ((i * 13) % 5) / 10,
-              animationDuration: `${9 + ((i * 17) % 9)}s`,
+              animationDuration: `${(short ? 7 : 9) + ((i * 17) % 9)}s`,
               animationDelay: `${-((i * 29) % 15)}s`,
             }}
           />
