@@ -118,7 +118,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
         </div>
         <label className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm font-medium">
           ¿Cuándo lo terminaste?
-          <input type="date" value={endDate} max={today()} onChange={(e) => setEndDate(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2 text-sm" />
+          <input type="date" min="1900-01-01" value={endDate} max={today()} onChange={(e) => setEndDate(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2 text-sm" />
         </label>
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó?</p>

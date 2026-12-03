@@ -311,9 +311,15 @@ export default function ReadingHabits() {
     const addReading = (
       id: string,
       book: { title: string; coverUrl?: string },
-      start: Date | null,
-      end: Date | null,
+      rawStart: Date | null,
+      rawEnd: Date | null,
     ) => {
+      // Fechas imposibles (un año mal escrito, como 0226) o un inicio después del fin
+      // no deben pintar el libro en cientos de días: se usa solo la otra fecha.
+      const ok = (d: Date | null) => (d && !Number.isNaN(d.getTime()) && d.getFullYear() >= 1900 ? d : null);
+      let start = ok(rawStart);
+      const end = ok(rawEnd);
+      if (start && end && start > end) start = end;
       if (inMonth(start)) map.get(start!.getDate())?.started.push({ id, title: book.title });
       if (inMonth(end)) map.get(end!.getDate())?.finished.push({ id, title: book.title });
 

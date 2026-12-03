@@ -299,13 +299,13 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
                     )}
                     <div className="space-y-1.5">
                       <Label className="text-sm">Lo empecé el</Label>
-                      <Input type="date" value={startDate} max={localToday()} onChange={(event) => setStartDate(event.target.value)} className={dateInput} />
+                      <Input type="date" min="1900-01-01" value={startDate} max={localToday()} onChange={(event) => setStartDate(event.target.value)} className={dateInput} />
                     </div>
                     {status === "finished" && (
                       <>
                         <div className="space-y-1.5">
                           <Label className="text-sm">Lo terminé el</Label>
-                          <Input type="date" value={endDate} min={startDate || undefined} max={localToday()} onChange={(event) => setEndDate(event.target.value)} className={dateInput} />
+                          <Input type="date" value={endDate} min={startDate || "1900-01-01"} max={localToday()} onChange={(event) => setEndDate(event.target.value)} className={dateInput} />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
                           <Label className="text-sm">¿Cuánto te gustó?</Label>

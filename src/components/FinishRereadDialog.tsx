@@ -50,7 +50,7 @@ export function FinishRereadDialog({ book, startedAt, pagesRead, open, onOpenCha
           <div className="min-w-0 self-center"><p className="font-display font-semibold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p><p className="mt-1 text-xs text-primary">{pagesRead || book.totalPages || 0} páginas recorridas</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><p className="mb-1.5 text-sm font-medium">Inicio</p><input type="date" value={startedAt} disabled className="h-10 w-full rounded-xl border border-border bg-muted/30 px-3 text-sm text-muted-foreground" /></div>
+          <div><p className="mb-1.5 text-sm font-medium">Inicio</p><input type="date" min="1900-01-01" value={startedAt} disabled className="h-10 w-full rounded-xl border border-border bg-muted/30 px-3 text-sm text-muted-foreground" /></div>
           <div><label className="mb-1.5 block text-sm font-medium" htmlFor="active-reread-end">Fin de relectura</label><input id="active-reread-end" type="date" min={startedAt} value={finishedAt} onChange={(event) => setFinishedAt(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" /></div>
         </div>
         <div><p className="mb-2 text-sm font-medium">¿Cuánto te gustó esta vez?</p><RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" /></div>

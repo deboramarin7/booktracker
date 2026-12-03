@@ -188,12 +188,12 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
                     )}
                     <div className="space-y-1.5">
                       <Label className="text-sm">Lo empecé el</Label>
-                      <Input type="date" value={startDate} max={localToday()} onChange={(e) => setStartDate(e.target.value)} className={dateInput} />
+                      <Input type="date" min="1900-01-01" value={startDate} max={localToday()} onChange={(e) => setStartDate(e.target.value)} className={dateInput} />
                     </div>
                     {hasEnd && (
                       <div className="space-y-1.5">
                         <Label className="text-sm">{status === "abandoned" ? "Lo dejé el" : "Lo terminé el"}</Label>
-                        <Input type="date" value={endDate} min={startDate || undefined} max={localToday()} onChange={(e) => setEndDate(e.target.value)} className={dateInput} />
+                        <Input type="date" value={endDate} min={startDate || "1900-01-01"} max={localToday()} onChange={(e) => setEndDate(e.target.value)} className={dateInput} />
                       </div>
                     )}
                     {status === "finished" && (

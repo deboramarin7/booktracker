@@ -300,7 +300,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
               <section className={sectionClass}>
                 <label htmlFor="profile-birthday" className={labelClass}><Calendar className="h-3.5 w-3.5 text-primary" /> Fecha de nacimiento</label>
-                <input id="profile-birthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={inputClass} />
+                <input id="profile-birthday" type="date" min="1900-01-01" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={inputClass} />
                 <p className="mt-2 text-xs text-muted-foreground">El día de tu cumpleaños, Book Tracker te felicitará. 🎂</p>
               </section>
 
