@@ -171,7 +171,7 @@ export function YearWrapped({
                 <div key={m} className="flex flex-1 flex-col items-center gap-1">
                   <div
                     className={cn("wrapped-grow w-full rounded-t-md", m === bestMonth ? "bg-[#ffd23f]" : "bg-white/35")}
-                    style={{ height: `${(l.length / maxMonth) * 100}%`, minHeight: l.length ? 6 : 2, animationDelay: `${0.4 + m * 0.06}s` }}
+                    style={{ height: l.length ? Math.max(6, Math.round((l.length / maxMonth) * 130)) : 2, animationDelay: `${0.4 + m * 0.06}s` }}
                   />
                   <span className="text-[10px] uppercase text-white/60">{MONTHS[m][0]}</span>
                 </div>
