@@ -97,6 +97,40 @@ function KpiCard({ value, label, icon: Icon, accent = false, hint }: {
   );
 }
 
+// --- Varios libros empatados con la mejor nota ---
+function TopRatedHighlight({ books, rating }: { books: Book[]; rating: number }) {
+  const shown = books.slice(0, 4);
+  const names = books.slice(0, 2).map((b) => b.title);
+  const rest = books.length - names.length;
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-border/30 bg-muted/30 p-4">
+      <div className="relative h-20 shrink-0" style={{ width: 56 + (shown.length - 1) * 14 }}>
+        {shown.map((b, i) => (
+          <BookCoverImage
+            key={b.id}
+            src={b.coverUrl}
+            alt=""
+            title={b.title}
+            className="absolute top-0 h-20 w-14 rounded-lg object-cover shadow-md ring-1 ring-black/30"
+            fallbackClassName="absolute top-0 h-20 w-14 rounded-lg"
+            style={{ left: i * 14, zIndex: shown.length - i, transform: `rotate(${(i - (shown.length - 1) / 2) * 4}deg)` }}
+          />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex items-center gap-1.5">
+          <Star className="h-3.5 w-3.5 text-primary/60" />
+          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Mejor valorados</span>
+        </div>
+        <p className="font-display text-sm font-semibold">{books.length} libros con {formatRating(rating)} ★</p>
+        <p className="truncate text-xs text-muted-foreground" title={books.map((b) => b.title).join(", ")}>
+          {names.join(", ")}{rest > 0 ? ` y ${rest} más` : ""}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // --- Book highlight card ---
 function BookHighlight({ book, label, metric, icon: Icon }: {
   book: { title: string; author: string; coverUrl?: string; totalPages: number; rating: number };
@@ -514,7 +548,11 @@ export default function Dashboard() {
   const withPages = yearReadingEvents.filter((b) => b.totalPages > 0);
   const mostPages = withPages.length ? withPages.reduce((max, b) => (b.totalPages > max.totalPages ? b : max)) : null;
   const leastPages = withPages.length ? withPages.reduce((min, b) => (b.totalPages < min.totalPages ? b : min)) : null;
-  const topRatedBook = [...yearReadingEvents].filter((b) => b.rating > 0).sort((a, b) => b.rating - a.rating)[0] || null;
+  // Mejor valorado: si varios empatan con la nota más alta, se muestran todos (no solo el último).
+  const topRating = yearReadingEvents.reduce((max, b) => Math.max(max, b.rating || 0), 0);
+  const topRatedBooks = topRating > 0
+    ? yearReadingEvents.filter((b) => b.rating === topRating).filter((b, i, arr) => arr.findIndex((x) => x.id === b.id) === i)
+    : [];
 
   // —— El libro del año: opciones de cada mes (las relecturas cuentan con su libro original) ——
   const bookOfYearMonths = useMemo(() => {
@@ -719,7 +757,8 @@ export default function Dashboard() {
           <section>
             <SectionHeader icon={Star} title="Destacados" subtitle="Los libros que marcaron tu año." />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {topRatedBook && <BookHighlight book={topRatedBook} label="Mejor valorado" metric={`${formatRating(topRatedBook.rating)} ★`} icon={Star} />}
+              {topRatedBooks.length === 1 && <BookHighlight book={topRatedBooks[0]} label="Mejor valorado" metric={`${formatRating(topRating)} ★`} icon={Star} />}
+              {topRatedBooks.length > 1 && <TopRatedHighlight books={topRatedBooks} rating={topRating} />}
               {mostPages && <BookHighlight book={mostPages} label="Más páginas" metric={`${mostPages.totalPages.toLocaleString("es-ES")} páginas`} icon={TrendingUp} />}
               {leastPages && <BookHighlight book={leastPages} label="Menos páginas" metric={`${leastPages.totalPages.toLocaleString("es-ES")} páginas`} icon={TrendingDown} />}
             </div>
