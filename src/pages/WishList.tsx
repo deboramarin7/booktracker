@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { useWishlist } from "@/hooks/useWishlist";
 import type { WishItem, WishStatus } from "@/hooks/useWishlist";
@@ -7,7 +8,6 @@ import {
 } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
-import { AddBookDialog } from "@/components/AddBookDialog";
 import { useBooksContext } from "@/components/BooksContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,7 @@ function StatusPill({ status, className }: { status: WishStatus; className?: str
   );
 }
 
-/** Formulario para editar un deseo (añadir se hace con el mismo diálogo que la Biblioteca). */
+/** Formulario para editar un deseo (los deseos se añaden desde la Biblioteca, con «Quiero leerlo»). */
 function WishEditDialog({ item, open, onOpenChange, onSave }: {
   item: WishItem;
   open: boolean;
@@ -423,7 +423,6 @@ export default function WishList() {
             <button type="button" onClick={suggest} disabled={!items.length} className="flex h-10 items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary transition-transform hover:-translate-y-0.5 hover:bg-primary/15 disabled:opacity-50">
               <Dices className="h-4 w-4" />¿Qué leo ahora?
             </button>
-            <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={items} onRemoveWish={deleteItem} defaultStatus="want-to-read" triggerLabel="Añadir deseo" />
           </>
         }
       >
@@ -504,6 +503,8 @@ export default function WishList() {
           <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"><BookHeart className="h-10 w-10 text-primary/50" /></div>
           <p className="font-display text-xl font-semibold">Tu lista de deseos está vacía</p>
           <p className="mx-auto max-w-xs text-sm text-muted-foreground">«Una casa sin libros es como un cuerpo sin alma.» — Cicerón</p>
+          <p className="mx-auto max-w-sm text-sm text-muted-foreground">Para añadir un libro, ve a la Biblioteca, pulsa «Añadir libro» y elige «Quiero leerlo».</p>
+          <Link to="/biblioteca" className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Ir a la Biblioteca</Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/60 px-5 py-12 text-center">

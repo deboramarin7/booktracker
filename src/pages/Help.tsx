@@ -99,7 +99,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Añadir un deseo",
-        text: "Pulsa «Añadir deseo» en la Wish List, o elige «Quiero leerlo» al añadir un libro desde la Biblioteca."
+        text: "En la Biblioteca, pulsa «Añadir libro» y elige «Quiero leerlo»: el libro irá directamente a tu Wish List."
       },
       {
         title: "Estado y prioridad",
