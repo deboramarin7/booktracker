@@ -16,6 +16,8 @@ interface PageHeaderProps {
   hue?: number;
   /** Versión más baja: menos relleno y título más pequeño. */
   compact?: boolean;
+  /** Columna a la derecha del título (en pantallas grandes); las acciones pasan debajo de la descripción. */
+  aside?: ReactNode;
 }
 
 /**
@@ -23,7 +25,7 @@ interface PageHeaderProps {
  * para las acciones. Cada página tiene su color (hue), que solo ilumina
  * el fondo de esta caja; botones y cifras siguen con el color del tema.
  */
-export function PageHeader({ icon: Icon, eyebrow, title, description, actions, children, hue, compact }: PageHeaderProps) {
+export function PageHeader({ icon: Icon, eyebrow, title, description, actions, children, hue, compact, aside }: PageHeaderProps) {
   return (
     <section
       className={cn("relative overflow-clip rounded-3xl border border-primary/20 bg-card shadow-[0_18px_70px_rgba(0,0,0,0.18)]", compact ? "px-5 py-5 sm:px-6" : "px-5 py-7 sm:p-8")}
@@ -39,8 +41,8 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, c
         <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
       )}
       <div className="relative">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 max-w-2xl xl:flex-1">
+        <div className={cn("flex flex-col gap-5", aside ? "lg:flex-row lg:items-start lg:justify-between lg:gap-8" : "xl:flex-row xl:items-end xl:justify-between")}>
+          <div className={cn("min-w-0 max-w-2xl", aside ? "lg:flex-1" : "xl:flex-1")}>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <Icon className="h-3.5 w-3.5" /> {eyebrow}
             </p>
@@ -48,8 +50,10 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, c
             {description && (
               <div className={cn("max-w-xl text-sm leading-6 text-muted-foreground", compact ? "mt-2" : "mt-3 sm:text-base")}>{description}</div>
             )}
+            {aside && actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2 xl:justify-end">{actions}</div>}
+          {!aside && actions && <div className="flex flex-wrap items-center gap-2 xl:justify-end">{actions}</div>}
+          {aside && <div className="w-full shrink-0 lg:w-[300px]">{aside}</div>}
         </div>
         {children && <div className={compact ? "mt-4" : "mt-6"}>{children}</div>}
       </div>

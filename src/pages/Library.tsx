@@ -660,7 +660,6 @@ export default function LibraryPage() {
   };
   const [confirmAbandonReread, setConfirmAbandonReread] = useState<string | null>(null);
   const activeFilterCount = [quick !== "all", genreFilter !== "all", formatFilter !== "all"].filter(Boolean).length;
-  const compact = currentReads.length > 1;
   const [spinesPerShelf, setSpinesPerShelf] = useState(() => (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches ? 15 : 8));
   useEffect(() => {
     const query = window.matchMedia("(min-width: 768px)");
@@ -691,69 +690,69 @@ export default function LibraryPage() {
         actions={<>
           <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={wishItems} onRemoveWish={deleteWish} />
         </>}
-      >
-        <div className="space-y-5">
-          <div hidden={currentReads.length === 0}>
-
-            {currentReads.length > 0 && <div className={cn("grid gap-3", compact ? "md:grid-cols-2" : "lg:max-w-xl")}>
-              {currentReads.map(({ book: currentRead, reread }) => {
-                const isRereadingNow = Boolean(reread);
-                const pages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
-                const progress = currentRead.totalPages > 0 ? Math.min(100, Math.round((pages / currentRead.totalPages) * 100)) : 0;
-                const savePages = (value: string) => {
-                  const pagesRead = Math.max(0, Math.min(currentRead.totalPages, Number(value) || 0));
-                  if (pagesRead === pages) return;
-                  if (reread) updateActiveRereadPages(reread.id, pagesRead);
-                  else updateBook(currentRead.id, { pagesRead });
-                };
-                return (
-                  <div key={reread ? `reread-${reread.id}` : `book-${currentRead.id}`} className={cn("relative overflow-hidden rounded-2xl border border-primary/25 bg-primary/10", compact ? "p-3" : "p-4")}>
-                    <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
-                    <div className="relative flex gap-3">
-                      <button type="button" onClick={() => setOpenEntryId(currentRead.id)} className="shrink-0">
-                        <BookCoverImage src={currentRead.coverUrl} alt={currentRead.title} title={currentRead.title} className={cn("rounded-lg object-cover shadow-xl", compact ? "h-20 w-[54px]" : "h-28 w-[76px]")} iconClassName="h-5 w-5" />
+        aside={currentReads.length > 0 ? (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+            {currentReads.map(({ book: currentRead, reread }) => {
+              const isRereadingNow = Boolean(reread);
+              const pages = reread ? reread.pagesRead : currentRead.pagesRead || 0;
+              const progress = currentRead.totalPages > 0 ? Math.min(100, Math.round((pages / currentRead.totalPages) * 100)) : 0;
+              const savePages = (value: string) => {
+                const pagesRead = Math.max(0, Math.min(currentRead.totalPages, Number(value) || 0));
+                if (pagesRead === pages) return;
+                if (reread) updateActiveRereadPages(reread.id, pagesRead);
+                else updateBook(currentRead.id, { pagesRead });
+              };
+              return (
+                <div key={reread ? `reread-${reread.id}` : `book-${currentRead.id}`} className="relative overflow-hidden rounded-2xl border border-primary/25 bg-primary/10 p-3">
+                  <div className="absolute -right-10 -top-10 h-24 w-24 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
+                  <div className="relative">
+                    <div className="flex gap-3">
+                      <button type="button" onClick={() => setOpenEntryId(currentRead.id)} className="shrink-0" aria-label={`Abrir la ficha de ${currentRead.title}`}>
+                        <BookCoverImage src={currentRead.coverUrl} alt={currentRead.title} title={currentRead.title} className="h-[72px] w-12 rounded-md object-cover shadow-lg" iconClassName="h-4 w-4" />
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{isRereadingNow && <RotateCcw className="h-3.5 w-3.5" />}{isRereadingNow ? "Releyendo ahora" : "Leyendo ahora"}</p>
-                        <p className={cn("mt-0.5 line-clamp-2 break-words font-display font-semibold leading-tight", compact ? "text-sm" : "text-lg")}>{currentRead.title}</p>
-                        {!compact && <p className="truncate text-sm text-muted-foreground">{currentRead.author}</p>}
-                        {currentRead.totalPages > 0 ? (
-                          <>
-                            <div className={cn("flex items-center justify-between gap-2", compact ? "mt-1.5" : "mt-3")}>
-                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                Pág.
-                                <input
-                                  type="number" min={0} max={currentRead.totalPages} defaultValue={pages} key={pages}
-                                  onBlur={(e) => savePages(e.target.value)}
-                                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                                  aria-label={`Página actual de ${currentRead.title}`}
-                                  className="h-8 w-16 rounded-lg border border-border bg-background px-2 text-sm font-semibold text-foreground outline-none focus:ring-2 focus:ring-primary/40"
-                                />
-                                de {currentRead.totalPages}
-                              </label>
-                              <span className="text-sm font-semibold text-primary">{progress}%</span>
-                            </div>
-                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-background/60"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} /></div>
-                          </>
-                        ) : <p className="mt-2 text-xs text-muted-foreground">Añade el total de páginas para seguir tu progreso.</p>}
-                        <div className={cn("flex gap-2", compact ? "mt-2" : "mt-3")}>
-                          <button type="button" onClick={() => reread ? setFinishRereadId(reread.id) : setFinishBookId(currentRead.id)} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-3.5 w-3.5" />{compact ? "Terminado" : isRereadingNow ? "He terminado esta relectura" : "He terminado este libro"}</button>
-                          {reread ? (
-                            <button type="button" onClick={() => { if (confirmAbandonReread !== reread.id) { setConfirmAbandonReread(reread.id); return; } setConfirmAbandonReread(null); handleAbandonActiveReread(reread.id); }} className={cn("flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", confirmAbandonReread === reread.id ? "border-destructive bg-destructive/10 text-destructive" : "border-border/50 text-muted-foreground hover:text-foreground")}>
-                              <PauseCircle className="h-3.5 w-3.5" />{confirmAbandonReread === reread.id ? "¿Seguro?" : !compact && "Dejarla"}
-                            </button>
-                          ) : (
-                            <button type="button" onClick={() => setOpenEntryId(currentRead.id)} aria-label="Más opciones" className="flex h-8 items-center justify-center rounded-lg border border-border/50 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground">Más</button>
-                          )}
-                        </div>
+                        <p className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">{isRereadingNow && <RotateCcw className="h-3 w-3" />}{isRereadingNow ? "Releyendo ahora" : "Leyendo ahora"}</p>
+                        <p className="mt-0.5 line-clamp-2 break-words font-display text-sm font-semibold leading-tight">{currentRead.title}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{currentRead.author}</p>
                       </div>
                     </div>
+                    {currentRead.totalPages > 0 ? (
+                      <>
+                        <div className="mt-2.5 flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                            Pág.
+                            <input
+                              type="number" min={0} max={currentRead.totalPages} defaultValue={pages} key={pages}
+                              onBlur={(e) => savePages(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                              aria-label={`Página actual de ${currentRead.title}`}
+                              className="h-7 w-14 rounded-md border border-border bg-background px-1.5 text-xs font-semibold text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                            />
+                            de {currentRead.totalPages}
+                          </label>
+                          <span className="text-xs font-semibold text-primary">{progress}%</span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background/60"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} /></div>
+                      </>
+                    ) : <p className="mt-2 text-[11px] text-muted-foreground">Añade el total de páginas para seguir tu progreso.</p>}
+                    <div className="mt-2.5 flex gap-1.5">
+                      <button type="button" onClick={() => reread ? setFinishRereadId(reread.id) : setFinishBookId(currentRead.id)} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-3.5 w-3.5" />Terminado</button>
+                      {reread ? (
+                        <button type="button" onClick={() => { if (confirmAbandonReread !== reread.id) { setConfirmAbandonReread(reread.id); return; } setConfirmAbandonReread(null); handleAbandonActiveReread(reread.id); }} className={cn("flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", confirmAbandonReread === reread.id ? "border-destructive bg-destructive/10 text-destructive" : "border-border/50 text-muted-foreground hover:text-foreground")}>
+                          <PauseCircle className="h-3.5 w-3.5" />{confirmAbandonReread === reread.id ? "¿Seguro?" : "Dejarla"}
+                        </button>
+                      ) : (
+                        <button type="button" onClick={() => setOpenEntryId(currentRead.id)} aria-label="Más opciones" className="flex h-8 items-center justify-center rounded-lg border border-border/50 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground">Más</button>
+                      )}
+                    </div>
                   </div>
-                );
-              })}
-            </div>}
+                </div>
+              );
+            })}
           </div>
-
+        ) : undefined}
+      >
+        <div className="space-y-5">
           {!loading && finishedReadingsCount > 0 && (
             <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 lg:grid-cols-4">
               {[
