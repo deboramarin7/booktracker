@@ -643,8 +643,9 @@ export default function ReadingHabits() {
                                   src={b.coverUrl}
                                   alt={b.title}
                                   title={b.title}
-                                  className="h-14 w-10 rounded-sm border border-background object-cover shadow-sm"
-                                  fallbackClassName="h-14 w-10 rounded-sm border border-background bg-primary/20"
+                                  // Si ese día no está marcado como leído, la portada sale atenuada.
+                                  className={cn("h-14 w-10 rounded-sm border border-background object-cover shadow-sm transition-opacity", !marked && "opacity-35 grayscale-[60%]")}
+                                  fallbackClassName={cn("h-14 w-10 rounded-sm border border-background bg-primary/20", !marked && "opacity-35")}
                                   iconClassName="h-4 w-4"
                                 />
                               ))}
