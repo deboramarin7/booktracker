@@ -5,7 +5,7 @@ import { useBooksContext } from "@/components/BooksContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Clock, Zap, Hourglass, Wallet } from "lucide-react";
+import { Sparkles, Lock, BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Clock, Zap, Hourglass, Wallet } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
@@ -18,6 +18,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useRereads } from "@/hooks/useRereads";
 import { formatRating } from "@/lib/rating";
+import { YearWrapped } from "@/components/YearWrapped";
+import { useProfile } from "@/hooks/useProfile";
 
 const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -398,6 +400,22 @@ export default function Dashboard() {
   const prevPages = useMemo(() => prevYearEvents.reduce((s, b) => s + (b.totalPages || 0), 0), [prevYearEvents]);
   const avgPagesPerBook = yearReadingEvents.length ? Math.round(totalPages / yearReadingEvents.length) : 0;
   const daysRead = (habits[String(selectedYear)] || []).length;
+  const bestStreak = useMemo(() => {
+    const days = [...(habits[String(selectedYear)] || [])].sort();
+    let best = days.length ? 1 : 0, run = 1;
+    for (let i = 1; i < days.length; i++) {
+      const diff = Math.round((new Date(days[i]).getTime() - new Date(days[i - 1]).getTime()) / 86400000);
+      run = diff === 1 ? run + 1 : diff === 0 ? run : 1;
+      best = Math.max(best, run);
+    }
+    return best;
+  }, [habits, selectedYear]);
+  // «Tu año lector»: el del año en curso se desbloquea el 26 de diciembre; los anteriores, siempre.
+  const { profile } = useProfile();
+  const { toast } = useToast();
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+  const nowDate = new Date();
+  const wrappedUnlocked = selectedYear < nowDate.getFullYear() || (selectedYear === nowDate.getFullYear() && nowDate.getMonth() === 11 && nowDate.getDate() >= 26);
 
   const avgRating = useMemo(() => {
     const rated = yearReadingEvents.filter((b) => b.rating > 0);
@@ -532,9 +550,21 @@ export default function Dashboard() {
             <SelectTrigger aria-label="Seleccionar año" className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
             <SelectContent>{years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
           </Select>
+          {yearReadingEvents.length > 0 && (
+            <button
+              type="button"
+              onClick={() => wrappedUnlocked ? setWrappedOpen(true) : toast({ title: "Disponible el 26 de diciembre", description: `Tu resumen de ${selectedYear} se desbloquea después de Navidad. Mientras tanto, puedes ver el de años anteriores.` })}
+              className={`flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${wrappedUnlocked ? "bg-gradient-to-r from-[#7c3aed] to-[#db2777] text-white shadow-lg shadow-fuchsia-900/30" : "border border-border/50 bg-background/50 text-muted-foreground"}`}
+            >
+              {wrappedUnlocked ? <Sparkles className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              Tu año lector
+            </button>
+          )}
           {yearReadingEvents.length > 0 && <ShareableStats year={selectedYear} books={yearReadingEvents} />}
         </>}
       />
+
+      <YearWrapped open={wrappedOpen} onOpenChange={setWrappedOpen} year={selectedYear} entries={yearReadingEvents} daysRead={daysRead} bestStreak={bestStreak} name={profile.displayName} userId={user?.id} />
 
       {yearReadingEvents.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/50 py-24 text-center">
