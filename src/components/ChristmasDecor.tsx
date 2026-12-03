@@ -135,3 +135,17 @@ export function Snowfall({ flakes = 22, short = false }: { flakes?: number; shor
     </div>
   );
 }
+
+/** Gorrito de Papá Noel sobre el logo (solo en temporada y con la decoración puesta). */
+export function SantaHat({ size = 22, className = "" }: { size?: number; className?: string }) {
+  const { active } = useChristmasDecor();
+  if (!active) return null;
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" className={`pointer-events-none absolute z-10 drop-shadow ${className}`} aria-hidden="true">
+      <path d="M4 22 C6 12 14 4 24 6 C27 7 29 11 28 15 C25 12 21 12 19 16 L26 22 Z" fill="#d6283a" />
+      <path d="M8 16 C12 10 18 8 23 9" stroke="#ff6b7d" strokeWidth="1.5" fill="none" opacity="0.6" />
+      <rect x="2" y="20" width="26" height="7" rx="3.5" fill="#f5f7fa" />
+      <circle cx="28" cy="16" r="3.6" fill="#f5f7fa" />
+    </svg>
+  );
+}

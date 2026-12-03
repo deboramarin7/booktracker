@@ -19,6 +19,8 @@ import {
   Gift,
 } from "lucide-react";
 import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
+import { SantaHat } from "@/components/ChristmasDecor";
+import { HolidayGreeting } from "@/components/HolidayGreeting";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -81,9 +83,12 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
     <div className="flex h-full flex-col">
       {/* Logo */}
       <div className="flex h-16 items-center gap-3 px-6 border-b border-border shrink-0">
-        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl shrink-0"
-          style={{ background: "var(--primary)", opacity: 0.9 }}>
-          <BookOpen className="h-5 w-5 text-primary-foreground" />
+        <div className="relative shrink-0">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl"
+            style={{ background: "var(--primary)", opacity: 0.9 }}>
+            <BookOpen className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <SantaHat size={24} className="-left-2.5 -top-3.5 -rotate-[20deg]" />
         </div>
         <div>
           <h1 className="text-lg font-semibold tracking-tight font-display leading-none">Book Tracker</h1>
@@ -152,6 +157,7 @@ export default function Layout() {
   return (
     <BooksContext.Provider value={{ books, loading, addBook, addBooksInBatch, updateBook, deleteBook, addWishItem }}>
       <div className="min-h-screen bg-background">
+        <HolidayGreeting name={profile.displayName} />
 
         {/* Desktop Sidebar */}
         <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:block lg:w-64 lg:overflow-y-auto lg:border-r border-border bg-card">
@@ -161,9 +167,10 @@ export default function Layout() {
         {/* Mobile Header */}
         <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between px-4 border-b border-border bg-card/95 backdrop-blur-sm">
           <Link to="/biblioteca" className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+            <div className="relative w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
               style={{ background: "var(--primary)" }}>
               <BookOpen className="h-4 w-4 text-primary-foreground" />
+              <SantaHat size={19} className="-left-2 -top-3 -rotate-[20deg]" />
             </div>
             <span className="font-semibold font-display text-base text-foreground">Book Tracker</span>
           </Link>

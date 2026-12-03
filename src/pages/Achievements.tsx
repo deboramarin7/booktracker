@@ -12,8 +12,9 @@ import {
   Trophy, Target, BookOpen, Flame, Star, Crown, Zap,
   BookMarked, Library, Calendar, Medal, Sparkles, Check,
   Lock, Globe, Heart, Compass, TrendingUp, Cake, Sun, CalendarCheck, Rocket, Gem, Mountain,
-  Users, Award, Layers, RotateCcw, Trash2,
+  Users, Award, Layers, RotateCcw, Trash2, TreePine,
 } from "lucide-react";
+import { isChristmasSeason } from "@/components/ChristmasDecor";
 import { CreateAchievementDialog } from "@/components/CreateAchievementDialog";
 import { useCustomAchievements, bookMatchesRule, describeRule } from "@/hooks/useCustomAchievements";
 import { useToast } from "@/hooks/use-toast";
@@ -172,6 +173,18 @@ export default function Achievements() {
     return yearDays.includes(birthdayThisYear) || yearFinished.some((b) => parseFlexibleDate(b.endDate)?.toLocaleDateString("en-CA") === birthdayThisYear);
   }, [birthdayThisYear, yearDays, yearFinished]);
 
+  // Logro de temporada: terminar un libro entre el 24 de diciembre y el 6 de enero.
+  const underTreeCount = useMemo(() => {
+    const from = `${selectedYear}-12-24`;
+    const to = `${selectedYear + 1}-01-06`;
+    return finishedBooks.filter((b) => {
+      const d = parseFlexibleDate(b.endDate)?.toLocaleDateString("en-CA");
+      return !!d && d >= from && d <= to;
+    }).length;
+  }, [finishedBooks, selectedYear]);
+  // Solo se ve en temporada navideña, o si ya lo conseguiste ese año.
+  const showUnderTree = isChristmasSeason() || underTreeCount > 0;
+
   // —— Datos para los logros nuevos ——
   const monthly = useMonthlyProgress(selectedYear);
   const { rereads } = useRereads();
@@ -248,6 +261,7 @@ export default function Achievements() {
     { id: "365_days", icon: <Sun className="h-6 w-6" />, title: "Año Lector", description: `Lee todos los días de ${selectedYear}`, unlocked: totalReadDays >= daysInYear, progress: { current: Math.min(totalReadDays, daysInYear), target: daysInYear }, color: "hsl(45, 90%, 50%)", category: "constancia" as const },
     { id: "all_months", icon: <CalendarCheck className="h-6 w-6" />, title: "Todo el Año", description: `Al menos un libro cada mes de ${selectedYear}`, unlocked: monthsWithReading >= 12, progress: { current: monthsWithReading, target: 12 }, color: "hsl(35, 80%, 50%)", category: "constancia" as const },
     { id: "month_by_month", icon: <CalendarCheck className="h-6 w-6" />, title: "Mes a Mes", description: monthly.summary.monthsWithGoal ? `Cumple la meta de todos los meses con reto en ${selectedYear}` : "Ponte metas en Retos Mensuales y cúmplelas todas", unlocked: monthly.summary.monthsWithGoal > 0 && monthly.summary.monthsCompleted === monthly.summary.monthsWithGoal, progress: { current: monthly.summary.monthsCompleted, target: Math.max(monthly.summary.monthsWithGoal, 1) }, color: "hsl(185, 65%, 42%)", category: "constancia" as const },
+    ...(showUnderTree ? [{ id: "under_tree", icon: <TreePine className="h-6 w-6" />, title: "Lectura bajo el árbol", description: `Termina un libro entre el 24 de diciembre de ${selectedYear} y el 6 de enero`, unlocked: underTreeCount >= 1, progress: { current: Math.min(underTreeCount, 1), target: 1 }, color: "hsl(355, 72%, 50%)", category: "constancia" as const }] : []),
     { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, color: "hsl(330, 70%, 55%)", category: "constancia" as const },
 
     // —— VOLUMEN ——
@@ -277,7 +291,7 @@ export default function Achievements() {
     { id: "saga_complete", icon: <Layers className="h-6 w-6" />, title: "Saga Completa", description: "Termina todos los libros que tienes de una saga (mínimo 2)", unlocked: completedSagas >= 1, progress: { current: Math.min(completedSagas, 1), target: 1 }, color: "hsl(350, 60%, 50%)", category: "exploración" as const },
     { id: "reread", icon: <RotateCcw className="h-6 w-6" />, title: "Reencuentro", description: `Termina una relectura en ${selectedYear}`, unlocked: yearRereads.length >= 1, progress: { current: Math.min(yearRereads.length, 1), target: 1 }, color: "hsl(180, 55%, 40%)", category: "exploración" as const },
     { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: `Lee en físico y en digital en ${selectedYear}`, unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, color: "hsl(190, 55%, 42%)", category: "exploración" as const },
-  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary]);
+  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary, showUnderTree, underTreeCount]);
   const achievements = useMemo(() => [...builtInAchievements, ...customAchievements], [builtInAchievements, customAchievements]);
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
