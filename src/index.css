@@ -120,3 +120,20 @@ img.object-cover {
 .animate-fade-in {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
+
+/* Decoración navideña de la estantería */
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.15); }
+  50% { opacity: 0.45; filter: brightness(0.7); }
+}
+@keyframes xmas-snow {
+  0% { transform: translate3d(0, -10px, 0); }
+  50% { transform: translate3d(12px, 50vh, 0); }
+  100% { transform: translate3d(-6px, 105vh, 0); }
+}
+.xmas-bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; }
+.xmas-flake { animation: xmas-snow 12s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb, .xmas-flake { animation: none; }
+  .xmas-flake { display: none; }
+}

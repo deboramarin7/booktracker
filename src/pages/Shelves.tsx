@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { Holly, LightString, MiniTree, SnowCap, Snowfall, useChristmasDecor } from "@/components/ChristmasDecor";
 import { useBooksContext } from "@/components/BooksContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -223,6 +224,7 @@ function SortableBook({ book, view, disabled }: { book: ShelfEntry; view: ShelfV
 }
 
 export default function Shelves() {
+  const xmas = useChristmasDecor();
   const { books } = useBooksContext();
   const { rereads } = useRereads();
   const { loaded: ordersLoaded, remote: remoteOrders, getOrder, saveOrder } = useShelfOrders();
@@ -427,6 +429,19 @@ export default function Shelves() {
             {groupBySaga ? "Agrupado por saga" : "Agrupar por saga"}
           </button>
 
+          {xmas.inSeason && (
+            <button
+              type="button"
+              onClick={xmas.toggle}
+              aria-pressed={xmas.on}
+              title={xmas.on ? "Quitar la decoración navideña" : "Poner la decoración navideña"}
+              className={cn("flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition-colors",
+                xmas.on ? "border-primary/40 bg-primary/15 text-primary" : "border-border/50 bg-background/50 text-muted-foreground hover:text-foreground")}
+            >
+              <span aria-hidden="true">🎄</span>Navidad
+            </button>
+          )}
+
           <div className="flex rounded-xl border border-border/50 bg-background/50 p-1" role="group" aria-label="Vista">
             <button type="button" onClick={() => changeView("covers")} aria-pressed={view === "covers"} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", view === "covers" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><ImageIcon className="h-3.5 w-3.5" />Portadas</button>
             <button type="button" onClick={() => changeView("spines")} aria-pressed={view === "spines"} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", view === "spines" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Columns3 className="h-3.5 w-3.5 rotate-90" />Lomos</button>
@@ -472,15 +487,19 @@ export default function Shelves() {
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={orderedIds} strategy={rectSortingStrategy}>
-            <div className="mx-auto w-full" style={{ filter: "drop-shadow(0 24px 40px rgba(0,0,0,0.45))" }}>
+            <div className="relative mx-auto w-full" style={{ filter: "drop-shadow(0 24px 40px rgba(0,0,0,0.45))" }}>
+              {xmas.active && <Snowfall />}
               {/* Copete con placa */}
-              <Wood className="relative flex h-[34px] items-center justify-center rounded-t-lg" style={{ boxShadow: "inset 0 1px 0 rgba(255,215,170,0.15), inset 0 -3px 6px rgba(0,0,0,0.35)" }}>
+              <Wood className={cn("relative flex h-[34px] items-center justify-center rounded-t-lg", xmas.active && "gap-1")} style={{ boxShadow: "inset 0 1px 0 rgba(255,215,170,0.15), inset 0 -3px 6px rgba(0,0,0,0.35)" }}>
+                {xmas.active && <SnowCap />}
+                {xmas.active && <Holly />}
                 <div
                   className="rounded-[4px] px-4 py-[3px] font-display text-[11px] font-bold uppercase tracking-[0.25em]"
                   style={{ background: "linear-gradient(180deg, #e2c27c, #b38a45 55%, #9a7436)", color: "#3a2412", boxShadow: "0 1px 2px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.45)" }}
                 >
                   {yearFilter === "all" ? "Todas mis lecturas" : `Lecturas ${yearFilter}`}
                 </div>
+                {xmas.active && <Holly flip />}
               </Wood>
 
               <div className="flex">
@@ -498,11 +517,12 @@ export default function Shelves() {
                           boxShadow: "inset 0 14px 18px -8px rgba(0,0,0,0.75)",
                         }}
                       >
+                        {xmas.active && <LightString className="top-0 z-10" offset={rowIndex} />}
                         {row.books.map((book) => (
                           <SortableBook key={book.id} book={book} view={view} disabled={groupBySaga} />
                         ))}
                         {rowIndex === shelves.length - 1 && row.free >= 40 && <Bookend />}
-                        {rowIndex === shelves.length - 1 && row.free >= 140 && <Plant height={compartmentHeight - 16} />}
+                        {rowIndex === shelves.length - 1 && row.free >= 140 && (xmas.active ? <MiniTree height={compartmentHeight - 16} /> : <Plant height={compartmentHeight - 16} />)}
                       </div>
                       <Plank />
                     </div>
