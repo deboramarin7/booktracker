@@ -63,7 +63,7 @@ function Covers({ books, max = 6 }: { books: Entry[]; max?: number }) {
   return (
     <div className="flex justify-center">
       {list.map((b, i) => (
-        <div key={`${b.id}-${i}`} className="-mx-2 w-16 shrink-0 sm:w-20" style={{ transform: `rotate(${(i - (list.length - 1) / 2) * 5}deg)` }}>
+        <div key={`${b.id}-${i}`} className="-mx-2 w-14 shrink-0 sm:w-20" style={{ transform: `rotate(${(i - (list.length - 1) / 2) * 5}deg)` }}>
           <div className="wrapped-in" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
             <BookCoverImage src={b.coverUrl} alt={b.title} title={b.title} className="aspect-[2/3] w-full rounded-lg object-cover shadow-2xl ring-1 ring-white/20" fallbackClassName="aspect-[2/3] w-full rounded-lg" />
           </div>
