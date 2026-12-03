@@ -39,35 +39,32 @@ export function readProfileMeta(meta: Record<string, unknown> | undefined) {
   };
 }
 
+/** Perfil completo a partir de los datos de la cuenta (sin esperar a nada). */
+function buildProfile(meta: Record<string, unknown> | undefined): ProfileData {
+  const m = (meta || {}) as Record<string, string | undefined>;
+  let avatarUrl = "";
+  if (m.avatar_path) {
+    const { data } = supabase.storage.from("avatars").getPublicUrl(m.avatar_path);
+    avatarUrl = data?.publicUrl ? data.publicUrl + "?t=" + (m.avatar_updated || "0") : "";
+  }
+  return {
+    displayName: m.display_name || "",
+    birthday: m.birthday || "",
+    avatarUrl,
+    ...readProfileMeta(meta),
+  };
+}
+
 export function useProfile() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<ProfileData>({
-    displayName: "",
-    birthday: "",
-    avatarUrl: "",
-    ...readProfileMeta(user?.user_metadata),
-  });
+  // Se rellena ya desde el primer momento: si empezara vacío, una ventana que
+  // se abre de golpe (el perfil) podría guardar el nombre o la foto en blanco.
+  const [profile, setProfile] = useState<ProfileData>(() => buildProfile(user?.user_metadata));
   const [saving, setSaving] = useState(false);
 
-  // Load profile from user metadata + Supabase Storage avatar
   useEffect(() => {
     if (!user) return;
-
-    const meta = user.user_metadata || {};
-
-    // Build avatar URL from Supabase Storage
-    let avatarUrl = "";
-    if (meta.avatar_path) {
-      const { data } = supabase.storage.from("avatars").getPublicUrl(meta.avatar_path);
-      avatarUrl = data?.publicUrl ? data.publicUrl + "?t=" + (meta.avatar_updated || "0") : "";
-    }
-
-    setProfile({
-      displayName: meta.display_name || "",
-      birthday: meta.birthday || "",
-      avatarUrl,
-      ...readProfileMeta(meta),
-    });
+    setProfile(buildProfile(user.user_metadata));
   }, [user]);
 
   const uploadAvatar = useCallback(async (base64Data: string): Promise<string | null> => {
