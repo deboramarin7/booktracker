@@ -2,16 +2,6 @@ import { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  Cell,
-  CartesianGrid,
-} from "recharts";
-import {
   CalendarDays,
   CalendarHeart,
   Check,
@@ -535,35 +525,38 @@ export default function ReadingHabits() {
                 <TrendingUp className="h-4 w-4 text-primary/70" />
                 Días de lectura por mes
               </p>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={chartData} barSize={28}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--foreground)" }} stroke="var(--muted-foreground)" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--foreground)" }} stroke="var(--muted-foreground)" width={24} />
-                  <RechartsTooltip
-                    cursor={{ fill: "color-mix(in srgb, var(--primary) 8%, transparent)" }}
-                    formatter={(value: number) => [`${value} ${value === 1 ? "día" : "días"}`, "Lectura"]}
-                    contentStyle={{
-                      borderRadius: "10px",
-                      fontSize: "13px",
-                      border: "1px solid var(--border)",
-                      backgroundColor: "var(--card)",
-                      color: "var(--foreground)",
-                      boxShadow: "0 12px 28px rgba(0, 0, 0, 0.28)",
-                    }}
-                    itemStyle={{ color: "var(--foreground)", fontWeight: 600 }}
-                    labelStyle={{ color: "var(--primary)", fontWeight: 700, marginBottom: "4px" }}
-                  />
-                  <Bar dataKey="days" radius={[6, 6, 0, 0]}>
-                    {chartData.map((entry, index) => (
-                      <Cell
-                        key={index}
-                        fill={entry.name === bestMonth.name && entry.days > 0 ? "var(--primary)" : "color-mix(in srgb, var(--primary) 60%, transparent)"}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              {/* Gráfica hecha a mano (antes era una librería entera solo para esto) */}
+              {(() => {
+                const max = Math.max(1, ...chartData.map((m) => m.days));
+                const ticks = [max, Math.round(max / 2), 0];
+                return (
+                  <div className="flex h-[220px] gap-2">
+                    <div className="flex flex-col justify-between pb-6 text-right text-[11px] tabular-nums text-muted-foreground">
+                      {ticks.map((t, i) => <span key={i}>{t}</span>)}
+                    </div>
+                    <div className="relative flex-1">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between" aria-hidden="true">
+                        {ticks.map((_, i) => <div key={i} className="border-t border-dashed border-border/40" />)}
+                      </div>
+                      <div className="absolute inset-0 flex items-end gap-1 sm:gap-2" role="list" aria-label="Días de lectura por mes">
+                        {chartData.map((m) => {
+                          const best = m.name === bestMonth.name && m.days > 0;
+                          return (
+                            <div key={m.name} role="listitem" className="group flex h-full flex-1 flex-col items-center justify-end" title={`${m.name}: ${m.days} ${m.days === 1 ? "día" : "días"}`}>
+                              <span className="mb-1 text-[10px] font-semibold tabular-nums text-foreground opacity-0 transition-opacity group-hover:opacity-100">{m.days}</span>
+                              <div
+                                className={cn("w-full max-w-[28px] rounded-t-md transition-all duration-500", best ? "bg-primary" : "bg-primary/60 group-hover:bg-primary/80")}
+                                style={{ height: `calc((100% - 2.5rem) * ${m.days / max})`, minHeight: m.days ? 3 : 0 }}
+                              />
+                              <span className="mt-1.5 h-[18px] text-[11px] text-muted-foreground">{m.name}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
