@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Gift, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useBooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
-import { getBookYear } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -15,46 +13,67 @@ const db = supabase as unknown as SupabaseClient;
 /** El calendario solo se muestra en diciembre. */
 export const isAdventMonth = (date = new Date()) => date.getMonth() === 11;
 
-type Anim = "snow" | "stars" | "gifts" | "confetti" | "book" | "cocoa" | "candle" | "tree" | "hearts";
-
 interface AdventDay {
+  book: string;
+  author: string;
+  cover: string;
   text: string;
-  author?: string;
-  anim: Anim;
-  emoji: string;
 }
 
-// Frases propias de Book Tracker y algunas citas clásicas (de dominio público).
+// Las 24 frases elegidas por Debi (una por día, del 1 al 24 de diciembre).
 const DAYS: AdventDay[] = [
-  { text: "Diciembre empieza como los buenos libros: con ganas de pasar la página.", anim: "snow", emoji: "❄️" },
-  { text: "El que lee mucho y anda mucho, ve mucho y sabe mucho.", author: "Miguel de Cervantes", anim: "book", emoji: "📖" },
-  { text: "Una manta, una taza caliente y un capítulo más. Esa es toda la receta.", anim: "cocoa", emoji: "☕" },
-  { text: "Cada libro terminado es un regalo que te hiciste a ti misma.", anim: "gifts", emoji: "🎁" },
-  { text: "No hay fragata como un libro para llevarnos a tierras lejanas.", author: "Emily Dickinson", anim: "stars", emoji: "⛵" },
-  { text: "Hoy toca leer aunque sea una página. Las rachas también se escriben despacio.", anim: "candle", emoji: "🕯️" },
-  { text: "Las historias que más nos abrigan son las que leemos en invierno.", anim: "snow", emoji: "🧣" },
-  { text: "La lectura de todos los buenos libros es como una conversación con las mejores mentes de los siglos pasados.", author: "René Descartes", anim: "stars", emoji: "✨" },
-  { text: "Si un libro te ha hecho feliz este año, cuéntaselo a alguien. Así se multiplica.", anim: "hearts", emoji: "💌" },
-  { text: "Leer en diciembre es decorar la cabeza con luces.", anim: "tree", emoji: "🎄" },
-  { text: "Una casa sin libros es como un cuerpo sin alma.", author: "Cicerón", anim: "book", emoji: "🏠" },
-  { text: "Esa saga que tienes pendiente te está esperando con una taza de chocolate.", anim: "cocoa", emoji: "🍫" },
-  { text: "Hoy, a mitad de camino hacia Navidad, celébrate: cada página cuenta.", anim: "confetti", emoji: "🎉" },
-  { text: "Los libros no se acaban: se quedan a vivir dentro de quien los lee.", anim: "hearts", emoji: "💛" },
-  { text: "No hay mejor plan para una tarde fría que perderse en otro mundo.", anim: "snow", emoji: "🌨️" },
-  { text: "Apaga notificaciones, enciende la lámpara y abre el libro. Hoy mandas tú.", anim: "candle", emoji: "💡" },
-  { text: "Tu Wish List es la carta a los Reyes más bonita que existe.", anim: "gifts", emoji: "👑" },
-  { text: "Leer es la única forma de viajar en el tiempo sin moverte del sofá.", anim: "stars", emoji: "🌙" },
-  { text: "¡No hay disfrute como la lectura!", author: "Jane Austen, Orgullo y prejuicio", anim: "book", emoji: "🌹" },
-  { text: "Un libro bien elegido es el mejor regalo: no se rompe y se abre muchas veces.", anim: "gifts", emoji: "🎀" },
-  { text: "Hoy es el día más corto del año: más noche, más lectura.", anim: "stars", emoji: "🌌" },
-  { text: "Las mejores tradiciones navideñas incluyen un libro bajo el árbol.", anim: "tree", emoji: "🎄" },
-  { text: "Lee algo que te haga sonreír. El drama puede esperar a enero.", anim: "confetti", emoji: "😊" },
-  { text: "Nochebuena: noche de familia, de luces… y de leer un ratito antes de dormir.", anim: "candle", emoji: "⭐" },
-  { text: "¡Feliz Navidad! Gracias por cada página de este año.", anim: "confetti", emoji: "🎅" },
+  { book: "Alas de hierro", author: "Rebecca Yarros", cover: "https://covers.openlibrary.org/b/id/15133143-L.jpg",
+    text: "Porque el amor, en esencia, es esperanza. La esperanza de un mañana. La esperanza por lo que podría llegar a ser. La esperanza de que alguien a quien se lo has confiado todo lo valore y proteja. El problema es que la esperanza es más difícil de matar que un puto dragón." },
+  { book: "Una corte de niebla y furia", author: "Sarah J. Maas", cover: "https://books.google.com/books/content?id=YetFEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Por las estrellas que escuchan… y los sueños que se hacen realidad." },
+  { book: "Harry Potter y el prisionero de Azkaban", author: "J. K. Rowling", cover: "https://m.media-amazon.com/images/I/81vd2d65h+L.jpg",
+    text: "La felicidad se puede hallar hasta en los más oscuros momentos, si somos capaces de usar bien la luz." },
+  { book: "Anna Karenina", author: "León Tolstói", cover: "https://books.google.com/books/content?id=_skHEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Si buscas la perfección nunca estarás contento." },
+  { book: "La Sombra del Viento", author: "Carlos Ruiz Zafón", cover: "https://covers.openlibrary.org/b/id/15156378-L.jpg",
+    text: "Cada libro, cada volumen que ves aquí, tiene un alma. El alma de la persona que lo escribió y de aquellos que lo leyeron, vivieron y soñaron con él. Cada vez que un libro cambia de manos, cada vez que alguien baja sus ojos a las páginas, su espíritu crece y se fortalece." },
+  { book: "El Alquimista", author: "Paulo Coelho", cover: "https://books.google.com/books/content?id=lZZCzTM_9PUC&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Seas quien seas, hagas lo que hagas, cuando deseas con firmeza alguna cosa es porque este deseo nació en el alma del universo. Es tu misión en la tierra." },
+  { book: "Luna Nueva", author: "Stephenie Meyer", cover: "https://covers.openlibrary.org/b/id/15209622-L.jpg",
+    text: "El tiempo pasa incluso aunque parezca imposible… pero pasa." },
+  { book: "Don Quijote de la Mancha", author: "Miguel de Cervantes", cover: "https://books.google.com/books/content?id=BvYHVB8q1S4C&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Amor y deseo son dos cosas diferentes; que no todo lo que se ama se desea, ni todo lo que se desea se ama." },
+  { book: "El Principito", author: "Antoine de Saint-Exupéry", cover: "https://books.google.com/books/content?id=QAwbCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Cuando te hayas consolado, te alegrarás de haberme conocido." },
+  { book: "Alicia en el País de las Maravillas", author: "Lewis Carroll", cover: "https://books.google.com/books/content?id=9KcZBwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Sé quién era esta mañana cuando me levanté, pero creo que he debido cambiar varias veces desde entonces." },
+  { book: "El Señor de los Anillos", author: "J. R. R. Tolkien", cover: "https://books.google.com/books/content?id=6sRGzwEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "No diré: no lloréis. Pues no todas las lágrimas son amargas." },
+  { book: "El gran Gatsby", author: "F. Scott Fitzgerald", cover: "https://books.google.com/books/content?id=x9nREQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Cuando sientas deseos de criticar a alguien, recuerda que no todo el mundo ha tenido las mismas oportunidades que tú tuviste." },
+  { book: "La tienda de antigüedades", author: "Charles Dickens", cover: "https://books.google.com/books/content?id=D2yStwAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "El sol es débil cuando se eleva primero, y cobra fuerza y coraje a medida que avanza el día." },
+  { book: "Harry Potter y el cáliz de fuego", author: "J. K. Rowling", cover: "https://m.media-amazon.com/images/I/81llGKelLvL.jpg",
+    text: "Si quieres saber cómo es un hombre, echa un vistazo al modo en que trata a sus inferiores." },
+  { book: "El padrino", author: "Mario Puzo", cover: "https://books.google.com/books/content?id=oENKPwAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "La amistad lo es todo. La amistad vale más que el talento. Vale más que el Gobierno. La amistad vale casi tanto como la familia. Nunca lo olvides." },
+  { book: "La biblioteca de la medianoche", author: "Matt Haig", cover: "https://books.google.com/books/content?id=jFLJ0AEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "No tienes que entender la vida. Solo tienes que vivirla." },
+  { book: "El club de los poetas muertos", author: "N. H. Kleinbaum", cover: "https://covers.openlibrary.org/b/id/9279160-L.jpg",
+    text: "Que tu vida sea extraordinaria." },
+  { book: "La vida invisible de Addie LaRue", author: "V. E. Schwab", cover: "https://books.google.com/books/content?id=Y5zQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "A veces, la verdadera inmortalidad consiste en dejar una pequeña huella en la vida de alguien." },
+  { book: "Trono de cristal", author: "Sarah J. Maas", cover: "https://books.google.com/books/content?id=EBOVQhj2OAwC&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "Ser valiente no significa no tener miedo, sino encontrar una razón para seguir adelante a pesar de él." },
+  { book: "El Hobbit", author: "J. R. R. Tolkien", cover: "https://books.google.com/books/content?id=xi2URRig7jYC&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "La mayor aventura es la que nos espera. Hoy y mañana aún no se han dicho. Las posibilidades, los cambios son todos vuestros por hacer. El molde de su vida en sus manos está para romper." },
+  { book: "La hipótesis del amor", author: "Ali Hazelwood", cover: "https://covers.openlibrary.org/b/id/15209643-L.jpg",
+    text: "A veces, el amor llega cuando dejamos de intentar comprenderlo todo y nos permitimos sentir." },
+  { book: "Érase una vez un corazón roto", author: "Stephanie Garber", cover: "https://covers.openlibrary.org/b/id/15089633-L.jpg",
+    text: "Quizá la magia no consista en que todos los cuentos tengan un final feliz, sino en seguir creyendo que el nuestro puede tenerlo." },
+  { book: "La casa en el mar más azul", author: "T. J. Klune", cover: "https://books.google.com/books/content?id=4x1_EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w600",
+    text: "El hogar no siempre es un lugar. A veces son las personas junto a las que podemos ser nosotros mismos." },
+  { book: "Harry Potter y las reliquias de la Muerte", author: "J. K. Rowling", cover: "https://www.libreriaalberti.com/media/img/portadas/_visd_0000JPG02E3O.jpg",
+    text: "Las palabras son, en mi no tan humilde opinión, nuestra fuente inagotable de magia." }
 ];
 
 // Orden «desordenado» de las casillas, como en los calendarios de verdad (siempre el mismo).
-const ORDER = [7, 15, 1, 22, 11, 4, 18, 25, 9, 13, 2, 20, 6, 16, 23, 10, 3, 19, 12, 24, 5, 14, 21, 8, 17];
+const ORDER = [7, 15, 1, 22, 11, 4, 18, 9, 13, 2, 20, 6, 16, 23, 10, 3, 19, 12, 24, 5, 14, 21, 8, 17];
 const DOOR_COLORS = ["#b3263a", "#1f6b45", "#c8952e", "#22466e", "#7a2a55"];
 
 function storageKey(userId: string | undefined, year: number) {
@@ -63,7 +82,6 @@ function storageKey(userId: string | undefined, year: number) {
 
 export default function Advent() {
   const { user } = useAuth();
-  const { books } = useBooksContext();
   const now = new Date();
   const year = now.getFullYear();
   const today = isAdventMonth(now) ? now.getDate() : 0;
@@ -98,10 +116,6 @@ export default function Advent() {
     return () => { cancelled = true; };
   }, [user, year]);
 
-  const finishedThisYear = useMemo(
-    () => books.filter((b) => b.status === "finished" && getBookYear(b) === year).length,
-    [books, year]
-  );
 
   const open = (day: number) => {
     if (day > today) {
@@ -117,12 +131,8 @@ export default function Advent() {
     window.setTimeout(() => setShowDay(day), opened.includes(day) ? 0 : 650);
   };
 
-  const pending = Math.max(0, Math.min(today, 25) - opened.filter((d) => d <= today).length);
+  const pending = Math.max(0, Math.min(today, 24) - opened.filter((d) => d <= today).length);
   const current = showDay ? DAYS[showDay - 1] : null;
-  const christmasText =
-    showDay === 25 && finishedThisYear > 0
-      ? `Este año has terminado ${finishedThisYear} ${finishedThisYear === 1 ? "libro" : "libros"}. ¡Qué bonito viaje!`
-      : null;
 
   return (
     <div className="space-y-8 pb-8">
@@ -134,17 +144,17 @@ export default function Advent() {
         description={
           !isAdventMonth(now)
             ? "El calendario vuelve en diciembre."
-            : today > 25
-            ? "¡Ya pasó la Navidad! Puedes volver a abrir tus casillas cuando quieras."
+            : today > 24
+            ? "¡Feliz Navidad! Aquí tienes tus 24 portadas para volver a ellas cuando quieras."
             : pending > 0
-            ? `Tienes ${pending === 1 ? "1 casilla" : `${pending} casillas`} por abrir. Cada día, una frase y una pequeña sorpresa.`
+            ? `Tienes ${pending === 1 ? "1 casilla" : `${pending} casillas`} por abrir. Cada día, un libro y una frase.`
             : "Ya has abierto la casilla de hoy. ¡Mañana hay otra!"
         }
       />
 
       <div className="relative overflow-hidden rounded-3xl border border-border/40 p-4 sm:p-6"
         style={{ background: "radial-gradient(circle at 20% 0%, rgba(200,60,70,0.18), transparent 50%), radial-gradient(circle at 90% 100%, rgba(40,120,80,0.18), transparent 50%), hsl(var(--card))" }}>
-        <div className="mx-auto grid max-w-2xl grid-cols-5 gap-2 sm:gap-3">
+        <div className="mx-auto grid max-w-3xl grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3">
           {ORDER.map((day, i) => {
             const isOpen = opened.includes(day);
             const locked = day > today;
@@ -156,30 +166,30 @@ export default function Advent() {
                 type="button"
                 onClick={() => open(day)}
                 aria-label={locked ? `Día ${day}: aún no se puede abrir` : isOpen ? `Día ${day}: ver otra vez` : `Abrir el día ${day}`}
-                className={cn("advent-door-wrap group relative aspect-square [perspective:700px]", day === 25 && "sm:col-span-1", shake === day && "advent-shake")}
+                className={cn("advent-door-wrap group relative aspect-[3/4] [perspective:700px]", shake === day && "advent-shake")}
               >
                 {/* Interior: se ve al abrir la puerta */}
-                <div className="absolute inset-0 grid place-items-center rounded-xl border border-white/10 bg-black/40 text-2xl sm:text-3xl">
-                  <span>{DAYS[day - 1].emoji}</span>
+                <div className="absolute inset-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+                  {isOpen && <img src={DAYS[day - 1].cover} alt={DAYS[day - 1].book} loading="lazy" className="h-full w-full object-cover" />}
                 </div>
                 {/* Puerta */}
                 <div
                   className={cn(
                     "advent-door absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-white/15 shadow-lg transition-transform duration-700 [transform-origin:left] [backface-visibility:hidden]",
-                    isOpen && "[transform:rotateY(-105deg)]",
+                    isOpen && "pointer-events-none opacity-0 [transform:rotateY(-110deg)] [transition:transform_0.7s,opacity_0.3s_0.5s]",
                     !locked && !isOpen && "group-hover:[transform:rotateY(-12deg)]",
                     isToday && "ring-2 ring-[#ffd23f] ring-offset-2 ring-offset-transparent",
                   )}
                   style={{ background: `linear-gradient(145deg, ${color}, color-mix(in srgb, ${color} 70%, black))` }}
                 >
                   <span className="pointer-events-none absolute inset-1.5 rounded-lg border border-dashed border-white/25" aria-hidden="true" />
-                  <span className={cn("font-display font-bold text-white drop-shadow", day === 25 ? "text-2xl sm:text-4xl" : "text-xl sm:text-3xl")}>{day}</span>
+                  <span className="font-display text-xl font-bold text-white drop-shadow sm:text-3xl">{day}</span>
                   {locked ? (
                     <Lock className="mt-0.5 h-3 w-3 text-white/60" />
                   ) : isToday ? (
                     <span className="mt-0.5 rounded-full bg-[#ffd23f] px-1.5 py-0.5 text-[9px] font-bold text-[#3a2412]">¡Hoy!</span>
                   ) : null}
-                  <span className="absolute right-1.5 top-1 hidden text-xs opacity-80 sm:inline" aria-hidden="true">{day === 25 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
+                  <span className="absolute right-1.5 top-1 hidden text-xs opacity-80 sm:inline" aria-hidden="true">{day === 24 ? "⭐" : i % 3 === 0 ? "❄" : i % 3 === 1 ? "✦" : "•"}</span>
                 </div>
               </button>
             );
@@ -192,17 +202,20 @@ export default function Advent() {
         <DialogContent className="max-w-md overflow-hidden rounded-3xl p-0">
           {current && showDay && (
             <div className="relative">
-              <div className="relative h-48 overflow-hidden" style={{ background: "linear-gradient(160deg, #24121a, #0e2a1d)" }}>
-                <AdventAnimation kind={current.anim} emoji={current.emoji} />
+              <div className="relative flex justify-center overflow-hidden px-6 pb-4 pt-10" style={{ background: "linear-gradient(160deg, #24121a, #0e2a1d)" }}>
+                <AdventSnow />
                 <span className="absolute left-4 top-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-white/70">{showDay} de diciembre</span>
+                <div className="advent-pop relative">
+                  <div className="absolute -inset-5 rounded-full bg-[#ffd23f]/25 blur-2xl" aria-hidden="true" />
+                  <img src={current.cover} alt={`Portada de ${current.book}`} className="relative h-56 w-auto max-w-[160px] rounded-lg object-cover shadow-2xl ring-1 ring-white/20" />
+                </div>
               </div>
               <div className="space-y-3 p-6 text-center">
-                <DialogTitle className="sr-only">Día {showDay} del calendario de adviento</DialogTitle>
+                <DialogTitle className="sr-only">Día {showDay} del calendario de adviento: {current.book}</DialogTitle>
                 <DialogDescription asChild>
-                  <blockquote className="font-display text-xl leading-snug text-foreground">«{current.text}»</blockquote>
+                  <blockquote className={cn("font-display leading-snug text-foreground", current.text.length > 160 ? "text-base" : "text-xl")}>«{current.text}»</blockquote>
                 </DialogDescription>
-                {current.author && <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{current.author}</p>}
-                {christmasText && <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{christmasText}</p>}
+                <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{current.book} · {current.author}</p>
               </div>
             </div>
           )}
@@ -212,45 +225,26 @@ export default function Advent() {
   );
 }
 
-/** Animación de cada casilla (dibujada con CSS y emojis, sin imágenes externas). */
-function AdventAnimation({ kind, emoji }: { kind: Anim; emoji: string }) {
-  const n = (count: number) => Array.from({ length: count }, (_, i) => i);
-  const particles: Record<Anim, { items: string[]; cls: string; count: number }> = {
-    snow: { items: ["❄", "❅", "❆", "•"], cls: "advent-fall text-white/80", count: 24 },
-    stars: { items: ["✦", "✧", "★", "✨"], cls: "advent-twinkle text-[#ffd23f]", count: 22 },
-    gifts: { items: ["🎁", "🎀", "✨"], cls: "advent-rise", count: 12 },
-    confetti: { items: ["■", "●", "▲", "◆"], cls: "advent-burst", count: 36 },
-    book: { items: ["✨", "✦", "·", "📄"], cls: "advent-rise text-[#ffd23f]", count: 18 },
-    cocoa: { items: ["〰", "~", "∿"], cls: "advent-steam text-white/50", count: 9 },
-    candle: { items: ["✦", "·", "✧"], cls: "advent-twinkle text-[#ffcf6b]", count: 16 },
-    tree: { items: ["●", "●", "★", "●"], cls: "advent-twinkle", count: 20 },
-    hearts: { items: ["♥", "💛", "♥", "💌"], cls: "advent-rise text-[#ff6b8b]", count: 16 },
-  };
-  const p = particles[kind];
-  const palette = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4dabff", "#ff8a3d", "#e86bff"];
+/** Unos copos cayendo detrás de la portada. */
+function AdventSnow() {
   return (
-    <div className="absolute inset-0" aria-hidden="true">
-      {n(p.count).map((i) => (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {Array.from({ length: 22 }, (_, i) => (
         <span
           key={i}
-          className={cn("absolute select-none", p.cls)}
+          className="advent-fall absolute select-none text-white/70"
           style={{
             left: `${(i * 37 + 7) % 100}%`,
-            top: kind === "snow" ? "-10%" : kind === "confetti" ? "50%" : kind === "stars" || kind === "candle" || kind === "tree" ? `${(i * 53 + 11) % 90}%` : "100%",
-            fontSize: 10 + ((i * 7) % 14),
-            color: kind === "confetti" || kind === "tree" ? palette[i % palette.length] : undefined,
+            top: "-10%",
+            fontSize: 8 + ((i * 7) % 10),
             animationDelay: `${((i * 13) % 20) / 10}s`,
-            animationDuration: `${2.4 + ((i * 7) % 18) / 10}s`,
-            ["--dx" as string]: `${((i * 41) % 200) - 100}px`,
-            ["--dy" as string]: `${-40 - ((i * 23) % 120)}px`,
+            animationDuration: `${3 + ((i * 7) % 18) / 10}s`,
+            ["--dx" as string]: `${((i * 41) % 80) - 40}px`,
           }}
         >
-          {p.items[i % p.items.length]}
+          {["❄", "❅", "❆", "•"][i % 4]}
         </span>
       ))}
-      <span className="absolute inset-0 grid place-items-center">
-        <span className="advent-pop text-7xl drop-shadow-[0_8px_20px_rgba(0,0,0,0.5)]">{emoji}</span>
-      </span>
     </div>
   );
 }

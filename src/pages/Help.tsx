@@ -277,7 +277,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Calendario de adviento",
-        text: "En diciembre aparece «Adviento» en el menú: 25 casillas, una por día, con una frase lectora y una pequeña animación. Las de días que aún no han llegado están cerradas. Las que abres se guardan en tu cuenta."
+        text: "En diciembre aparece «Adviento» en el menú: 24 casillas, una por día hasta Nochebuena. Al abrir cada una sale la portada de un libro con una de sus frases, y la casilla se queda con esa portada. Las de días que aún no han llegado están cerradas. Las que abres se guardan en tu cuenta."
       },
       {
         title: "Decoración",
