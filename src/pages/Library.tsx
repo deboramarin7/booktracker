@@ -347,10 +347,10 @@ function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void 
   const progress = entry.totalPages > 0 ? Math.min(100, Math.round((entry.pagesRead / entry.totalPages) * 100)) : 0;
   return (
     <button type="button" onClick={onOpen} className="group min-w-0 text-left">
-      <div className="book-3d relative mb-2 aspect-[2/3] overflow-hidden rounded-xl bg-muted">
-        <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-full w-full object-cover", entry.status === "abandoned" && "opacity-60 grayscale-[40%]")} iconClassName="h-10 w-10" />
-        {entry.reread && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground shadow"><RotateCcw className="h-3 w-3" />Relectura</span>}
-        {entry.status === "abandoned" && <span className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground ring-1 ring-border backdrop-blur">Abandonado</span>}
+      <div className="book-3d relative mb-1.5 aspect-[2/3] overflow-hidden rounded-lg bg-muted">
+        <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-full w-full object-cover", entry.status === "abandoned" && "opacity-60 grayscale-[40%]")} iconClassName="h-8 w-8" />
+        {entry.reread && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow"><RotateCcw className="h-2.5 w-2.5" />Relectura</span>}
+        {entry.status === "abandoned" && <span className="absolute left-1.5 top-1.5 rounded-full bg-background/85 px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground ring-1 ring-border backdrop-blur">Abandonado</span>}
         {entry.status === "finished" && (entry.reread ? entry.reread.finishedAt : entry.endDate) && (() => {
           const start = entry.reread ? entry.reread.startedAt : entry.startDate;
           const end = entry.reread ? entry.reread.finishedAt : entry.endDate;
@@ -369,10 +369,10 @@ function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void 
           </div>
         )}
       </div>
-      <h3 className="truncate text-sm font-semibold">{entry.title}</h3>
-      <p className="truncate text-xs text-muted-foreground">{entry.author}</p>
+      <h3 className="truncate text-xs font-semibold sm:text-[13px]">{entry.title}</h3>
+      <p className="truncate text-[11px] text-muted-foreground">{entry.author}</p>
       <p className="mt-0.5 h-[15px] truncate text-[10px] text-primary">{entry.hasSaga && entry.saga ? `${entry.saga}${entry.sagaOrder ? ` #${entry.sagaOrder}` : ""}` : ""}</p>
-      <div className="mt-1 h-3">{rating > 0 && <StarRating rating={rating} sizeClassName="h-3 w-3" />}</div>
+      <div className="mt-0.5 h-3">{rating > 0 && <StarRating rating={rating} sizeClassName="h-2.5 w-2.5" />}</div>
     </button>
   );
 }
@@ -383,10 +383,10 @@ function RowCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void })
   const progress = entry.totalPages > 0 ? Math.min(100, Math.round((entry.pagesRead / entry.totalPages) * 100)) : 0;
   return (
     <button type="button" onClick={onOpen} className="group flex min-w-0 gap-4 rounded-2xl border border-border/40 bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40">
-      <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-28 w-[74px] shrink-0 rounded-lg object-cover shadow", entry.status === "abandoned" && "opacity-60")} fallbackClassName="h-28 w-[74px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-5 w-5" />
+      <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-24 w-16 shrink-0 rounded-md object-cover shadow", entry.status === "abandoned" && "opacity-60")} fallbackClassName="h-24 w-16 shrink-0 rounded-md bg-primary/15" iconClassName="h-5 w-5" />
       <div className="min-w-0 flex-1 py-0.5">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-2 font-display text-base font-semibold leading-tight">{entry.title}</h3>
+          <h3 className="line-clamp-2 font-display text-sm font-semibold leading-tight">{entry.title}</h3>
           {entry.reread && <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Relectura" />}
         </div>
         <p className="truncate text-xs text-muted-foreground">{entry.author}</p>
@@ -670,11 +670,11 @@ export default function LibraryPage() {
 
   const renderEntries = (entries: LibraryEntry[]) =>
     viewMode === "covers" ? (
-      <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
         {entries.map((entry) => <CoverTile key={entry.id} entry={entry} onOpen={() => setOpenEntryId(entry.id)} />)}
       </div>
     ) : (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {entries.map((entry) => <RowCard key={entry.id} entry={entry} onOpen={() => setOpenEntryId(entry.id)} />)}
       </div>
     );
@@ -754,18 +754,18 @@ export default function LibraryPage() {
       >
         <div className="space-y-5">
           {!loading && finishedReadingsCount > 0 && (
-            <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 border-t border-border/40 pt-4 lg:grid-cols-4">
               {[
                 { icon: BookCheck, value: <>{finishedReadingsCount}</>, label: `lecturas terminadas${yearRereads.length > 0 ? ` · ${yearRereads.length} ${yearRereads.length === 1 ? "relectura" : "relecturas"}` : ""}` },
                 { icon: FileText, value: <>{totalPages.toLocaleString("es-ES")}</>, label: "páginas vividas" },
                 { icon: Layers, value: <>{digitalCount} <span className="text-muted-foreground/50">·</span> {physicalCount}</>, label: "digitales · físicos" },
                 { icon: Wallet, value: <>{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</>, label: "invertidos en historias" },
               ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-background/40 p-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
+                <div key={label} className="flex items-center gap-2.5 rounded-xl border border-border/40 bg-background/40 px-3 py-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"><Icon className="h-4 w-4" /></span>
                   <div className="min-w-0">
-                    <p className="font-display text-2xl font-semibold leading-none">{value}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+                    <p className="font-display text-lg font-semibold leading-none">{value}</p>
+                    <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{label}</p>
                   </div>
                 </div>
               ))}
@@ -838,7 +838,7 @@ export default function LibraryPage() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
           {Array.from({ length: 12 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3] rounded-xl" />)}
         </div>
       ) : filtered.length === 0 ? (
