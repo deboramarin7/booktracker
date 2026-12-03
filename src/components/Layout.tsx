@@ -62,7 +62,8 @@ function NavItem({ to, label, icon, onClick, badge }: { to: string; label: strin
       }
     >
       {icon}
-      {label}
+      {/* Misma letra que los títulos (según el estilo elegido en el perfil) */}
+      <span className="font-display text-[15px] font-semibold tracking-wide">{label}</span>
       {!!badge && (
         <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-white" aria-label={`${badge} solicitudes pendientes`}>{badge}</span>
       )}
