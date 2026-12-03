@@ -213,9 +213,9 @@ export default function Advent() {
               <div className="space-y-3 p-6 text-center">
                 <DialogTitle className="sr-only">Día {showDay} del calendario de adviento: {current.book}</DialogTitle>
                 <DialogDescription asChild>
-                  <blockquote className={cn("font-display leading-snug text-foreground", current.text.length > 160 ? "text-base" : "text-xl")}>«{current.text}»</blockquote>
+                  <blockquote className={cn("italic leading-relaxed text-foreground", current.text.length > 160 ? "text-[15px]" : "text-lg")}>«{current.text}»</blockquote>
                 </DialogDescription>
-                <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{current.book} · {current.author}</p>
+                <p className="font-display text-sm font-semibold text-primary">{current.book}<span className="font-sans font-normal text-muted-foreground"> · {current.author}</span></p>
               </div>
             </div>
           )}
