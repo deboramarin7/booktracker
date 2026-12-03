@@ -1,4 +1,4 @@
-import { useState, Suspense } from "react";
+import { useState, Suspense, lazy } from "react";
 import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link } from "react-router-dom";
@@ -25,8 +25,9 @@ import { SeasonalBackground } from "@/components/SeasonalBackground";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
-import { EditBookDialog } from "@/components/EditBookDialog";
-import { ProfileDialog } from "@/components/ProfileDialog";
+// Ventanas que solo se abren a veces: se descargan cuando hacen falta.
+const EditBookDialog = lazy(() => import("@/components/EditBookDialog").then((m) => ({ default: m.EditBookDialog })));
+const ProfileDialog = lazy(() => import("@/components/ProfileDialog").then((m) => ({ default: m.ProfileDialog })));
 import { useAppearanceSync } from "@/hooks/useAppearanceSync";
 import { useBirthdayGreeting } from "@/hooks/useBirthdayGreeting";
 import { useProfile } from "@/hooks/useProfile";
@@ -205,6 +206,7 @@ export default function Layout() {
 
         {/* Edit dialog from search */}
         {searchEditBook && (
+          <Suspense fallback={null}>
           <EditBookDialog
             book={searchEditBook}
             open={!!searchEditBook}
@@ -214,12 +216,17 @@ export default function Layout() {
               setSearchEditBook(null);
             }}
           />
+          </Suspense>
         )}
 
       </div>
 
       {/* Profile Modal - FUERA del sidebar para que se centre en pantalla */}
-      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
+      {profileOpen && (
+        <Suspense fallback={null}>
+          <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
+        </Suspense>
+      )}
 
     </BooksContext.Provider>
   );
