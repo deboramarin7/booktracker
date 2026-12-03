@@ -44,6 +44,10 @@ const sections: Section[] = [
         text: "«Estoy leyendo» lo guarda para que sigas tu progreso, «Ya lo terminé» te deja poner fechas y valoración, y «Quiero leerlo» lo manda directamente a tu Wish List."
       },
       {
+        title: "Lo que estás leyendo",
+        text: "Los libros que estás leyendo salen en la tarjeta «Leyendo ahora», a la derecha del título (en el móvil, debajo de «Añadir libro»). Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo solo muestra los terminados y los abandonados."
+      },
+      {
         title: "La ficha del libro",
         text: "Pulsa una portada para abrir su ficha: datos, tu reseña, tus relecturas y botones para editar, marcarlo como abandonado, devolverlo a la Wish List, empezar una relectura o eliminarlo. Con las flechas del teclado pasas al libro anterior o siguiente."
       },
@@ -116,7 +120,7 @@ const sections: Section[] = [
       },
       {
         title: "Empezar a leer",
-        text: "Abre el libro y pulsa «Empezar a leer»: pasa a tu Biblioteca como «Leyendo» y sale de la Wish List."
+        text: "Abre el libro y pulsa «Empezar a leer»: aparece en la tarjeta «Leyendo ahora» de tu Biblioteca y sale de la Wish List."
       }
     ],
     tips: [
