@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { saveAppearance, type Appearance } from "@/hooks/useAppearanceSync";
 import { downloadMyData, deleteMyAccount } from "@/lib/account";
+import { useChristmasDecor } from "@/components/ChristmasDecor";
+import { Switch } from "@/components/ui/switch";
 import { getMyUsername, isUsernameAvailable, normalizeUsername, saveUsername, USERNAME_RE } from "@/hooks/useReaders";
 
 interface ProfileDialogProps {
@@ -48,6 +50,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const [birthday, setBirthday] = useState("");
   const [avatarPreview, setAvatarPreview] = useState("");
   const [motto, setMotto] = useState("");
+  const xmas = useChristmasDecor();
   // @usuario de Lectores: undefined = cargando, null = aún no tiene
   const [currentUsername, setCurrentUsername] = useState<string | null | undefined>(undefined);
   const [usernameInput, setUsernameInput] = useState("");
@@ -402,6 +405,16 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   </button>
                 </div>
               </section>
+
+              {xmas.inSeason && (
+                <section className={`${sectionClass} flex items-center justify-between gap-3`}>
+                  <label htmlFor="xmas-decor" className="min-w-0">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">🎄 Decoración navideña</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Luces, nieve y detalles de Navidad hasta el 6 de enero. Se aplica al momento.</span>
+                  </label>
+                  <Switch id="xmas-decor" checked={xmas.on} onCheckedChange={xmas.toggle} />
+                </section>
+              )}
             </TabsContent>
 
             {/* ── CUENTA ── */}

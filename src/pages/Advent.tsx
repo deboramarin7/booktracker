@@ -6,6 +6,11 @@ import { useBooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { getBookYear } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// La tabla del adviento aún no está en los tipos generados.
+const db = supabase as unknown as SupabaseClient;
 
 /** El calendario solo se muestra en diciembre. */
 export const isAdventMonth = (date = new Date()) => date.getMonth() === 11;
@@ -74,6 +79,25 @@ export default function Advent() {
     try { localStorage.setItem(key, JSON.stringify(opened)); } catch { /* sin almacenamiento */ }
   }, [key, opened]);
 
+  // Las casillas se guardan en la cuenta: se juntan con las de este dispositivo
+  // (y las que solo estaban aquí se suben).
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    db.from("advent_opened").select("day").eq("user_id", user.id).eq("year", year).then(({ data, error }) => {
+      if (cancelled || error) return;
+      const remote = ((data as { day: number }[]) ?? []).map((r) => r.day);
+      setOpened((local) => {
+        const missing = local.filter((d) => !remote.includes(d));
+        if (missing.length) {
+          db.from("advent_opened").upsert(missing.map((day) => ({ user_id: user.id, year, day })), { ignoreDuplicates: true }).then(() => undefined);
+        }
+        return [...new Set([...local, ...remote])];
+      });
+    });
+    return () => { cancelled = true; };
+  }, [user, year]);
+
   const finishedThisYear = useMemo(
     () => books.filter((b) => b.status === "finished" && getBookYear(b) === year).length,
     [books, year]
@@ -85,7 +109,10 @@ export default function Advent() {
       window.setTimeout(() => setShake(null), 500);
       return;
     }
-    if (!opened.includes(day)) setOpened((prev) => [...prev, day]);
+    if (!opened.includes(day)) {
+      setOpened((prev) => [...prev, day]);
+      if (user) db.from("advent_opened").upsert({ user_id: user.id, year, day }, { ignoreDuplicates: true }).then(() => undefined);
+    }
     // Deja ver cómo se abre la puertecita antes de mostrar la sorpresa.
     window.setTimeout(() => setShowDay(day), opened.includes(day) ? 0 : 650);
   };
@@ -158,7 +185,7 @@ export default function Advent() {
             );
           })}
         </div>
-        <p className="mt-4 text-center text-xs text-muted-foreground">Las casillas que abres se recuerdan en este dispositivo.</p>
+        <p className="mt-4 text-center text-xs text-muted-foreground">Las casillas que abres se guardan en tu cuenta.</p>
       </div>
 
       <Dialog open={!!current} onOpenChange={(v) => !v && setShowDay(null)}>

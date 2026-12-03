@@ -16,6 +16,7 @@ import {
   CalendarCheck,
   UserRound,
   UsersRound,
+  Gift,
 } from "lucide-react";
 
 interface Section {
@@ -186,7 +187,8 @@ const sections: Section[] = [
     ],
     tips: [
       "Pulsa una categoría (Constancia, Volumen…) para ver solo esos logros.",
-      "Pon tu cumpleaños en el perfil para poder conseguir «Lectura de cumpleaños»."
+      "Pon tu cumpleaños en el perfil para poder conseguir «Lectura de cumpleaños».",
+      "En Navidad aparece el logro de temporada «Lectura bajo el árbol»: termina un libro entre el 24 de diciembre y el 6 de enero."
     ]
   },
   {
@@ -229,6 +231,10 @@ const sections: Section[] = [
       {
         title: "Compartir",
         text: "El botón de compartir crea una imagen con el resumen del año para que la publiques donde quieras."
+      },
+      {
+        title: "Tu año lector",
+        text: "Un resumen animado de tu año, pantalla a pantalla: libros y páginas, tu mes más lector, tu género, tu autora o autor del año, tus récords, tus 5 estrellas y tu libro del año. El del año en curso se desbloquea el 26 de diciembre; los de años anteriores se pueden ver siempre. Toca a la derecha para avanzar y a la izquierda para volver."
       }
     ],
   },
@@ -264,6 +270,26 @@ const sections: Section[] = [
     ]
   },
   {
+    id: "navidad",
+    icon: <Gift className="h-5 w-5" />,
+    title: "Navidad en Book Tracker",
+    description: "Del 1 de diciembre al 6 de enero la web se viste de fiesta.",
+    steps: [
+      {
+        title: "Calendario de adviento",
+        text: "En diciembre aparece «Adviento» en el menú: 25 casillas, una por día, con una frase lectora y una pequeña animación. Las de días que aún no han llegado están cerradas. Las que abres se guardan en tu cuenta."
+      },
+      {
+        title: "Decoración",
+        text: "Luces y copos de nieve en las cabeceras, una estantería con nieve, acebo, guirnaldas y arbolito, y un gorrito de Papá Noel en el logo. Se quita sola el 7 de enero, y puedes apagarla antes en Perfil → Apariencia."
+      },
+      {
+        title: "Felicitaciones",
+        text: "El 24, el 25 y el 31 de diciembre, al entrar te recibe una felicitación con confeti. La de Nochevieja te dice cuántos libros has terminado en el año."
+      }
+    ],
+  },
+  {
     id: "perfil",
     icon: <UserRound className="h-5 w-5" />,
     title: "Tu perfil",
@@ -279,7 +305,7 @@ const sections: Section[] = [
       },
       {
         title: "Apariencia",
-        text: "El color de tu biblioteca y el estilo de los títulos: Editorial, Fantasía o Suave."
+        text: "El color de tu biblioteca, el estilo de los títulos (Editorial, Fantasía o Suave), el modo claro u oscuro y, en Navidad, la decoración navideña."
       },
       {
         title: "Cuenta",

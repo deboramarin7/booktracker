@@ -429,18 +429,6 @@ export default function Shelves() {
             {groupBySaga ? "Agrupado por saga" : "Agrupar por saga"}
           </button>
 
-          {xmas.inSeason && (
-            <button
-              type="button"
-              onClick={xmas.toggle}
-              aria-pressed={xmas.on}
-              title={xmas.on ? "Quitar la decoración navideña" : "Poner la decoración navideña"}
-              className={cn("flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition-colors",
-                xmas.on ? "border-primary/40 bg-primary/15 text-primary" : "border-border/50 bg-background/50 text-muted-foreground hover:text-foreground")}
-            >
-              <span aria-hidden="true">🎄</span>Navidad
-            </button>
-          )}
 
           <div className="flex rounded-xl border border-border/50 bg-background/50 p-1" role="group" aria-label="Vista">
             <button type="button" onClick={() => changeView("covers")} aria-pressed={view === "covers"} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", view === "covers" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><ImageIcon className="h-3.5 w-3.5" />Portadas</button>
