@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveAppearance, type Appearance } from "@/hooks/useAppearanceSync";
 import { downloadMyData, deleteMyAccount } from "@/lib/account";
 import { useChristmasDecor } from "@/components/ChristmasDecor";
+import { SEASON_LABELS, useSeasonalBackground } from "@/components/SeasonalBackground";
 import { Switch } from "@/components/ui/switch";
 import { getMyUsername, isUsernameAvailable, normalizeUsername, saveUsername, USERNAME_RE } from "@/hooks/useReaders";
 
@@ -51,6 +52,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const [avatarPreview, setAvatarPreview] = useState("");
   const [motto, setMotto] = useState("");
   const xmas = useChristmasDecor();
+  const seasonBg = useSeasonalBackground();
   // @usuario de Lectores: undefined = cargando, null = aún no tiene
   const [currentUsername, setCurrentUsername] = useState<string | null | undefined>(undefined);
   const [usernameInput, setUsernameInput] = useState("");
@@ -404,6 +406,14 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     <Moon className="h-3.5 w-3.5" />Oscuro
                   </button>
                 </div>
+              </section>
+
+              <section className={`${sectionClass} flex items-center justify-between gap-3`}>
+                <label htmlFor="season-bg" className="min-w-0">
+                  <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Fondo de temporada</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">Un fondo suave que cambia con cada estación. Ahora: {SEASON_LABELS[seasonBg.season]}.</span>
+                </label>
+                <Switch id="season-bg" checked={seasonBg.on} onCheckedChange={seasonBg.toggle} />
               </section>
 
               {xmas.inSeason && (

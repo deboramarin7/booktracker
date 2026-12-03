@@ -21,6 +21,7 @@ import {
 import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
 import { SantaHat } from "@/components/ChristmasDecor";
 import { HolidayGreeting } from "@/components/HolidayGreeting";
+import { SeasonalBackground } from "@/components/SeasonalBackground";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -158,6 +159,7 @@ export default function Layout() {
     <BooksContext.Provider value={{ books, loading, addBook, addBooksInBatch, updateBook, deleteBook, addWishItem }}>
       <div className="min-h-screen bg-background">
         <HolidayGreeting name={profile.displayName} />
+        <SeasonalBackground />
 
         {/* Desktop Sidebar */}
         <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:block lg:w-64 lg:overflow-y-auto lg:border-r border-border bg-card">
@@ -189,7 +191,7 @@ export default function Layout() {
         </header>
 
         {/* Main Content */}
-        <div className="lg:pl-64">
+        <div className="relative z-[1] lg:pl-64">
           <main className="px-4 py-6 md:px-8 md:py-8">
             {/* La barra lateral se queda mientras se descarga la página. */}
             <Suspense
