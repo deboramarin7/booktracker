@@ -39,6 +39,7 @@ const Achievements = lazyPage(() => import("./pages/Achievements"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"));
 const Help = lazyPage(() => import("./pages/Help"));
 const Readers = lazyPage(() => import("./pages/Readers"));
+const Advent = lazyPage(() => import("./pages/Advent"));
 const ReaderProfile = lazyPage(() => import("./pages/ReaderProfile"));
 const MonthlyChallenges = lazyPage(() => import("./pages/MonthlyChallenges"));
 
@@ -78,6 +79,7 @@ function ProtectedRoutes() {
         <Route path="retos" element={<MonthlyChallenges />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="ayuda" element={<Help />} />
+        <Route path="adviento" element={<Advent />} />
         <Route path="lectores" element={<Readers />} />
         <Route path="lectores/:username" element={<ReaderProfile />} />
         {/* Cualquier dirección desconocida vuelve a la Biblioteca en vez de quedarse en negro. */}

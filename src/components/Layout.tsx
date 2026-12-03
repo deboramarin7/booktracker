@@ -16,6 +16,7 @@ import {
   LogOut,
   CalendarCheck,
   UsersRound,
+  Gift,
 } from "lucide-react";
 import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
 import { useBooks } from "@/hooks/useBooks";
@@ -92,9 +93,13 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
 
       {/* Nav */}
       <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-        {navLinks.map((link) => (
-          <NavItem key={link.to} {...link} onClick={onNavClick} badge={link.to === "/lectores" ? pendingRequests : undefined} />
-        ))}
+        {navLinks.flatMap((link) => [
+          // «Adviento» solo aparece en diciembre, justo antes de Ayuda.
+          ...(link.to === "/ayuda" && new Date().getMonth() === 11
+            ? [<NavItem key="/adviento" to="/adviento" label="Adviento" icon={<Gift className="h-5 w-5" />} onClick={onNavClick} />]
+            : []),
+          <NavItem key={link.to} {...link} onClick={onNavClick} badge={link.to === "/lectores" ? pendingRequests : undefined} />,
+        ])}
       </nav>
 
       {/* Perfil y cerrar sesión */}
