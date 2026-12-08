@@ -442,7 +442,7 @@ export default function Help() {
             />
             {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
           </label>
-          <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-4 sm:grid-cols-3">
             {[
               { icon: <BookOpen className="h-4 w-4" />, label: "Registra libros", desc: "Leyendo, terminados o en tu Wish List" },
               { icon: <Star className="h-4 w-4" />, label: "Valora y reseña", desc: "Guarda tus opiniones" },

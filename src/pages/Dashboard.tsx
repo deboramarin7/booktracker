@@ -325,7 +325,7 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
           })}
         </div>
 
-        <div className="mt-6 grid gap-5 border-t border-border/35 pt-5 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 border-t border-border/35 pt-4 lg:grid-cols-3">
           <div>
             <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">1 · Semifinales</p><span className="text-xs text-primary">{semifinalists.length}/4</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Elige tus cuatro favoritos del mes.</p>

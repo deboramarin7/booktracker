@@ -30,7 +30,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, c
   const xmas = useChristmasDecor();
   return (
     <section
-      className={cn("relative overflow-clip rounded-3xl border border-primary/20 bg-card shadow-[0_18px_70px_rgba(0,0,0,0.18)]", compact ? "px-5 py-5 sm:px-6" : "px-5 py-7 sm:p-8")}
+      className={cn("relative overflow-clip rounded-3xl border border-primary/20 bg-card shadow-[0_18px_70px_rgba(0,0,0,0.18)]", compact ? "px-5 py-4 sm:px-6" : "px-5 py-5 sm:px-7 sm:py-6")}
       style={hue !== undefined ? { borderColor: `hsl(${hue} 70% 55% / 0.3)` } : undefined}
     >
       {hue !== undefined ? (
@@ -50,21 +50,21 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, c
         </>
       )}
       <div className="relative">
-        <div className={cn("flex flex-col gap-5", aside ? "lg:flex-row lg:items-start lg:justify-between lg:gap-8" : "xl:flex-row xl:items-end xl:justify-between")}>
+        <div className={cn("flex flex-col gap-4", aside ? "lg:flex-row lg:items-start lg:justify-between lg:gap-8" : "xl:flex-row xl:items-end xl:justify-between")}>
           <div className={cn("min-w-0 max-w-2xl", aside ? "lg:flex-1" : "xl:flex-1")}>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <Icon className="h-3.5 w-3.5" /> {eyebrow}
             </p>
-            <h2 className={cn("font-display font-semibold tracking-tight", compact ? "mt-2 text-2xl sm:text-3xl" : "mt-3 text-4xl sm:text-5xl")}>{title}</h2>
+            <h2 className={cn("font-display font-semibold tracking-tight", compact ? "mt-1.5 text-2xl sm:text-3xl" : "mt-2 text-3xl sm:text-4xl")}>{title}</h2>
             {description && (
-              <div className={cn("max-w-xl text-sm leading-6 text-muted-foreground", compact ? "mt-2" : "mt-3 sm:text-base")}>{description}</div>
+              <div className={cn("max-w-xl text-sm leading-6 text-muted-foreground", compact ? "mt-1.5" : "mt-2")}>{description}</div>
             )}
-            {aside && actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
+            {aside && actions && <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
           {!aside && actions && <div className="flex flex-wrap items-center gap-2 xl:justify-end">{actions}</div>}
           {aside && <div className="w-full shrink-0 lg:w-[300px]">{aside}</div>}
         </div>
-        {children && <div className={compact ? "mt-4" : "mt-6"}>{children}</div>}
+        {children && <div className={compact ? "mt-3" : "mt-4"}>{children}</div>}
       </div>
     </section>
   );

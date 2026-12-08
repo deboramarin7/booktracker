@@ -716,7 +716,7 @@ export default function LibraryPage() {
         eyebrow={myUsername ? `@${myUsername}` : "Mi perfil"}
         title={
           <span className="flex items-center gap-4">
-            <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || myUsername || "?"} className="h-14 w-14 text-xl sm:h-16 sm:w-16" />
+            <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || myUsername || "?"} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
             <span className="min-w-0 break-words">{profile.displayName || "Mi perfil"}</span>
           </span>
         }

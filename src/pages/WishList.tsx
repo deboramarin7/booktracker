@@ -426,17 +426,17 @@ export default function WishList() {
           </>
         }
       >
-        <div className="space-y-5">
-          <label className="flex h-12 max-w-2xl items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
+        <div className="space-y-3">
+          <label className="flex h-10 max-w-2xl items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
             <Search className="h-5 w-5 text-muted-foreground" />
             <input placeholder="Busca por título, autor o saga" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" aria-label="Buscar en Wish List" />
             {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
           </label>
-          <div className="grid grid-cols-2 gap-3 border-t border-border/40 pt-5 sm:grid-cols-4">
-            <div><p className="font-display text-2xl font-semibold">{items.length}</p><p className="text-xs text-muted-foreground">por descubrir</p></div>
-            <div><p className="font-display text-2xl font-semibold text-primary">{mustReadCount}</p><p className="text-xs text-muted-foreground">must read</p></div>
-            <div><p className="font-display text-2xl font-semibold">{ownedCount}</p><p className="text-xs text-muted-foreground">ya contigo</p></div>
-            <div><p className="font-display text-2xl font-semibold">{pendingPages.toLocaleString("es-ES")}</p><p className="text-xs text-muted-foreground">páginas por leer</p></div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border/40 pt-3 text-sm text-muted-foreground">
+            <span><strong className="font-display text-lg font-semibold text-foreground">{items.length}</strong> por descubrir</span>
+            <span><strong className="font-display text-lg font-semibold text-primary">{mustReadCount}</strong> must read</span>
+            <span><strong className="font-display text-lg font-semibold text-foreground">{ownedCount}</strong> ya contigo</span>
+            <span><strong className="font-display text-lg font-semibold text-foreground">{pendingPages.toLocaleString("es-ES")}</strong> páginas por leer</span>
           </div>
         </div>
       </PageHeader>

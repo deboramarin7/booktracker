@@ -55,7 +55,7 @@ export default function MonthlyChallenges() {
           </div>
         </>}
       >
-        <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-4 sm:grid-cols-3">
           <Stat label="Metas cumplidas" value={`${summary.monthsCompleted}`} suffix={`/ ${summary.monthsWithGoal} meses`} />
           <Stat
             label={current ? `${current.name} (este mes)` : "Este mes"}
