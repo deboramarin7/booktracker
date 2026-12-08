@@ -76,7 +76,6 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
   const { profile } = useProfile();
   const pendingRequests = usePendingRequests();
 
-  const displayName = profile.displayName || user?.email?.split("@")[0] || "";
   const initials = profile.displayName
     ? profile.displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
     : user?.email?.charAt(0).toUpperCase() || "?";
@@ -102,44 +101,21 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
           ...(link.to === "/ayuda" && new Date().getMonth() === 11
             ? [<NavItem key="/adviento" to="/adviento" label="Adviento" icon={<Gift className="h-5 w-5" />} onClick={onNavClick} />]
             : []),
-          <NavItem key={link.to} {...link} onClick={onNavClick} />,
+          <NavItem
+            key={link.to}
+            {...link}
+            // «Mi perfil» lleva tu foto y el aviso de solicitudes para seguirte.
+            icon={link.to === "/perfil" ? (profile.avatarUrl
+              ? <img src={profile.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover ring-1 ring-border" />
+              : <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/20 text-[9px] font-semibold text-primary">{initials}</span>) : link.icon}
+            badge={link.to === "/perfil" ? pendingRequests : undefined}
+            onClick={onNavClick}
+          />,
         ])}
       </nav>
 
       {/* Perfil y cerrar sesión */}
-      <div className="border-t border-border px-3 py-4 shrink-0">
-        <NavLink
-          to="/perfil"
-          onClick={onNavClick}
-          title="Mi perfil"
-          className={({ isActive }) => cn(
-            "w-full flex items-center gap-3 mb-3 p-2 rounded-[var(--radius)] hover:bg-muted transition-colors group",
-            isActive && "bg-primary/10 ring-1 ring-primary/30",
-          )}
-        >
-          <span className="relative flex-shrink-0">
-          {profile.avatarUrl ? (
-            <img
-              src={profile.avatarUrl}
-              alt={displayName}
-              className="w-9 h-9 rounded-full object-cover border border-border flex-shrink-0"
-            />
-          ) : (
-            <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-              <span className="text-sm font-semibold text-primary">{initials}</span>
-            </div>
-          )}
-          {!!pendingRequests && (
-            <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white ring-2 ring-card" aria-label={`${pendingRequests} solicitudes para seguirte`}>{pendingRequests}</span>
-          )}
-          </span>
-          <div className="flex-1 min-w-0 text-left">
-            <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
-            {profile.motto
-              ? <p className="text-[11px] italic text-muted-foreground truncate" title={profile.motto}>«{profile.motto}»</p>
-              : <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>}
-          </div>
-        </NavLink>
+      <div className="border-t border-border px-3 py-3 shrink-0">
         <button
           onClick={signOut}
           className="w-full flex items-center gap-3 rounded-[var(--radius)] px-3 py-2 text-sm text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-all"
