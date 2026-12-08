@@ -33,7 +33,7 @@ const sections: Section[] = [
     id: "biblioteca",
     icon: <BookOpen className="h-5 w-5" />,
     title: "Mi perfil: tu biblioteca",
-    description: "El corazón de la app. «Mi perfil» es tu página principal: tu foto, tus cifras y, en la pestaña «Libros», los que estás leyendo, los que has terminado y los que dejaste a medias.",
+    description: "El corazón de la app. «Mi perfil» es tu página principal: arriba tu foto, tu nombre y la línea «libros · seguidores · siguiendo», tu frase, lo que estás leyendo y tu objetivo del año; debajo, en la pestaña «Libros», los que has terminado y los que dejaste a medias.",
     steps: [
       {
         title: "Añadir un libro",
@@ -45,7 +45,7 @@ const sections: Section[] = [
       },
       {
         title: "Lo que estás leyendo",
-        text: "Los libros que estás leyendo salen en la tarjeta «Leyendo ahora», a la derecha del título (en el móvil, debajo de «Añadir libro»). Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo solo muestra los terminados y los abandonados."
+        text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo solo muestra los terminados y los abandonados."
       },
       {
         title: "La ficha del libro",
@@ -178,7 +178,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Logros automáticos",
-        text: "Hay tres familias: Constancia (rachas y días leídos), Volumen (libros y páginas del año) y Exploración (géneros, autores, sagas y formatos). Se calculan solos para el año que elijas."
+        text: "Hay tres familias: Constancia (rachas y días leídos), Volumen (libros y páginas del año, contando también las relecturas) y Exploración (géneros, autores, sagas y formatos). Se calculan solos para el año que elijas."
       },
       {
         title: "Tu próximo logro",
@@ -270,7 +270,7 @@ const sections: Section[] = [
       }
     ],
     tips: [
-      "En tu perfil ves cuántos te siguen y a cuántos sigues; pulsa las cifras para ver la lista. «Cómo me ven» te enseña tu perfil tal como lo ven tus seguidores."
+      "Debajo de tu nombre ves cuántos te siguen y a cuántos sigues; pulsa las cifras para ver la lista. El botón del ojo, junto a «Añadir libro», te enseña tu perfil tal como lo ven tus seguidores."
     ]
   },
   {
@@ -285,7 +285,7 @@ const sections: Section[] = [
       },
       {
         title: "Decoración",
-        text: "Luces y copos de nieve en las cabeceras, una estantería con nieve, acebo, guirnaldas y arbolito, y un gorrito de Papá Noel en el logo. Se quita sola el 7 de enero, y puedes apagarla antes en Perfil → Apariencia."
+        text: "Luces y copos de nieve en las cabeceras, una estantería con nieve, acebo, guirnaldas y arbolito, y un gorrito de Papá Noel en el logo. Se quita sola el 7 de enero, y puedes apagarla antes en Ajustes → Apariencia."
       },
       {
         title: "Felicitaciones",
@@ -297,7 +297,7 @@ const sections: Section[] = [
     id: "perfil",
     icon: <UserRound className="h-5 w-5" />,
     title: "Ajustes",
-    description: "En tu perfil, el botón «Ajustes» abre la ventana para personalizar Book Tracker.",
+    description: "En tu perfil, el botón de la rueda (junto a «Añadir libro») abre los ajustes para personalizar Book Tracker.",
     steps: [
       {
         title: "Perfil",
