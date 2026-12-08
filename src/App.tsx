@@ -38,7 +38,6 @@ const ReadingHabits = lazyPage(() => import("./pages/ReadingHabits"));
 const Achievements = lazyPage(() => import("./pages/Achievements"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"));
 const Help = lazyPage(() => import("./pages/Help"));
-const Readers = lazyPage(() => import("./pages/Readers"));
 const Advent = lazyPage(() => import("./pages/Advent"));
 const ReaderProfile = lazyPage(() => import("./pages/ReaderProfile"));
 const MonthlyChallenges = lazyPage(() => import("./pages/MonthlyChallenges"));
@@ -69,8 +68,9 @@ function ProtectedRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<Navigate to="/biblioteca" replace />} />
-        <Route path="biblioteca" element={<Library />} />
+        <Route index element={<Navigate to="/perfil" replace />} />
+        <Route path="perfil" element={<Library />} />
+        <Route path="biblioteca" element={<Navigate to="/perfil" replace />} />
         <Route path="autores-sagas" element={<AuthorsSagas />} />
         <Route path="wishlist" element={<WishList />} />
         <Route path="estanterias" element={<Shelves />} />
@@ -80,11 +80,10 @@ function ProtectedRoutes() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="ayuda" element={<Help />} />
         <Route path="adviento" element={<Advent />} />
-        <Route path="perfil" element={<Readers />} />
-        <Route path="lectores" element={<Navigate to="/perfil" replace />} />
+        <Route path="lectores" element={<Navigate to="/perfil?tab=lectores" replace />} />
         <Route path="lectores/:username" element={<ReaderProfile />} />
-        {/* Cualquier dirección desconocida vuelve a la Biblioteca en vez de quedarse en negro. */}
-        <Route path="*" element={<Navigate to="/biblioteca" replace />} />
+        {/* Cualquier dirección desconocida vuelve al perfil en vez de quedarse en negro. */}
+        <Route path="*" element={<Navigate to="/perfil" replace />} />
       </Route>
     </Routes>
   );

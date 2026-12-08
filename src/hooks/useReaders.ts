@@ -153,6 +153,11 @@ export function useMyReader() {
   }, [user]);
 
   useEffect(() => { reload(); }, [reload]);
+  // Si en otra parte de la web cambia algo (aceptar, seguir…), se recarga.
+  useEffect(() => {
+    window.addEventListener("readers-changed", reload);
+    return () => window.removeEventListener("readers-changed", reload);
+  }, [reload]);
 
   return { userId: user?.id ?? null, username, connections, available, reload };
 }

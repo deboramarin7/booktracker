@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
-  Library,
+  UserRound,
   Users,
   Heart,
   BookMarked,
@@ -37,7 +37,7 @@ import { Button } from "@/components/ui/button";
 
 
 const navLinks = [
-  { to: "/biblioteca", label: "Biblioteca", icon: <Library className="h-5 w-5" /> },
+  { to: "/perfil", label: "Mi perfil", icon: <UserRound className="h-5 w-5" /> },
   { to: "/autores-sagas", label: "Autores y Sagas", icon: <Users className="h-5 w-5" /> },
   { to: "/wishlist", label: "Wish List", icon: <Heart className="h-5 w-5" /> },
   { to: "/estanterias", label: "Estantería", icon: <BookMarked className="h-5 w-5" /> },
@@ -182,7 +182,7 @@ export default function Layout() {
 
         {/* Mobile Header */}
         <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between px-4 border-b border-border bg-card/95 backdrop-blur-sm">
-          <Link to="/biblioteca" className="flex items-center gap-2 min-w-0">
+          <Link to="/perfil" className="flex items-center gap-2 min-w-0">
             <div className="relative flex-shrink-0">
               <BrandLogo size={28} />
               <SantaHat size={19} className="-left-2 -top-3 -rotate-[20deg]" />

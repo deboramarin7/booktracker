@@ -16,19 +16,19 @@ export default function AuthCallback() {
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) { navigate("/auth", { replace: true }); return; }
-        navigate("/biblioteca", { replace: true });
+        navigate("/perfil", { replace: true });
         return;
       }
 
       if (token_hash && type) {
         const { error } = await supabase.auth.verifyOtp({ token_hash, type: type as EmailOtpType });
         if (error) { navigate("/auth", { replace: true }); return; }
-        navigate("/biblioteca", { replace: true });
+        navigate("/perfil", { replace: true });
         return;
       }
 
       const { data } = await supabase.auth.getSession();
-      if (data.session) navigate("/biblioteca", { replace: true });
+      if (data.session) navigate("/perfil", { replace: true });
       else navigate("/auth", { replace: true });
     };
 

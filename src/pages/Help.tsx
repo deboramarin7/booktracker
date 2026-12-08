@@ -32,8 +32,8 @@ const sections: Section[] = [
   {
     id: "biblioteca",
     icon: <BookOpen className="h-5 w-5" />,
-    title: "Mi Biblioteca",
-    description: "El corazón de la app: los libros que estás leyendo, los que has terminado y los que dejaste a medias.",
+    title: "Mi perfil: tu biblioteca",
+    description: "El corazón de la app. «Mi perfil» es tu página principal: tu foto, tus cifras y, en la pestaña «Libros», los que estás leyendo, los que has terminado y los que dejaste a medias.",
     steps: [
       {
         title: "Añadir un libro",
@@ -104,7 +104,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Añadir un deseo",
-        text: "En la Biblioteca, pulsa «Añadir libro» y elige «Quiero leerlo»: el libro irá directamente a tu Wish List."
+        text: "En tu perfil, pulsa «Añadir libro» y elige «Quiero leerlo»: el libro irá directamente a tu Wish List."
       },
       {
         title: "Estado y prioridad",
@@ -120,7 +120,7 @@ const sections: Section[] = [
       },
       {
         title: "Empezar a leer",
-        text: "Abre el libro y pulsa «Empezar a leer»: aparece en la tarjeta «Leyendo ahora» de tu Biblioteca y sale de la Wish List."
+        text: "Abre el libro y pulsa «Empezar a leer»: aparece en la tarjeta «Leyendo ahora» de tu perfil y sale de la Wish List."
       }
     ],
     tips: [
@@ -245,8 +245,8 @@ const sections: Section[] = [
   {
     id: "lectores",
     icon: <UsersRound className="h-5 w-5" />,
-    title: "Mi perfil y Lectores",
-    description: "Pulsa tu nombre, abajo en el menú, para ir a tu perfil: ahí están tus seguidores, a quién sigues y el buscador de lectores.",
+    title: "Lectores",
+    description: "En tu perfil, la pestaña «Lectores» tiene tus seguidores, a quién sigues, las solicitudes y el buscador de lectores.",
     steps: [
       {
         title: "Elige tu @usuario",
@@ -305,7 +305,7 @@ const sections: Section[] = [
       },
       {
         title: "Lectura",
-        text: "Tus géneros favoritos (salen los primeros al añadir un libro), el formato y la vista de la Biblioteca que prefieres y tu objetivo anual por defecto."
+        text: "Tus géneros favoritos (salen los primeros al añadir un libro), el formato y la vista de tus libros que prefieres y tu objetivo anual por defecto."
       },
       {
         title: "Apariencia",

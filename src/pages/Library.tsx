@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
-  SlidersHorizontal, Sparkles, RotateCcw, PauseCircle, PlayCircle, Heart, BookCheck, Layers, Wallet,
+  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, PlayCircle, Heart, BookCheck, Layers, Wallet,
   Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -29,6 +29,10 @@ import { RatingInput, StarRating } from "@/components/RatingStars";
 import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { formatRating } from "@/lib/rating";
 import { useToast } from "@/hooks/use-toast";
+import { Link, useSearchParams } from "react-router-dom";
+import { ReaderAvatar } from "@/components/ReaderAvatar";
+import { ReadersPanel } from "@/pages/Readers";
+import { useMyReader } from "@/hooks/useReaders";
 
 const MONTHS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -461,6 +465,20 @@ export default function LibraryPage() {
   const [yearFilter, setYearFilter] = useState<string>(String(currentYear));
   const [monthFilter, setMonthFilter] = useState<string>("all");
   const { profile } = useProfile();
+  // Perfil: pestañas «Libros» y «Lectores» (también desde /perfil?tab=lectores)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const profileTab: "libros" | "lectores" = searchParams.get("tab") === "lectores" ? "lectores" : "libros";
+  const setProfileTab = (t: "libros" | "lectores") => setSearchParams(t === "lectores" ? { tab: "lectores" } : {}, { replace: true });
+  const [readersTab, setReadersTab] = useState<"following" | "followers">("following");
+  const openReaders = (t: "following" | "followers") => {
+    setReadersTab(t);
+    setProfileTab("lectores");
+    window.setTimeout(() => document.getElementById("perfil-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const { username: myUsername, connections } = useMyReader();
+  const followersCount = connections.filter((c) => c.direction === "follower" && c.status === "accepted").length;
+  const followingCount = connections.filter((c) => c.direction === "following" && c.status === "accepted").length;
+  const pendingCount = connections.filter((c) => c.direction === "follower" && c.status === "pending").length;
   const [viewMode, setViewMode] = useState<ViewMode>(profile.preferences.defaultView);
   useEffect(() => { setViewMode(profile.preferences.defaultView); }, [profile.preferences.defaultView]);
   const [genreFilter, setGenreFilter] = useState<string>("all");
@@ -696,11 +714,25 @@ export default function LibraryPage() {
       <PageHeader
         hue={210}
         icon={Sparkles}
-        eyebrow="Tu rincón lector"
-        title="Mi Biblioteca"
-        description="Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."
+        eyebrow={myUsername ? `@${myUsername}` : "Mi perfil"}
+        title={
+          <span className="flex items-center gap-4">
+            <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || myUsername || "?"} className="h-14 w-14 text-xl sm:h-16 sm:w-16" />
+            <span className="min-w-0 break-words">{profile.displayName || "Mi perfil"}</span>
+          </span>
+        }
+        description={profile.motto ? <span className="italic">«{profile.motto}»</span> : "Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."}
         actions={<>
           <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={wishItems} onRemoveWish={deleteWish} />
+          <button type="button" onClick={() => window.dispatchEvent(new Event("open-profile-settings"))}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <Settings className="h-4 w-4" />Ajustes
+          </button>
+          {myUsername && (
+            <Link to={`/lectores/${myUsername}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+              <Eye className="h-4 w-4" />Cómo me ven
+            </Link>
+          )}
         </>}
         aside={currentReads.length > 0 ? (
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
@@ -765,6 +797,21 @@ export default function LibraryPage() {
         ) : undefined}
       >
         <div className="space-y-5">
+          {myUsername && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {([["followers", followersCount, followersCount === 1 ? "seguidor" : "seguidores"], ["following", followingCount, "siguiendo"]] as const).map(([id, n, label]) => (
+                <button key={id} type="button" onClick={() => openReaders(id)}
+                  className="rounded-xl border border-border/50 bg-background/50 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                  <span className="font-display text-base font-semibold text-foreground">{n}</span> {label}
+                </button>
+              ))}
+              {pendingCount > 0 && (
+                <button type="button" onClick={() => openReaders("followers")} className="rounded-xl bg-primary/15 px-3 py-1.5 font-medium text-primary hover:bg-primary/25">
+                  {pendingCount === 1 ? "1 solicitud nueva" : `${pendingCount} solicitudes nuevas`}
+                </button>
+              )}
+            </div>
+          )}
           {!loading && finishedReadingsCount > 0 && (
             <div className="grid grid-cols-2 gap-2.5 border-t border-border/40 pt-4 lg:grid-cols-4">
               {[
@@ -807,7 +854,21 @@ export default function LibraryPage() {
         </div>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/40 py-4">
+      <div id="perfil-pestanas" className="flex scroll-mt-4 gap-6 border-b border-border/50" role="tablist">
+        {([["libros", "Libros", BookOpen], ["lectores", "Lectores", UsersRound]] as const).map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={profileTab === id} onClick={() => setProfileTab(id)}
+            className={cn("-mb-px flex items-center gap-2 border-b-2 px-1 pb-3 font-display text-lg font-semibold transition-colors",
+              profileTab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <Icon className="h-4 w-4" />{label}
+            {id === "lectores" && pendingCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 font-sans text-[10px] font-bold text-white">{pendingCount}</span>}
+          </button>
+        ))}
+      </div>
+
+      {profileTab === "lectores" ? (
+        <ReadersPanel initialTab={readersTab} />
+      ) : (<>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-card p-1" role="group" aria-label="Cambiar vista">
           {[{ value: "covers", label: "Vista de portadas", icon: ImageIcon }, { value: "grid", label: "Vista detallada", icon: LayoutGrid }, { value: "spine", label: "Vista de lomos", icon: AlignJustify }].map(({ value, label, icon: Icon }) => (
             <button key={value} type="button" onClick={() => setViewMode(value as ViewMode)} aria-label={label} title={label} aria-pressed={viewMode === value} className={cn("rounded-lg p-2 transition-colors", viewMode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}><Icon className="h-4 w-4" /></button>
@@ -898,6 +959,8 @@ export default function LibraryPage() {
           ))}
         </div>
       )}
+
+      </>)}
 
       <BookDetailDialog
         entry={openEntry}

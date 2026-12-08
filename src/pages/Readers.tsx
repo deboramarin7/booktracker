@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AtSign, Check, Eye, Search, Settings, UserRound, Users, X } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { AtSign, Check, Search, UserRound, X } from "lucide-react";
 import { ReaderAvatar } from "@/components/ReaderAvatar";
 import { FollowButton } from "@/components/FollowButton";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
-import { useBooksContext } from "@/components/BooksContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
@@ -14,13 +12,13 @@ import {
   useMyReader, USERNAME_RE, type Connection, type ReaderSearchResult,
 } from "@/hooks/useReaders";
 
-export default function Readers() {
+/** Pestaña «Lectores» del perfil: buscador, solicitudes, a quién sigues y quién te sigue. */
+export function ReadersPanel({ initialTab = "following" }: { initialTab?: "following" | "followers" }) {
   const { userId, username, connections, available, reload } = useMyReader();
   const { profile } = useProfile();
   const { toast } = useToast();
-  const [tab, setTab] = useState<"following" | "followers">("following");
-  const { books } = useBooksContext();
-  const finishedCount = books.filter((b) => b.status === "finished").length;
+  const [tab, setTab] = useState<"following" | "followers">(initialTab);
+  useEffect(() => setTab(initialTab), [initialTab]);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReaderSearchResult[] | null>(null);
 
@@ -50,32 +48,8 @@ export default function Readers() {
   };
 
   return (
-    <div className="space-y-8 pb-8">
-      <PageHeader
-        hue={95}
-        icon={Users}
-        eyebrow={username ? `@${username}` : "Mi perfil"}
-        title={
-          <span className="flex items-center gap-4">
-            <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || username || "?"} className="h-14 w-14 text-xl sm:h-16 sm:w-16" />
-            <span className="min-w-0 break-words">{profile.displayName || "Mi perfil"}</span>
-          </span>
-        }
-        description={profile.motto ? <span className="italic">«{profile.motto}»</span> : "Sigue a otras personas para ver los libros que han terminado y sus reseñas. Solo ven tus lecturas quienes tú aceptas."}
-        actions={
-          <>
-            {username && (
-              <Link to={`/lectores/${username}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                <Eye className="h-4 w-4" />Cómo me ven
-              </Link>
-            )}
-            <button type="button" onClick={() => window.dispatchEvent(new Event("open-profile-settings"))}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-              <Settings className="h-4 w-4" />Ajustes
-            </button>
-          </>
-        }
-      >
+    <div className="space-y-8">
+      <div>
         {!available ? (
           <p className="rounded-2xl border border-dashed border-border/60 px-4 py-3 text-sm text-muted-foreground">
             Esta parte aún se está preparando. Vuelve a intentarlo en un rato.
@@ -84,20 +58,6 @@ export default function Readers() {
           <UsernameForm userId={userId!} profile={profile} onSaved={reload} />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground">
-                <span className="font-display text-base font-semibold text-foreground">{finishedCount}</span> {finishedCount === 1 ? "libro leído" : "libros leídos"}
-              </span>
-              {([["followers", followers.length, followers.length === 1 ? "seguidor" : "seguidores"], ["following", following.filter((c) => c.status === "accepted").length, "siguiendo"]] as const).map(([id, n, label]) => (
-                <button key={id} type="button" onClick={() => { setTab(id); document.getElementById("mis-lectores")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-                  className="rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                  <span className="font-display text-base font-semibold text-foreground">{n}</span> {label}
-                </button>
-              ))}
-              {requests.length > 0 && (
-                <span className="rounded-xl bg-primary/15 px-3 py-2 text-sm font-medium text-primary">{requests.length === 1 ? "1 solicitud nueva" : `${requests.length} solicitudes nuevas`}</span>
-              )}
-            </div>
             <label className="flex h-12 max-w-2xl items-center gap-3 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
               <Search className="h-5 w-5 text-muted-foreground" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca por @usuario o nombre" aria-label="Buscar lectores"
@@ -106,7 +66,7 @@ export default function Readers() {
             </label>
           </div>
         )}
-      </PageHeader>
+      </div>
 
       {available && username && (
         <>

@@ -503,8 +503,8 @@ export default function WishList() {
           <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"><BookHeart className="h-10 w-10 text-primary/50" /></div>
           <p className="font-display text-xl font-semibold">Tu lista de deseos está vacía</p>
           <p className="mx-auto max-w-xs text-sm text-muted-foreground">«Una casa sin libros es como un cuerpo sin alma.» — Cicerón</p>
-          <p className="mx-auto max-w-sm text-sm text-muted-foreground">Para añadir un libro, ve a la Biblioteca, pulsa «Añadir libro» y elige «Quiero leerlo».</p>
-          <Link to="/biblioteca" className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Ir a la Biblioteca</Link>
+          <p className="mx-auto max-w-sm text-sm text-muted-foreground">Para añadir un libro, ve a tu perfil, pulsa «Añadir libro» y elige «Quiero leerlo».</p>
+          <Link to="/perfil" className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Ir a mi perfil</Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/60 px-5 py-12 text-center">

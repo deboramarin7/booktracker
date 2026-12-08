@@ -38,7 +38,7 @@ export default function Auth() {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session) {
           window.history.replaceState(null, '', '/');
-          navigate('/biblioteca', { replace: true });
+          navigate('/perfil', { replace: true });
         }
       });
     }
@@ -53,7 +53,7 @@ export default function Auth() {
     if (isLogin) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
-      else navigate("/biblioteca");
+      else navigate("/perfil");
     } else {
       if (!usernameValid || available === false) {
         setError(available === false ? "Ese @usuario ya está cogido. Prueba con otro." : "Elige un @usuario válido.");

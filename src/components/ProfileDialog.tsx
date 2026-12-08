@@ -345,7 +345,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
               </section>
 
               <section className={`${sectionClass} space-y-2`}>
-                <p className={labelClass}><LayoutGrid className="h-3.5 w-3.5 text-primary" /> Vista de la Biblioteca</p>
+                <p className={labelClass}><LayoutGrid className="h-3.5 w-3.5 text-primary" /> Vista de tus libros</p>
                 <div className="grid grid-cols-3 gap-2">
                   {([["covers", "Portadas", ImageIcon], ["grid", "Detallada", LayoutGrid], ["spine", "Lomos", AlignJustify]] as const).map(([id, label, Icon]) => (
                     <button key={id} type="button" aria-pressed={preferences.defaultView === id}
