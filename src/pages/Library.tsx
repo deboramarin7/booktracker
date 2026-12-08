@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
-  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, PlayCircle, Heart, BookCheck, Layers, Wallet,
+  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, PlayCircle, Heart,
   Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -15,7 +15,7 @@ import { GENRES, FORMATS } from "@/lib/constants";
 import { EditBookDialog } from "@/components/EditBookDialog";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
-import { formatPrice, parsePrice } from "@/lib/money";
+import { formatPrice } from "@/lib/money";
 import { useProfile } from "@/hooks/useProfile";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -475,6 +475,10 @@ export default function LibraryPage() {
     setProfileTab("lectores");
     window.setTimeout(() => document.getElementById("perfil-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
+  const goToTab = (t: "libros" | "lectores") => {
+    setProfileTab(t);
+    window.setTimeout(() => document.getElementById("perfil-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   const { username: myUsername, connections } = useMyReader();
   const followersCount = connections.filter((c) => c.direction === "follower" && c.status === "accepted").length;
   const followingCount = connections.filter((c) => c.direction === "following" && c.status === "accepted").length;
@@ -541,22 +545,17 @@ export default function LibraryPage() {
     return result;
   }, [books, selectedYear, monthFilter]);
 
-  const finishedYearBooks = useMemo(() => yearBooks.filter((b) => b.status === "finished"), [yearBooks]);
   const yearRereads = useMemo(() => rereads.filter((reread) => {
     const finishedDate = new Date(`${reread.finishedAt}T12:00:00`);
     const matchesYear = selectedYear === null || finishedDate.getFullYear() === selectedYear;
     const matchesMonth = monthFilter === "all" || finishedDate.getMonth() === Number(monthFilter);
     return matchesYear && matchesMonth;
   }), [rereads, selectedYear, monthFilter]);
-  const finishedReadingsCount = finishedYearBooks.length + yearRereads.length;
+  const allFinishedCount = useMemo(() => books.filter((b) => b.status === "finished").length, [books]);
   const annualReadingsCount = useMemo(() => selectedYear === null ? 0 :
     books.filter((book) => book.status === "finished" && getBookYear(book) === selectedYear).length +
     rereads.filter((reread) => new Date(`${reread.finishedAt}T12:00:00`).getFullYear() === selectedYear).length,
   [books, rereads, selectedYear]);
-  const totalPages = useMemo(() => finishedYearBooks.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, reread) => s + reread.pagesRead, 0), [finishedYearBooks, yearRereads]);
-  const totalSpent = useMemo(() => finishedYearBooks.reduce((s, b) => s + parsePrice(b.price), 0), [finishedYearBooks]);
-  const physicalCount = finishedYearBooks.filter((b) => b.format === "Físico").length;
-  const digitalCount = finishedYearBooks.filter((b) => b.format === "Digital").length;
 
   const baseEntries = useMemo(() => {
     const rereadEntries: LibraryEntry[] = yearRereads.flatMap((reread) => {
@@ -721,16 +720,35 @@ export default function LibraryPage() {
             <span className="min-w-0 break-words">{profile.displayName || "Mi perfil"}</span>
           </span>
         }
-        description={profile.motto ? <span className="italic">«{profile.motto}»</span> : "Cada portada guarda una versión de ti. Explora tu historia, encuentra tu próxima lectura y deja que tu biblioteca respire."}
+        description={<>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 not-italic text-foreground">
+            {([
+              ["libros", allFinishedCount, allFinishedCount === 1 ? "libro" : "libros"],
+              ...(myUsername ? [["followers", followersCount, followersCount === 1 ? "seguidor" : "seguidores"], ["following", followingCount, "siguiendo"]] : []),
+            ] as [string, number, string][]).map(([id, n, label]) => (
+              <button key={id} type="button"
+                onClick={() => id === "libros" ? goToTab("libros") : openReaders(id as "followers" | "following")}
+                className="group text-muted-foreground transition-colors hover:text-foreground">
+                <span className="font-display text-lg font-semibold text-foreground group-hover:text-primary">{n.toLocaleString("es-ES")}</span> {label}
+              </button>
+            ))}
+            {pendingCount > 0 && (
+              <button type="button" onClick={() => openReaders("followers")} className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/25">
+                {pendingCount === 1 ? "1 solicitud nueva" : `${pendingCount} solicitudes nuevas`}
+              </button>
+            )}
+          </div>
+          <p className="mt-2 line-clamp-2 italic sm:line-clamp-3">{profile.motto ? `«${profile.motto}»` : "Cada portada guarda una versión de ti."}</p>
+        </>}
         actions={<>
           <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={wishItems} onRemoveWish={deleteWish} />
-          <button type="button" onClick={() => window.dispatchEvent(new Event("open-profile-settings"))}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-            <Settings className="h-4 w-4" />Ajustes
+          <button type="button" onClick={() => window.dispatchEvent(new Event("open-profile-settings"))} title="Ajustes" aria-label="Ajustes"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/50 bg-background/50 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+            <Settings className="h-4 w-4" />
           </button>
           {myUsername && (
-            <Link to={`/lectores/${myUsername}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-              <Eye className="h-4 w-4" />Cómo me ven
+            <Link to={`/lectores/${myUsername}`} title="Cómo me ven los demás" aria-label="Cómo me ven los demás" className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/50 bg-background/50 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+              <Eye className="h-4 w-4" />
             </Link>
           )}
         </>}
@@ -796,62 +814,31 @@ export default function LibraryPage() {
           </div>
         ) : undefined}
       >
-        <div className="space-y-5">
-          {myUsername && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {([["followers", followersCount, followersCount === 1 ? "seguidor" : "seguidores"], ["following", followingCount, "siguiendo"]] as const).map(([id, n, label]) => (
-                <button key={id} type="button" onClick={() => openReaders(id)}
-                  className="rounded-xl border border-border/50 bg-background/50 px-3 py-1.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
-                  <span className="font-display text-base font-semibold text-foreground">{n}</span> {label}
-                </button>
-              ))}
-              {pendingCount > 0 && (
-                <button type="button" onClick={() => openReaders("followers")} className="rounded-xl bg-primary/15 px-3 py-1.5 font-medium text-primary hover:bg-primary/25">
-                  {pendingCount === 1 ? "1 solicitud nueva" : `${pendingCount} solicitudes nuevas`}
-                </button>
-              )}
-            </div>
-          )}
-          {!loading && finishedReadingsCount > 0 && (
-            <div className="grid grid-cols-2 gap-2.5 border-t border-border/40 pt-4 lg:grid-cols-4">
-              {[
-                { icon: BookCheck, value: <>{finishedReadingsCount}</>, label: `lecturas terminadas${yearRereads.length > 0 ? ` · ${yearRereads.length} ${yearRereads.length === 1 ? "relectura" : "relecturas"}` : ""}` },
-                { icon: FileText, value: <>{totalPages.toLocaleString("es-ES")}</>, label: "páginas vividas" },
-                { icon: Layers, value: <>{digitalCount} <span className="text-muted-foreground/50">·</span> {physicalCount}</>, label: "digitales · físicos" },
-                { icon: Wallet, value: <>{totalSpent > 0 ? `${Math.round(totalSpent).toLocaleString("es-ES")} €` : "—"}</>, label: "invertidos en historias" },
-              ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="flex items-center gap-2.5 rounded-xl border border-border/40 bg-background/40 px-3 py-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"><Icon className="h-4 w-4" /></span>
-                  <div className="min-w-0">
-                    <p className="font-display text-lg font-semibold leading-none">{value}</p>
-                    <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{label}</p>
-                  </div>
+        {selectedYear && !loading && (
+          <div className="border-t border-border/40 pt-4">
+            {editingGoal ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" />Objetivo {selectedYear}</span>
+                <input ref={goalInputRef} type="number" min={0} value={goalInput} onChange={(e) => setGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }} className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" placeholder="0" aria-label="Libros que quieres leer" />
+                <button onClick={handleGoalSave} className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90" aria-label="Guardar objetivo"><Check className="h-4 w-4" /></button>
+              </div>
+            ) : currentGoal > 0 ? (
+              <>
+                <div className="flex items-center gap-2 text-sm">
+                  <Target className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="font-semibold">Objetivo {selectedYear}</span>
+                  <span className="text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
+                  <button onClick={handleGoalEdit} className="rounded-lg p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
+                  <span className="ml-auto whitespace-nowrap font-semibold text-primary">{goalPercent}% · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span>
                 </div>
-              ))}
-            </div>
-          )}
-          {selectedYear && !loading && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/40 pt-4">
-              <span className="flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4 text-primary" />Objetivo {selectedYear}</span>
-              {editingGoal ? (
-                <div className="flex items-center gap-2">
-                  <input ref={goalInputRef} type="number" min={0} value={goalInput} onChange={(e) => setGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleGoalSave(); if (e.key === "Escape") setEditingGoal(false); }} className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" placeholder="0" aria-label="Libros que quieres leer" />
-                  <button onClick={handleGoalSave} className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90" aria-label="Guardar objetivo"><Check className="h-4 w-4" /></button>
-                </div>
-              ) : currentGoal > 0 ? (
-                <>
-                  <span className="text-sm text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
-                  <div className="h-2 min-w-[140px] flex-1 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
-                  <span className="text-sm font-semibold text-primary">{goalPercent}% · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span>
-                  <button onClick={handleGoalEdit} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
-                  {goalForecast && <p className="w-full text-xs text-muted-foreground">{goalForecast}</p>}
-                </>
-              ) : (
-                <button onClick={handleGoalEdit} className="text-sm font-medium text-primary hover:underline">Fijar cuántos libros quieres leer</button>
-              )}
-            </div>
-          )}
-        </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
+                {goalForecast && <p className="mt-1.5 text-xs text-muted-foreground">{goalForecast}</p>}
+              </>
+            ) : (
+              <button onClick={handleGoalEdit} className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"><Target className="h-4 w-4" />Fijar cuántos libros quieres leer en {selectedYear}</button>
+            )}
+          </div>
+        )}
       </PageHeader>
 
       <div id="perfil-pestanas" className="flex scroll-mt-4 gap-6 border-b border-border/50" role="tablist">
