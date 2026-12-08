@@ -826,10 +826,10 @@ export default function LibraryPage() {
               <>
                 <div className="flex items-center gap-2 text-sm">
                   <Target className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="font-semibold">Objetivo {selectedYear}</span>
-                  <span className="text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
+                  <span className="whitespace-nowrap font-semibold">Objetivo {selectedYear}</span>
+                  <span className="whitespace-nowrap text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
                   <button onClick={handleGoalEdit} className="rounded-lg p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
-                  <span className="ml-auto whitespace-nowrap font-semibold text-primary">{goalPercent}% · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span>
+                  <span className="ml-auto whitespace-nowrap font-semibold text-primary">{goalPercent}%<span className="hidden sm:inline"> · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span></span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
                 {goalForecast && <p className="mt-1.5 text-xs text-muted-foreground">{goalForecast}</p>}
