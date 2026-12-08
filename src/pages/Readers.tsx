@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AtSign, Check, Search, UserRound, Users, X } from "lucide-react";
+import { AtSign, Check, Eye, Search, Settings, UserRound, Users, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ReaderAvatar } from "@/components/ReaderAvatar";
 import { FollowButton } from "@/components/FollowButton";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
+import { useBooksContext } from "@/components/BooksContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
@@ -18,6 +19,8 @@ export default function Readers() {
   const { profile } = useProfile();
   const { toast } = useToast();
   const [tab, setTab] = useState<"following" | "followers">("following");
+  const { books } = useBooksContext();
+  const finishedCount = books.filter((b) => b.status === "finished").length;
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReaderSearchResult[] | null>(null);
 
@@ -51,9 +54,27 @@ export default function Readers() {
       <PageHeader
         hue={95}
         icon={Users}
-        eyebrow="Lecturas compartidas"
-        title="Lectores"
-        description="Sigue a otras personas para ver los libros que han terminado y sus reseñas. Solo ven tus lecturas quienes tú aceptas."
+        eyebrow={username ? `@${username}` : "Mi perfil"}
+        title={
+          <span className="flex items-center gap-4">
+            <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || username || "?"} className="h-14 w-14 text-xl sm:h-16 sm:w-16" />
+            <span className="min-w-0 break-words">{profile.displayName || "Mi perfil"}</span>
+          </span>
+        }
+        description={profile.motto ? <span className="italic">«{profile.motto}»</span> : "Sigue a otras personas para ver los libros que han terminado y sus reseñas. Solo ven tus lecturas quienes tú aceptas."}
+        actions={
+          <>
+            {username && (
+              <Link to={`/lectores/${username}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                <Eye className="h-4 w-4" />Cómo me ven
+              </Link>
+            )}
+            <button type="button" onClick={() => window.dispatchEvent(new Event("open-profile-settings"))}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+              <Settings className="h-4 w-4" />Ajustes
+            </button>
+          </>
+        }
       >
         {!available ? (
           <p className="rounded-2xl border border-dashed border-border/60 px-4 py-3 text-sm text-muted-foreground">
@@ -64,9 +85,8 @@ export default function Readers() {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm">
-                <ReaderAvatar src={profile.avatarUrl} name={profile.displayName || username} className="h-6 w-6 text-xs" />
-                <span className="font-semibold">@{username}</span>
+              <span className="rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground">
+                <span className="font-display text-base font-semibold text-foreground">{finishedCount}</span> {finishedCount === 1 ? "libro leído" : "libros leídos"}
               </span>
               {([["followers", followers.length, followers.length === 1 ? "seguidor" : "seguidores"], ["following", following.filter((c) => c.status === "accepted").length, "siguiendo"]] as const).map(([id, n, label]) => (
                 <button key={id} type="button" onClick={() => { setTab(id); document.getElementById("mis-lectores")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
@@ -143,7 +163,7 @@ export default function Readers() {
             </div>
             {tab === "following" ? (
               following.length === 0 ? (
-                <Empty text="Aún no sigues a nadie. Busca a tus amigas por su @usuario." />
+                <Empty text="Aún no sigues a nadie. Busca a otros lectores por su @usuario." />
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {following.map((c) => (
@@ -236,7 +256,7 @@ function UsernameForm({ userId, profile, onSaved }: {
     <form onSubmit={save} className="max-w-xl space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4">
       <div>
         <p className="font-display text-lg font-semibold">Elige tu @usuario</p>
-        <p className="text-sm text-muted-foreground">Es como te encontrarán. Saldrán también tu nombre, tu foto y tu frase del perfil. Tus libros solo los verá quien tú aceptes. Luego puedes cambiarlo en tu perfil.</p>
+        <p className="text-sm text-muted-foreground">Es como te encontrarán. Saldrán también tu nombre, tu foto y tu frase del perfil. Tus libros solo los verá quien tú aceptes. Luego puedes cambiarlo en Ajustes.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-border/60 bg-background/60 px-3 focus-within:border-primary/60">

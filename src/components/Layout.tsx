@@ -1,7 +1,8 @@
-import { useState, Suspense, lazy } from "react";
+import { useState, useEffect, Suspense, lazy } from "react";
 import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Outlet, NavLink, Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import {
   Library,
   Users,
@@ -14,7 +15,6 @@ import {
   HelpCircle,
   LogOut,
   CalendarCheck,
-  UsersRound,
   Gift,
 } from "lucide-react";
 import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
@@ -45,7 +45,6 @@ const navLinks = [
   { to: "/logros", label: "Logros", icon: <Trophy className="h-5 w-5" /> },
   { to: "/retos", label: "Retos", icon: <CalendarCheck className="h-5 w-5" /> },
   { to: "/dashboard", label: "Dashboard", icon: <TrendingUp className="h-5 w-5" /> },
-  { to: "/lectores", label: "Lectores", icon: <UsersRound className="h-5 w-5" /> },
   { to: "/ayuda", label: "Ayuda", icon: <HelpCircle className="h-5 w-5" /> },
 ];
 
@@ -72,7 +71,7 @@ function NavItem({ to, label, icon, onClick, badge }: { to: string; label: strin
   );
 }
 
-function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => void; onProfileClick: () => void }) {
+function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
   const { signOut, user } = useAuth();
   const { profile } = useProfile();
   const pendingRequests = usePendingRequests();
@@ -103,16 +102,22 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
           ...(link.to === "/ayuda" && new Date().getMonth() === 11
             ? [<NavItem key="/adviento" to="/adviento" label="Adviento" icon={<Gift className="h-5 w-5" />} onClick={onNavClick} />]
             : []),
-          <NavItem key={link.to} {...link} onClick={onNavClick} badge={link.to === "/lectores" ? pendingRequests : undefined} />,
+          <NavItem key={link.to} {...link} onClick={onNavClick} />,
         ])}
       </nav>
 
       {/* Perfil y cerrar sesión */}
       <div className="border-t border-border px-3 py-4 shrink-0">
-        <button
-          onClick={onProfileClick}
-          className="w-full flex items-center gap-3 mb-3 p-2 rounded-[var(--radius)] hover:bg-muted transition-colors group"
+        <NavLink
+          to="/perfil"
+          onClick={onNavClick}
+          title="Mi perfil"
+          className={({ isActive }) => cn(
+            "w-full flex items-center gap-3 mb-3 p-2 rounded-[var(--radius)] hover:bg-muted transition-colors group",
+            isActive && "bg-primary/10 ring-1 ring-primary/30",
+          )}
         >
+          <span className="relative flex-shrink-0">
           {profile.avatarUrl ? (
             <img
               src={profile.avatarUrl}
@@ -124,13 +129,17 @@ function SidebarContent({ onNavClick, onProfileClick }: { onNavClick?: () => voi
               <span className="text-sm font-semibold text-primary">{initials}</span>
             </div>
           )}
+          {!!pendingRequests && (
+            <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white ring-2 ring-card" aria-label={`${pendingRequests} solicitudes para seguirte`}>{pendingRequests}</span>
+          )}
+          </span>
           <div className="flex-1 min-w-0 text-left">
             <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
             {profile.motto
               ? <p className="text-[11px] italic text-muted-foreground truncate" title={profile.motto}>«{profile.motto}»</p>
               : <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>}
           </div>
-        </button>
+        </NavLink>
         <button
           onClick={signOut}
           className="w-full flex items-center gap-3 rounded-[var(--radius)] px-3 py-2 text-sm text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-all"
@@ -149,6 +158,12 @@ export default function Layout() {
   const [searchEditBook, setSearchEditBook] = useState<Book | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  // El botón «Ajustes» de la página de perfil abre esta ventana.
+  useEffect(() => {
+    const open = () => setProfileOpen(true);
+    window.addEventListener("open-profile-settings", open);
+    return () => window.removeEventListener("open-profile-settings", open);
+  }, []);
   const { profile } = useProfile();
   useAppearanceSync();
   useReaderProfileSync();
@@ -162,7 +177,7 @@ export default function Layout() {
 
         {/* Desktop Sidebar */}
         <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:block lg:w-64 lg:overflow-y-auto lg:border-r border-border bg-card">
-          <SidebarContent onProfileClick={() => setProfileOpen(true)} />
+          <SidebarContent />
         </aside>
 
         {/* Mobile Header */}
@@ -182,7 +197,7 @@ export default function Layout() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-64 p-0 border-r border-border bg-card">
-                <SidebarContent onNavClick={() => setMobileOpen(false)} onProfileClick={() => { setMobileOpen(false); setProfileOpen(true); }} />
+                <SidebarContent onNavClick={() => setMobileOpen(false)} />
               </SheetContent>
             </Sheet>
           </div>

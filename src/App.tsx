@@ -80,7 +80,8 @@ function ProtectedRoutes() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="ayuda" element={<Help />} />
         <Route path="adviento" element={<Advent />} />
-        <Route path="lectores" element={<Readers />} />
+        <Route path="perfil" element={<Readers />} />
+        <Route path="lectores" element={<Navigate to="/perfil" replace />} />
         <Route path="lectores/:username" element={<ReaderProfile />} />
         {/* Cualquier dirección desconocida vuelve a la Biblioteca en vez de quedarse en negro. */}
         <Route path="*" element={<Navigate to="/biblioteca" replace />} />

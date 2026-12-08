@@ -57,7 +57,7 @@ export default function ReaderProfile() {
       <div className="mx-auto max-w-md space-y-4 py-24 text-center">
         <UserRound className="mx-auto h-10 w-10 text-muted-foreground/50" />
         <p className="font-display text-2xl font-semibold">No encontramos a @{username}</p>
-        <Link to="/lectores" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"><ArrowLeft className="h-4 w-4" />Volver a Lectores</Link>
+        <Link to="/perfil" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"><ArrowLeft className="h-4 w-4" />Volver a mi perfil</Link>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export default function ReaderProfile() {
 
   return (
     <div className="space-y-8 pb-8">
-      <Link to="/lectores" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Lectores</Link>
+      <Link to="/perfil" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Mi perfil</Link>
       <PageHeader
         hue={95}
         compact

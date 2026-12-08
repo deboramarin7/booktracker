@@ -245,12 +245,12 @@ const sections: Section[] = [
   {
     id: "lectores",
     icon: <UsersRound className="h-5 w-5" />,
-    title: "Lectores",
-    description: "Sigue a otras personas para ver los libros que han terminado y sus reseñas.",
+    title: "Mi perfil y Lectores",
+    description: "Pulsa tu nombre, abajo en el menú, para ir a tu perfil: ahí están tus seguidores, a quién sigues y el buscador de lectores.",
     steps: [
       {
         title: "Elige tu @usuario",
-        text: "Lo eliges al registrarte (si tu cuenta es de antes, te lo pedirá la pestaña Lectores). Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil. Puedes cambiarlo en tu perfil, debajo de tu nombre."
+        text: "Lo eliges al registrarte (si tu cuenta es de antes, te lo pedirá tu perfil). Es como te encontrarán; también se verán tu nombre, tu foto y tu frase del perfil. Puedes cambiarlo en Ajustes, debajo de tu nombre."
       },
       {
         title: "Busca y sigue",
@@ -258,7 +258,7 @@ const sections: Section[] = [
       },
       {
         title: "Acepta solicitudes",
-        text: "Cuando alguien quiere seguirte, verás un número en «Lectores» en el menú. Acéptala o recházala; también puedes quitar a un seguidor cuando quieras."
+        text: "Cuando alguien quiere seguirte, verás un número rojo sobre tu foto, abajo en el menú. En tu perfil puedes aceptar o rechazar la solicitud, y también quitar a un seguidor cuando quieras."
       },
       {
         title: "Qué ven de ti",
@@ -270,7 +270,7 @@ const sections: Section[] = [
       }
     ],
     tips: [
-      "Arriba en Lectores ves cuántos te siguen y a cuántos sigues; pulsa las cifras para ver la lista."
+      "En tu perfil ves cuántos te siguen y a cuántos sigues; pulsa las cifras para ver la lista. «Cómo me ven» te enseña tu perfil tal como lo ven tus seguidores."
     ]
   },
   {
@@ -296,8 +296,8 @@ const sections: Section[] = [
   {
     id: "perfil",
     icon: <UserRound className="h-5 w-5" />,
-    title: "Tu perfil",
-    description: "Pulsa tu nombre, abajo en el menú, para personalizar Book Tracker.",
+    title: "Ajustes",
+    description: "En tu perfil, el botón «Ajustes» abre la ventana para personalizar Book Tracker.",
     steps: [
       {
         title: "Perfil",
