@@ -160,7 +160,6 @@ export default function Achievements() {
   const uniqueAuthors = useMemo(() => new Set(yearFinished.flatMap(b => splitAuthors(b.author))).size, [yearFinished]);
   const uniqueGenres = useMemo(() => new Set(yearFinished.filter(b => b.genre).map(b => b.genre)).size, [yearFinished]);
   const fiveStarBooks = useMemo(() => yearFinished.filter(b => b.rating === 5).length, [yearFinished]);
-  const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0), [yearFinished]);
   const uniqueSagas = useMemo(() => new Set(yearFinished.filter(b => b.hasSaga && b.saga).map(b => b.saga)).size, [yearFinished]);
   const formatsUsed = useMemo(() => new Set(yearFinished.filter(b => b.format).map(b => b.format)).size, [yearFinished]);
 
@@ -196,6 +195,7 @@ export default function Achievements() {
   // Igual que la Biblioteca: el objetivo cuenta libros terminados + relecturas.
   const yearGoal = yearGoals[selectedYear] ?? 0;
   const yearReadings = yearFinished.length + yearRereads.length;
+  const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, r) => s + (r.pagesRead || 0), 0), [yearFinished, yearRereads]);
   const daysInYear = (selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365;
   const monthsWithReading = useMemo(() => {
     const months = new Set<number>(yearFinished.map((b) => getBookMonth(b)));
@@ -265,13 +265,13 @@ export default function Achievements() {
     { id: "birthday_read", icon: <Cake className="h-6 w-6" />, title: "Lectura de cumpleaños", description: birthdayThisYear ? `Lee el día de tu cumpleaños en ${selectedYear}` : "Pon tu fecha de nacimiento en el perfil y lee ese día", unlocked: readOnBirthday, progress: { current: readOnBirthday ? 1 : 0, target: 1 }, color: "hsl(330, 70%, 55%)", category: "constancia" as const },
 
     // —— VOLUMEN ——
-    { id: "five_books", icon: <BookMarked className="h-6 w-6" />, title: "Lector Novato", description: `Termina 5 libros en ${selectedYear}`, unlocked: yearFinished.length >= 5, progress: { current: Math.min(yearFinished.length, 5), target: 5 }, color: "hsl(220, 65%, 50%)", category: "volumen" as const },
-    { id: "ten_books", icon: <Library className="h-6 w-6" />, title: "Lector Dedicado", description: `Termina 10 libros en ${selectedYear}`, unlocked: yearFinished.length >= 10, progress: { current: Math.min(yearFinished.length, 10), target: 10 }, color: "hsl(240, 55%, 55%)", category: "volumen" as const },
-    { id: "25_books", icon: <Trophy className="h-6 w-6" />, title: "Bibliófilo", description: `Termina 25 libros en ${selectedYear}`, unlocked: yearFinished.length >= 25, progress: { current: Math.min(yearFinished.length, 25), target: 25 }, color: "hsl(260, 50%, 55%)", category: "volumen" as const },
-    { id: "50_books", icon: <Crown className="h-6 w-6" />, title: "Devoralibros", description: `Termina 50 libros en ${selectedYear}`, unlocked: yearFinished.length >= 50, progress: { current: Math.min(yearFinished.length, 50), target: 50 }, color: "hsl(280, 55%, 50%)", category: "volumen" as const },
-    { id: "75_books", icon: <Trophy className="h-6 w-6" />, title: "Insaciable", description: `Termina 75 libros en ${selectedYear}`, unlocked: yearFinished.length >= 75, progress: { current: Math.min(yearFinished.length, 75), target: 75 }, color: "hsl(290, 55%, 50%)", category: "volumen" as const },
-    { id: "100_books", icon: <Crown className="h-6 w-6" />, title: "Centenario de Libros", description: `Termina 100 libros en ${selectedYear}`, unlocked: yearFinished.length >= 100, progress: { current: Math.min(yearFinished.length, 100), target: 100 }, color: "hsl(300, 60%, 45%)", category: "volumen" as const },
-    { id: "goal_reached", icon: <Target className="h-6 w-6" />, title: "Objetivo Cumplido", description: yearGoal > 0 ? `Llega a tu objetivo de ${yearGoal} libros en ${selectedYear}` : "Ponte un objetivo anual en la perfil y cúmplelo", unlocked: yearGoal > 0 && yearReadings >= yearGoal, progress: { current: yearGoal > 0 ? Math.min(yearReadings, yearGoal) : 0, target: Math.max(yearGoal, 1) }, color: "hsl(195, 70%, 45%)", category: "volumen" as const },
+    { id: "five_books", icon: <BookMarked className="h-6 w-6" />, title: "Lector Novato", description: `Termina 5 libros en ${selectedYear}`, unlocked: yearReadings >= 5, progress: { current: Math.min(yearReadings, 5), target: 5 }, color: "hsl(220, 65%, 50%)", category: "volumen" as const },
+    { id: "ten_books", icon: <Library className="h-6 w-6" />, title: "Lector Dedicado", description: `Termina 10 libros en ${selectedYear}`, unlocked: yearReadings >= 10, progress: { current: Math.min(yearReadings, 10), target: 10 }, color: "hsl(240, 55%, 55%)", category: "volumen" as const },
+    { id: "25_books", icon: <Trophy className="h-6 w-6" />, title: "Bibliófilo", description: `Termina 25 libros en ${selectedYear}`, unlocked: yearReadings >= 25, progress: { current: Math.min(yearReadings, 25), target: 25 }, color: "hsl(260, 50%, 55%)", category: "volumen" as const },
+    { id: "50_books", icon: <Crown className="h-6 w-6" />, title: "Devoralibros", description: `Termina 50 libros en ${selectedYear}`, unlocked: yearReadings >= 50, progress: { current: Math.min(yearReadings, 50), target: 50 }, color: "hsl(280, 55%, 50%)", category: "volumen" as const },
+    { id: "75_books", icon: <Trophy className="h-6 w-6" />, title: "Insaciable", description: `Termina 75 libros en ${selectedYear}`, unlocked: yearReadings >= 75, progress: { current: Math.min(yearReadings, 75), target: 75 }, color: "hsl(290, 55%, 50%)", category: "volumen" as const },
+    { id: "100_books", icon: <Crown className="h-6 w-6" />, title: "Centenario de Libros", description: `Termina 100 libros en ${selectedYear}`, unlocked: yearReadings >= 100, progress: { current: Math.min(yearReadings, 100), target: 100 }, color: "hsl(300, 60%, 45%)", category: "volumen" as const },
+    { id: "goal_reached", icon: <Target className="h-6 w-6" />, title: "Objetivo Cumplido", description: yearGoal > 0 ? `Llega a tu objetivo de ${yearGoal} libros en ${selectedYear}` : "Ponte un objetivo anual en tu perfil y cúmplelo", unlocked: yearGoal > 0 && yearReadings >= yearGoal, progress: { current: yearGoal > 0 ? Math.min(yearReadings, yearGoal) : 0, target: Math.max(yearGoal, 1) }, color: "hsl(195, 70%, 45%)", category: "volumen" as const },
     { id: "1000_pages", icon: <Target className="h-6 w-6" />, title: "Mil Páginas", description: `Lee 1.000 páginas en ${selectedYear}`, unlocked: totalPages >= 1000, progress: { current: Math.min(totalPages, 1000), target: 1000 }, color: "hsl(200, 60%, 50%)", category: "volumen" as const },
     { id: "5000_pages", icon: <Target className="h-6 w-6" />, title: "Maratonista", description: `Lee 5.000 páginas en ${selectedYear}`, unlocked: totalPages >= 5000, progress: { current: Math.min(totalPages, 5000), target: 5000 }, color: "hsl(230, 60%, 50%)", category: "volumen" as const },
     { id: "10000_pages", icon: <Sparkles className="h-6 w-6" />, title: "Ultra Lector", description: `Lee 10.000 páginas en ${selectedYear}`, unlocked: totalPages >= 10000, progress: { current: Math.min(totalPages, 10000), target: 10000 }, color: "hsl(270, 60%, 50%)", category: "volumen" as const },
