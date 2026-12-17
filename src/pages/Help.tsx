@@ -222,7 +222,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Resumen del año",
-        text: "Libros, páginas, ritmo y la comparación con el año anterior. Elige el año arriba."
+        text: "Libros, páginas, físicos y digitales, ritmo y la comparación con el año anterior. Elige el año arriba y, si quieres, un mes: todo el Dashboard se ajusta a ese mes y lo compara con el mismo mes del año anterior."
       },
       {
         title: "Tus gustos y cómo lees",

@@ -385,7 +385,7 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
 }
 
 /** Diferencia con el año anterior, en verde si sube. */
-function Delta({ current, previous, previousYear, unit }: { current: number; previous: number; previousYear: number; unit: string }) {
+function Delta({ current, previous, previousYear, unit }: { current: number; previous: number; previousYear: number | string; unit: string }) {
   if (previous <= 0) return null;
   const diff = current - previous;
   if (diff === 0) return <span className="text-muted-foreground">Igual que en {previousYear}</span>;
@@ -413,6 +413,11 @@ export default function Dashboard() {
   }, [books, rereads]);
 
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  // Mes: "all" = todo el año; si no, 0-11. Filtra el resumen, los gustos, cómo lees y los destacados.
+  const [selectedMonth, setSelectedMonth] = useState<"all" | number>("all");
+  const monthName = selectedMonth === "all" ? "" : new Date(2000, selectedMonth, 1).toLocaleDateString("es-ES", { month: "long" });
+  const periodLabel = selectedMonth === "all" ? String(selectedYear) : `${monthName} de ${selectedYear}`;
+  const inPeriod = (e: ReadingEvent) => selectedMonth === "all" || getReadingEventMonth(e) === selectedMonth;
 
   /** Lecturas de un año: libros terminados + relecturas terminadas (igual que el resto de la web). */
   const readingsOf = useMemo(() => (year: number): ReadingEvent[] => {
@@ -426,14 +431,22 @@ export default function Dashboard() {
     return [...finished, ...rereadEvents];
   }, [books, rereads]);
 
-  const yearReadingEvents = useMemo(() => readingsOf(selectedYear), [readingsOf, selectedYear]);
-  const prevYearEvents = useMemo(() => readingsOf(selectedYear - 1), [readingsOf, selectedYear]);
+  // Todo el año (para el resumen del año, compartir y el libro del año) y el periodo elegido (año o mes).
+  const fullYearEvents = useMemo(() => readingsOf(selectedYear), [readingsOf, selectedYear]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const yearReadingEvents = useMemo(() => fullYearEvents.filter(inPeriod), [fullYearEvents, selectedMonth]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const prevYearEvents = useMemo(() => readingsOf(selectedYear - 1).filter(inPeriod), [readingsOf, selectedYear, selectedMonth]);
   const yearRereads = useMemo(() => rereads.filter((r) => rereadYear(r.finishedAt) === selectedYear), [rereads, selectedYear]);
 
   const totalPages = useMemo(() => yearReadingEvents.reduce((s, b) => s + (b.totalPages || 0), 0), [yearReadingEvents]);
   const prevPages = useMemo(() => prevYearEvents.reduce((s, b) => s + (b.totalPages || 0), 0), [prevYearEvents]);
   const avgPagesPerBook = yearReadingEvents.length ? Math.round(totalPages / yearReadingEvents.length) : 0;
-  const daysRead = (habits[String(selectedYear)] || []).length;
+  const yearDaysRead = (habits[String(selectedYear)] || []).length;
+  const daysRead = selectedMonth === "all" ? yearDaysRead
+    : (habits[String(selectedYear)] || []).filter((d) => Number(String(d).slice(5, 7)) - 1 === selectedMonth).length;
+  const physicalCount = yearReadingEvents.filter((b) => b.format === "Físico").length;
+  const digitalCount = yearReadingEvents.filter((b) => b.format === "Digital").length;
   const bestStreak = useMemo(() => {
     const days = [...(habits[String(selectedYear)] || [])].sort();
     let best = days.length ? 1 : 0, run = 1;
@@ -557,7 +570,7 @@ export default function Dashboard() {
   // —— El libro del año: opciones de cada mes (las relecturas cuentan con su libro original) ——
   const bookOfYearMonths = useMemo(() => {
     const months: Book[][] = Array.from({ length: 12 }, () => []);
-    yearReadingEvents.forEach((event) => {
+    fullYearEvents.forEach((event) => {
       const original = event.rereadFinishedAt
         ? books.find((b) => b.id === rereads.find((r) => `reread-${r.id}` === event.id)?.bookId)
         : event;
@@ -566,14 +579,14 @@ export default function Dashboard() {
       if (!list.some((b) => b.id === original.id)) list.push(original);
     });
     return months;
-  }, [yearReadingEvents, books, rereads]);
+  }, [fullYearEvents, books, rereads]);
   const bookOfYearPool = useMemo(() => {
     const seen = new Map<string, Book>();
     bookOfYearMonths.flat().forEach((b) => seen.set(b.id, b));
     return [...seen.values()];
   }, [bookOfYearMonths]);
 
-  const prevYear = selectedYear - 1;
+  const prevYear = selectedMonth === "all" ? selectedYear - 1 : `${monthName} de ${selectedYear - 1}`;
 
   return (
     <div className="space-y-8 pb-8">
@@ -588,7 +601,16 @@ export default function Dashboard() {
             <SelectTrigger aria-label="Seleccionar año" className="h-10 w-28 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
             <SelectContent>{years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
           </Select>
-          {yearReadingEvents.length > 0 && (
+          <Select value={String(selectedMonth)} onValueChange={(v) => setSelectedMonth(v === "all" ? "all" : Number(v))}>
+            <SelectTrigger aria-label="Seleccionar mes" className="h-10 w-40 border-border/50 bg-background/50"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todo el año</SelectItem>
+              {Array.from({ length: 12 }, (_, m) => (
+                <SelectItem key={m} value={String(m)}>{new Date(2000, m, 1).toLocaleDateString("es-ES", { month: "long" }).replace(/^./, (c) => c.toUpperCase())}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {fullYearEvents.length > 0 && (
             <button
               type="button"
               onClick={() => wrappedUnlocked ? setWrappedOpen(true) : toast({ title: "Disponible el 26 de diciembre", description: `Tu resumen de ${selectedYear} se desbloquea después de Navidad. Mientras tanto, puedes ver el de años anteriores.` })}
@@ -598,25 +620,25 @@ export default function Dashboard() {
               Tu año lector
             </button>
           )}
-          {yearReadingEvents.length > 0 && <ShareableStats year={selectedYear} books={yearReadingEvents} />}
+          {fullYearEvents.length > 0 && <ShareableStats year={selectedYear} books={fullYearEvents} />}
         </>}
       />
 
-      <YearWrapped open={wrappedOpen} onOpenChange={setWrappedOpen} year={selectedYear} entries={yearReadingEvents} daysRead={daysRead} bestStreak={bestStreak} name={profile.displayName} userId={user?.id} />
+      <YearWrapped open={wrappedOpen} onOpenChange={setWrappedOpen} year={selectedYear} entries={fullYearEvents} daysRead={yearDaysRead} bestStreak={bestStreak} name={profile.displayName} userId={user?.id} />
 
       {yearReadingEvents.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/50 py-24 text-center">
           <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
             <BookOpen className="h-9 w-9 text-primary/40" />
           </div>
-          <p className="font-display text-lg text-muted-foreground">No hay libros terminados en {selectedYear}</p>
+          <p className="font-display text-lg text-muted-foreground">No hay libros terminados en {periodLabel}</p>
           <p className="mt-1 text-sm text-muted-foreground/60">Añade libros y márcalos como terminados para ver tus estadísticas</p>
         </div>
       ) : (
         <>
           {/* ═══ RESUMEN ═══ */}
           <section>
-            <SectionHeader icon={BarChart3} title={`Resumen de ${selectedYear}`} subtitle="Tu año lector en cuatro cifras." />
+            <SectionHeader icon={BarChart3} title={`Resumen de ${periodLabel}`} subtitle={selectedMonth === "all" ? "Tu año lector en cuatro cifras." : "Tu mes lector en cuatro cifras."} />
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <KpiCard value={yearReadingEvents.length} label="Libros leídos" icon={BookOpen}
                 hint={<Delta current={yearReadingEvents.length} previous={prevYearEvents.length} previousYear={prevYear} unit="libros" />} />
@@ -625,8 +647,9 @@ export default function Dashboard() {
               <KpiCard value={avgPagesPerBook} label="Páginas por libro (media)" icon={Library} />
               <KpiCard value={avgRating > 0 ? `${avgRating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : "—"} label="Valoración media" icon={Star} accent />
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
+                { label: "Físicos · digitales", value: `${physicalCount} · ${digitalCount}` },
                 { label: "Autores", value: authorCount },
                 { label: "Géneros", value: genreData.filter((g) => g.name !== "Sin género").length },
                 { label: "Días leídos", value: daysRead },
@@ -745,7 +768,7 @@ export default function Dashboard() {
                   </div>
                   <div className="mt-auto border-t border-border/40 pt-4">
                     <p className="font-display text-3xl font-semibold">{spent > 0 ? `${spent.toLocaleString("es-ES", { maximumFractionDigits: 0 })} €` : "—"}</p>
-                    <p className="text-xs text-muted-foreground">invertidos en {selectedYear}{paidBooks ? ` · ${paidBooks} libros con precio` : ""}</p>
+                    <p className="text-xs text-muted-foreground">invertidos en {periodLabel}{paidBooks ? ` · ${paidBooks} libros con precio` : ""}</p>
                     <div className="mt-1 text-xs"><Delta current={Math.round(spent)} previous={Math.round(prevSpent)} previousYear={prevYear} unit="€" /></div>
                   </div>
                 </CardContent>
@@ -755,7 +778,7 @@ export default function Dashboard() {
 
           {/* ═══ DESTACADOS ═══ */}
           <section>
-            <SectionHeader icon={Star} title="Destacados" subtitle="Los libros que marcaron tu año." />
+            <SectionHeader icon={Star} title="Destacados" subtitle={selectedMonth === "all" ? "Los libros que marcaron tu año." : `Los libros que marcaron ${monthName}.`} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {topRatedBooks.length === 1 && <BookHighlight book={topRatedBooks[0]} label="Mejor valorado" metric={`${formatRating(topRating)} ★`} icon={Star} />}
               {topRatedBooks.length > 1 && <TopRatedHighlight books={topRatedBooks} rating={topRating} />}
@@ -803,7 +826,7 @@ export default function Dashboard() {
           </section>
 
           {/* ═══ EL LIBRO DEL AÑO ═══ */}
-          <BookOfYear year={selectedYear} books={bookOfYearPool} monthBooksList={bookOfYearMonths} userId={user?.id} />
+          {selectedMonth === "all" && <BookOfYear year={selectedYear} books={bookOfYearPool} monthBooksList={bookOfYearMonths} userId={user?.id} />}
         </>
       )}
     </div>
