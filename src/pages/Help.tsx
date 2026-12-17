@@ -45,11 +45,11 @@ const sections: Section[] = [
       },
       {
         title: "Lo que estás leyendo",
-        text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo muestra los terminados, los que tienes en pausa y los abandonados."
+        text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo muestra los terminados y los abandonados; los que pausas van a la Wish List."
       },
       {
         title: "Ponerlo en pausa",
-        text: "Si dejas un libro para más adelante, ábrelo y pulsa «Pausar: lo retomo más adelante». Sale de «Leyendo ahora» y pasa al apartado «En pausa» de tu perfil, guardando la página por la que ibas y la fecha en que lo empezaste. Cuando quieras seguir, ábrelo y pulsa «Retomar la lectura»."
+        text: "Si dejas un libro para más adelante, ábrelo y pulsa «Pausar: lo guardo en la Wish List». Sale de «Leyendo ahora» y pasa a la pestaña «En pausa» de la Wish List, guardando la página por la que ibas y la fecha en que lo empezaste. Cuando quieras seguir, pulsa «Retomar» y vuelve a «Leyendo ahora»."
       },
       {
         title: "La ficha del libro",
@@ -121,6 +121,10 @@ const sections: Section[] = [
       {
         title: "Filtros rápidos",
         text: "Arriba puedes ver solo los que ya tienes, los que te faltan por conseguir, los Must read o el «Siguiente en tu saga»: el próximo tomo de las sagas que estás leyendo."
+      },
+      {
+        title: "Libros en pausa",
+        text: "Si pausas un libro que estabas leyendo, aparece en la pestaña «En pausa» con la página por la que ibas. Desde ahí puedes retomarlo, y vuelve a «Leyendo ahora», o abandonarlo."
       },
       {
         title: "¿Qué leo ahora?",

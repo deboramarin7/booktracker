@@ -4,7 +4,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import type { WishItem, WishStatus } from "@/hooks/useWishlist";
 import {
   BookHeart, BookMarked, Dices, Flame, Heart, LayoutGrid, Layers, Loader as Loader2, Pencil, Search,
-  SlidersHorizontal, Sparkles, StepForward, Trash2,
+  SlidersHorizontal, Sparkles, StepForward, Trash2, Pause, PlayCircle, PauseCircle,
 } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { PageHeader } from "@/components/PageHeader";
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const STATUSES: WishStatus[] = ["Comprado", "En kindle", "En biblioteca", "Buscar"];
 const OWNED: WishStatus[] = ["Comprado", "En kindle", "En biblioteca"];
 
-type QuickFilter = "all" | "owned" | "search" | "must" | "next";
+type QuickFilter = "all" | "owned" | "search" | "must" | "next" | "paused";
 type SortMode = "priority" | "recent" | "title" | "pages";
 type ViewMode = "grid" | "sagas";
 
@@ -277,7 +277,16 @@ function SagaCard({ name, items, nextIds, onOpen }: { name: string; items: WishI
 
 export default function WishList() {
   const { items, loading, addItem, updateItem, deleteItem } = useWishlist();
-  const { books, addBook } = useBooksContext();
+  const { books, addBook, updateBook } = useBooksContext();
+  // Libros en pausa: siguen en tu biblioteca (con su página y su fecha), pero se ven aquí, con lo pendiente.
+  const pausedBooks = books.filter((b) => b.status === "paused");
+  const [confirmAbandon, setConfirmAbandon] = useState<string | null>(null);
+  const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const resumeBook = async (id: string, title: string, startDate?: string) => {
+    await updateBook(id, { status: "reading", startDate: startDate || localToday(), endDate: "" });
+    toast({ title: "¡De vuelta a la lectura!", description: `«${title}» vuelve a «Leyendo ahora» en tu perfil.` });
+  };
+  const abandonBook = async (id: string) => { await updateBook(id, { status: "abandoned", endDate: localToday() }); setConfirmAbandon(null); };
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [quick, setQuick] = useState<QuickFilter>("all");
@@ -404,7 +413,9 @@ export default function WishList() {
     { id: "search", label: "Por conseguir", count: items.length - ownedCount },
     { id: "must", label: "Must read", count: mustReadCount },
     { id: "next", label: "Siguiente en tu saga", count: nextIds.size },
+    ...(pausedBooks.length > 0 ? [{ id: "paused" as const, label: "En pausa", count: pausedBooks.length }] : []),
   ];
+  const shownPaused = pausedBooks.filter((b) => !query || norm(`${b.title} ${b.author} ${b.saga || ""}`).includes(query));
 
   if (loading) {
     return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
@@ -437,6 +448,7 @@ export default function WishList() {
             <span><strong className="font-display text-lg font-semibold text-primary">{mustReadCount}</strong> must read</span>
             <span><strong className="font-display text-lg font-semibold text-foreground">{ownedCount}</strong> ya contigo</span>
             <span><strong className="font-display text-lg font-semibold text-foreground">{pendingPages.toLocaleString("es-ES")}</strong> páginas por leer</span>
+            {pausedBooks.length > 0 && <button type="button" onClick={() => setQuick("paused")} className="hover:text-foreground"><strong className="font-display text-lg font-semibold text-foreground">{pausedBooks.length}</strong> en pausa</button>}
           </div>
         </div>
       </PageHeader>
@@ -457,6 +469,7 @@ export default function WishList() {
               >
                 {chip.id === "must" && <Flame className="h-3.5 w-3.5" />}
                 {chip.id === "next" && <StepForward className="h-3.5 w-3.5" />}
+                {chip.id === "paused" && <Pause className="h-3.5 w-3.5" />}
                 {chip.label}
                 <span className={cn("text-xs", quick === chip.id ? "text-primary-foreground/80" : "text-muted-foreground/70")}>{chip.count}</span>
               </button>
@@ -498,7 +511,42 @@ export default function WishList() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {quick === "paused" ? (
+        shownPaused.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border/60 px-5 py-12 text-center">
+            <p className="font-display text-lg">{pausedBooks.length === 0 ? "No tienes libros en pausa" : "Nada coincide con lo que buscas"}</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Libros que empezaste y dejaste para más adelante. Guardan la página por la que ibas.</p>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {shownPaused.map((book) => {
+                const progress = book.totalPages > 0 ? Math.min(100, Math.round((book.pagesRead / book.totalPages) * 100)) : 0;
+                return (
+                  <div key={book.id} className="flex gap-4 rounded-2xl border border-border/40 bg-card p-3">
+                    <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-28 w-[74px] shrink-0 rounded-md object-cover shadow" fallbackClassName="h-28 w-[74px] shrink-0 rounded-md bg-primary/15" iconClassName="h-5 w-5" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary"><Pause className="h-3 w-3" />En pausa</p>
+                      <h3 className="mt-0.5 line-clamp-2 font-display text-sm font-semibold leading-tight">{book.title}</h3>
+                      <p className="truncate text-xs text-muted-foreground">{book.author}</p>
+                      {book.totalPages > 0 && (
+                        <div className="mt-2">
+                          <div className="mb-1 flex justify-between text-[11px]"><span className="text-muted-foreground">Pág. {book.pagesRead} de {book.totalPages}</span><span className="font-semibold text-primary">{progress}%</span></div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div>
+                        </div>
+                      )}
+                      <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
+                        <button type="button" onClick={() => resumeBook(book.id, book.title, book.startDate)} className="flex h-8 min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><PlayCircle className="h-3.5 w-3.5" />Retomar</button>
+                        <button type="button" onClick={() => confirmAbandon === book.id ? abandonBook(book.id) : setConfirmAbandon(book.id)} className={cn("flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", confirmAbandon === book.id ? "border-destructive bg-destructive/10 text-destructive" : "border-border/50 text-muted-foreground hover:text-foreground")}><PauseCircle className="h-3.5 w-3.5" />{confirmAbandon === book.id ? "¿Seguro?" : "Abandonar"}</button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )
+      ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center space-y-4 py-24 text-center">
           <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"><BookHeart className="h-10 w-10 text-primary/50" /></div>
           <p className="font-display text-xl font-semibold">Tu lista de deseos está vacía</p>

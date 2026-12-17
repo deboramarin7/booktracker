@@ -56,7 +56,6 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 // Los libros que estás leyendo no salen en la lista: se siguen desde la tarjeta «Leyendo ahora» de la cabecera.
 const GROUPS: { status: ReadingStatus; label: string }[] = [
-  { status: "paused", label: "En pausa" },
   { status: "finished", label: "Terminados" },
   { status: "abandoned", label: "Abandonados" },
 ];
@@ -313,7 +312,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
             ) : (
               <>
                 <button type="button" onClick={() => { onClose(); onFinish(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />He terminado este libro</button>
-                <button type="button" onClick={() => { onUpdate(book.id, { status: "paused", endDate: today() }); onClose(); }} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/20"><Pause className="h-3.5 w-3.5" />Pausar: lo retomo más adelante</button>
+                <button type="button" onClick={() => { onUpdate(book.id, { status: "paused", endDate: today() }); onClose(); }} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/20"><Pause className="h-3.5 w-3.5" />Pausar: lo guardo en la Wish List</button>
               </>
             )}
             <div className="flex gap-2">
@@ -550,8 +549,8 @@ export default function LibraryPage() {
 
   const yearBooks = useMemo(() => {
     let result = books.filter((b) => b.status !== "want-to-read");
-    if (selectedYear) result = result.filter((b) => b.status === "reading" || b.status === "paused" || getBookYear(b) === selectedYear);
-    if (monthFilter !== "all") result = result.filter((b) => b.status === "reading" || b.status === "paused" || getBookMonth(b) === Number(monthFilter));
+    if (selectedYear) result = result.filter((b) => b.status === "reading" || getBookYear(b) === selectedYear);
+    if (monthFilter !== "all") result = result.filter((b) => b.status === "reading" || getBookMonth(b) === Number(monthFilter));
     return result;
   }, [books, selectedYear, monthFilter]);
 
@@ -596,14 +595,14 @@ export default function LibraryPage() {
     filter === "all" ||
     (filter === "top" ? (entry.reread ? entry.reread.rating : entry.rating) >= 5 :
       filter === "rereads" ? !!entry.reread : entry.status === filter);
-  const listedEntries = useMemo(() => baseEntries.filter((entry) => entry.status !== "reading"), [baseEntries]);
+  // Lo que estás leyendo va en la franja de arriba y lo que está en pausa, en la Wish List.
+  const listedEntries = useMemo(() => baseEntries.filter((entry) => entry.status !== "reading" && entry.status !== "paused"), [baseEntries]);
   const filtered = useMemo(() => listedEntries.filter((entry) => matchesQuick(entry, quick)),
      
     [listedEntries, quick]);
   const quickChips: { id: QuickFilter; label: string }[] = [
     { id: "all", label: "Todos" },
     { id: "finished", label: "Terminados" },
-    ...(listedEntries.some((e) => e.status === "paused") ? [{ id: "paused" as const, label: "En pausa" }] : []),
     { id: "abandoned", label: "Abandonados" },
     { id: "top", label: "5 estrellas" },
     { id: "rereads", label: "Relecturas" },
