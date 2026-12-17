@@ -7,7 +7,7 @@ export type BingoReading = Book & { isReread?: boolean };
 
 export type BingoSquareId =
   | "big" | "short" | "first" | "deep" | "standalone" | "reread" | "paper" | "digital"
-  | "five" | "fast" | "newvoice" | "fantasy" | "romance" | "mystery" | "review" | "gift";
+  | "five" | "fast" | "newvoice" | "fantasy" | "romance" | "mystery" | "review" | "again";
 
 export interface BingoSquare {
   id: BingoSquareId;
@@ -36,7 +36,7 @@ const DEFS: { id: BingoSquareId; label: string; hint: string }[] = [
   { id: "digital", label: "En digital", hint: "En el e-reader o el móvil" },
   { id: "review", label: "Con reseña", hint: "Escribe tu reseña" },
   { id: "deep", label: "Saga avanzada", hint: "El tomo 3 o siguientes de una saga" },
-  { id: "gift", label: "Regalo o biblioteca", hint: "Uno que te regalaron o de la biblioteca" },
+  { id: "again", label: "Repite autor", hint: "Otro libro de alguien que ya habías leído" },
   { id: "mystery", label: "Intriga", hint: "Thriller, misterio, novela negra o terror" },
 ];
 
@@ -47,10 +47,13 @@ const endTime = (b: Book) => parseFlexibleDate(b.endDate)?.getTime() ?? 0;
  * Cartón de bingo lector del año: 16 casillas (4×4) que se marcan solas con tus lecturas.
  * `allFinished` son todos tus libros terminados, para saber qué autoras ya habías leído antes.
  */
-export function computeBingo(readings: BingoReading[], allFinished: Book[], year: number) {
-  const before = new Set(
-    allFinished.filter((b) => (parseFlexibleDate(b.endDate)?.getFullYear() ?? year) < year).flatMap((b) => splitAuthors(b.author)),
-  );
+export function computeBingo(readings: BingoReading[], allFinished: Book[], _year: number) {
+  // ¿Ya habías leído a esta autora o autor antes de terminar este libro?
+  const readBefore = (b: BingoReading) => {
+    const t = endTime(b);
+    const names = splitAuthors(b.author);
+    return allFinished.some((o) => o.id !== b.id && endTime(o) > 0 && endTime(o) < t && splitAuthors(o.author).some((n) => names.includes(n)));
+  };
   const sorted = [...readings].sort((a, b) => endTime(a) - endTime(b));
   const tests: Record<BingoSquareId, (b: BingoReading) => boolean> = {
     big: (b) => b.totalPages > 500,
@@ -66,12 +69,12 @@ export function computeBingo(readings: BingoReading[], allFinished: Book[], year
       const s = parseFlexibleDate(b.startDate), e = parseFlexibleDate(b.endDate);
       return !!s && !!e && e >= s && (e.getTime() - s.getTime()) / 86400000 <= 3;
     },
-    newvoice: (b) => !b.isReread && splitAuthors(b.author).some((a) => !before.has(a)),
+    newvoice: (b) => !b.isReread && !readBefore(b),
     fantasy: (b) => FANTASY.includes(b.genre),
     romance: (b) => ROMANCE.includes(b.genre),
     mystery: (b) => MYSTERY.includes(b.genre),
     review: (b) => !!(b.notes || "").replace(/<[^>]*>/g, "").trim(),
-    gift: (b) => b.source === "Regalo" || b.source === "Biblioteca",
+    again: (b) => !b.isReread && readBefore(b),
   };
   // Como en un bingo de verdad, cada libro sirve para una sola casilla. Se reparten primero
   // las casillas más difíciles (las que menos libros cumplen) y, en cada una, el libro más antiguo libre.

@@ -23,6 +23,7 @@ import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useProfile } from "@/hooks/useProfile";
 import { computeBingo, type BingoReading } from "@/lib/bingo";
 import { ReadingBingo } from "@/components/ReadingBingo";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type AchievementCategory = "constancia" | "volumen" | "exploración" | "personal";
 
@@ -355,8 +356,15 @@ export default function Achievements() {
         </div>
       </PageHeader>
 
-      <ReadingBingo year={selectedYear} {...bingo} />
-
+      <Tabs defaultValue="logros" className="w-full space-y-8">
+        <TabsList className="grid w-full grid-cols-2 rounded-2xl border border-border/40 bg-card p-1">
+          <TabsTrigger value="logros" className="rounded-xl">Logros</TabsTrigger>
+          <TabsTrigger value="bingo" className="rounded-xl">Bingo lector · {bingo.marked}/16</TabsTrigger>
+        </TabsList>
+        <TabsContent value="bingo" className="mt-0">
+          <ReadingBingo year={selectedYear} {...bingo} />
+        </TabsContent>
+        <TabsContent value="logros" className="mt-0 space-y-8">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(Object.entries(CATEGORY_META) as [AchievementCategory, typeof CATEGORY_META["constancia"]][]).map(([cat, meta]) => (
           <button
@@ -424,6 +432,8 @@ export default function Achievements() {
           );
         })}
       </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

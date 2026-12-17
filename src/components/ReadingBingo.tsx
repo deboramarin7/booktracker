@@ -1,12 +1,12 @@
 import {
-  BookMarked, BookOpen, Check, Feather, Flag, Gift, Grid3x3, Heart, Layers, Mountain, PenLine, RotateCcw, Search, Star, Tablet, UserPlus, WandSparkles, Zap,
+  BookMarked, BookOpen, Check, Feather, Flag, Repeat, Grid3x3, Heart, Layers, Mountain, PenLine, RotateCcw, Search, Star, Tablet, UserPlus, WandSparkles, Zap,
 } from "lucide-react";
 import type { BingoSquare, BingoSquareId } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<BingoSquareId, typeof Star> = {
   big: Mountain, short: Feather, first: Flag, deep: Layers, standalone: BookMarked, reread: RotateCcw, paper: BookOpen, digital: Tablet,
-  five: Star, fast: Zap, newvoice: UserPlus, fantasy: WandSparkles, romance: Heart, mystery: Search, review: PenLine, gift: Gift,
+  five: Star, fast: Zap, newvoice: UserPlus, fantasy: WandSparkles, romance: Heart, mystery: Search, review: PenLine, again: Repeat,
 };
 
 /** Cartón de bingo lector: 4×4 casillas que se marcan solas, con la portada del libro que la cumplió. */
@@ -31,7 +31,7 @@ export function ReadingBingo({ year, squares, marked, lines, inLine, full }: {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-2xl grid-cols-4 gap-2 sm:gap-3">
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-2">
         {squares.map((sq, i) => {
           const Icon = ICONS[sq.id];
           const line = inLine.has(i);
