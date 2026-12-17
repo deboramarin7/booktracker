@@ -197,6 +197,10 @@ const sections: Section[] = [
         text: "Hay tres familias: Constancia (rachas y días leídos), Volumen (libros y páginas del año, contando también las relecturas) y Exploración (géneros, autores, sagas y formatos). Se calculan solos para el año que elijas."
       },
       {
+        title: "Bingo lector",
+        text: "Arriba tienes un cartón de 16 casillas para el año: un tocho, una relectura, una voz nueva, uno de un tirón… Se marcan solas al terminar libros y en cada una sale la portada del libro que la cumplió. Completar una línea (fila, columna o diagonal) y el cartón entero también son logros."
+      },
+      {
         title: "Tu próximo logro",
         text: "Arriba verás el logro que tienes más cerca de conseguir y cuánto te falta."
       },

@@ -21,6 +21,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useRereads } from "@/hooks/useRereads";
 import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useProfile } from "@/hooks/useProfile";
+import { computeBingo, type BingoReading } from "@/lib/bingo";
+import { ReadingBingo } from "@/components/ReadingBingo";
 
 type AchievementCategory = "constancia" | "volumen" | "exploración" | "personal";
 
@@ -195,6 +197,14 @@ export default function Achievements() {
   // Igual que la Biblioteca: el objetivo cuenta libros terminados + relecturas.
   const yearGoal = yearGoals[selectedYear] ?? 0;
   const yearReadings = yearFinished.length + yearRereads.length;
+  // Bingo lector: lecturas del año (libros terminados y relecturas, cada una con sus fechas y su nota).
+  const bingo = useMemo(() => {
+    const rereadReadings: BingoReading[] = yearRereads.flatMap((r) => {
+      const original = books.find((b) => b.id === r.bookId);
+      return original ? [{ ...original, id: `reread-${r.id}`, startDate: r.startedAt, endDate: r.finishedAt, rating: r.rating, notes: r.notes, isReread: true }] : [];
+    });
+    return computeBingo([...yearFinished, ...rereadReadings], finishedBooks, selectedYear);
+  }, [yearFinished, yearRereads, books, finishedBooks, selectedYear]);
   const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, r) => s + (r.pagesRead || 0), 0), [yearFinished, yearRereads]);
   const daysInYear = (selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365;
   const monthsWithReading = useMemo(() => {
@@ -290,8 +300,10 @@ export default function Achievements() {
     { id: "saga_lover", icon: <Heart className="h-6 w-6" />, title: "Saga Lover", description: `Lee libros de 3 sagas diferentes en ${selectedYear}`, unlocked: uniqueSagas >= 3, progress: { current: Math.min(uniqueSagas, 3), target: 3 }, color: "hsl(340, 60%, 50%)", category: "exploración" as const },
     { id: "saga_complete", icon: <Layers className="h-6 w-6" />, title: "Saga Completa", description: "Termina todos los libros que tienes de una saga (mínimo 2)", unlocked: completedSagas >= 1, progress: { current: Math.min(completedSagas, 1), target: 1 }, color: "hsl(350, 60%, 50%)", category: "exploración" as const },
     { id: "reread", icon: <RotateCcw className="h-6 w-6" />, title: "Reencuentro", description: `Termina una relectura en ${selectedYear}`, unlocked: yearRereads.length >= 1, progress: { current: Math.min(yearRereads.length, 1), target: 1 }, color: "hsl(180, 55%, 40%)", category: "exploración" as const },
+    { id: "bingo_line", icon: <Award className="h-6 w-6" />, title: "¡Línea!", description: `Completa una línea del bingo lector de ${selectedYear}`, unlocked: bingo.lines >= 1, progress: { current: Math.min(bingo.lines, 1), target: 1 }, color: "hsl(172, 60%, 40%)", category: "exploración" as const },
+    { id: "bingo_full", icon: <Trophy className="h-6 w-6" />, title: "¡Bingo!", description: `Marca las 16 casillas del bingo lector de ${selectedYear}`, unlocked: bingo.full, progress: { current: bingo.marked, target: 16 }, color: "hsl(48, 90%, 48%)", category: "exploración" as const },
     { id: "multi_format", icon: <BookOpen className="h-6 w-6" />, title: "Multiformato", description: `Lee en físico y en digital en ${selectedYear}`, unlocked: formatsUsed >= 2, progress: { current: Math.min(formatsUsed, 2), target: 2 }, color: "hsl(190, 55%, 42%)", category: "exploración" as const },
-  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary, showUnderTree, underTreeCount]);
+  ], [yearFinished, maxStreak, fiveStarBooks, uniqueAuthors, uniqueGenres, totalReadDays, totalPages, uniqueSagas, formatsUsed, selectedYear, birthdayThisYear, readOnBirthday, daysInYear, monthsWithReading, yearGoal, yearReadings, longestBook, topAuthor, completedSagas, yearRereads, monthly.summary, showUnderTree, underTreeCount, bingo]);
   const achievements = useMemo(() => [...builtInAchievements, ...customAchievements], [builtInAchievements, customAchievements]);
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
@@ -342,6 +354,8 @@ export default function Achievements() {
           {nextAchievement && <div className="flex items-center gap-4 rounded-2xl border border-border/45 bg-background/40 px-5 py-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white shadow-lg" style={{ backgroundColor: nextAchievement.color }}><span>{nextAchievement.icon}</span></div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Tu próximo logro</p><p className="truncate font-display text-lg font-semibold">{nextAchievement.title}</p><p className="text-xs text-muted-foreground">{nextAchievement.progress.current.toLocaleString("es-ES")} de {nextAchievement.progress.target.toLocaleString("es-ES")} · {nextAchievement.description}</p></div></div>}
         </div>
       </PageHeader>
+
+      <ReadingBingo year={selectedYear} {...bingo} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(Object.entries(CATEGORY_META) as [AchievementCategory, typeof CATEGORY_META["constancia"]][]).map(([cat, meta]) => (
