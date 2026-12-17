@@ -20,7 +20,7 @@ export function ReadingBingo({ year, squares, marked, lines, inLine, full }: {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Grid3x3 className="h-5 w-5" /></span>
           <div>
             <h2 className="font-display text-xl font-semibold">Bingo lector {year}</h2>
-            <p className="text-xs text-muted-foreground">Las casillas se marcan solas al terminar libros. Haz línea… ¡o cartón!</p>
+            <p className="text-xs text-muted-foreground">Se marcan solas al terminar libros, y cada libro vale para una casilla. Haz línea… ¡o cartón!</p>
           </div>
         </div>
         <div className="flex items-center gap-2 text-sm">

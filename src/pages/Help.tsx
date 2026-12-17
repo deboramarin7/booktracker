@@ -198,7 +198,7 @@ const sections: Section[] = [
       },
       {
         title: "Bingo lector",
-        text: "Arriba tienes un cartón de 16 casillas para el año: un tocho, una relectura, una voz nueva, uno de un tirón… Se marcan solas al terminar libros y en cada una sale la portada del libro que la cumplió. Completar una línea (fila, columna o diagonal) y el cartón entero también son logros."
+        text: "Arriba tienes un cartón de 16 casillas para el año: un tocho, una relectura, una voz nueva, uno de un tirón… Se marcan solas al terminar libros (cada libro vale para una sola casilla) y en cada una sale la portada del libro que la cumplió. Completar una línea (fila, columna o diagonal) y el cartón entero también son logros."
       },
       {
         title: "Tu próximo logro",

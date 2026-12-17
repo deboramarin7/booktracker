@@ -13,7 +13,7 @@ export interface BingoSquare {
   id: BingoSquareId;
   label: string;
   hint: string;
-  /** Primera lectura del año que cumple la casilla (por fecha). */
+  /** Lectura del año que marca la casilla (cada libro marca una sola). */
   book: BingoReading | null;
 }
 
@@ -73,7 +73,16 @@ export function computeBingo(readings: BingoReading[], allFinished: Book[], year
     review: (b) => !!(b.notes || "").replace(/<[^>]*>/g, "").trim(),
     gift: (b) => b.source === "Regalo" || b.source === "Biblioteca",
   };
-  const squares: BingoSquare[] = DEFS.map((d) => ({ ...d, book: sorted.find(tests[d.id]) ?? null }));
+  // Como en un bingo de verdad, cada libro sirve para una sola casilla. Se reparten primero
+  // las casillas más difíciles (las que menos libros cumplen) y, en cada una, el libro más antiguo libre.
+  const used = new Set<string>();
+  const assigned = new Map<BingoSquareId, BingoReading>();
+  const candidates = DEFS.map((d) => ({ id: d.id, list: sorted.filter(tests[d.id]) }));
+  [...candidates].sort((a, b) => a.list.length - b.list.length).forEach(({ id, list }) => {
+    const pick = list.find((b) => !used.has(b.id));
+    if (pick) { used.add(pick.id); assigned.set(id, pick); }
+  });
+  const squares: BingoSquare[] = DEFS.map((d) => ({ ...d, book: assigned.get(d.id) ?? null }));
   const done = squares.map((s) => !!s.book);
   const lines: number[][] = [
     ...[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => r * 4 + c)),
