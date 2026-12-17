@@ -9,6 +9,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import type { Book } from "@/hooks/useBooks";
 import { formatRating } from "@/lib/rating";
 import { cn } from "@/lib/utils";
+import { BookSpine, spineHeight, spineWidth } from "@/components/BookSpine";
 import { splitAuthors } from "@/lib/authors";
 import { BookOpen, Heart, LibraryBig, Search, Sparkles, Star, UsersRound } from "lucide-react";
 
@@ -164,6 +165,31 @@ const STATE_LABEL: Record<SagaItem["state"], string> = {
   wish: "En tu Wish List",
 };
 
+/** Balda de una saga: sus tomos en orden; los que aún no has leído, en sombra. */
+function SagaShelf({ items }: { items: SagaItem[] }) {
+  const scale = 0.78;
+  const wood = "repeating-linear-gradient(92deg, rgba(0,0,0,0.10) 0px, rgba(0,0,0,0.10) 1px, transparent 1px, transparent 7px), linear-gradient(180deg, #4d2f1d 0%, #3a2214 70%, #2c190f 100%)";
+  return (
+    <div className="mt-3 overflow-hidden rounded-xl" style={{ background: "linear-gradient(180deg, #1d120c 0%, #24160e 100%)" }}>
+      <div className="flex items-end gap-1 overflow-x-auto px-4 pb-0 pt-4" style={{ minHeight: 150, boxShadow: "inset 0 14px 18px -8px rgba(0,0,0,0.75)" }}>
+        {items.map((item) => {
+          const pages = item.book?.totalPages || 320;
+          const w = spineWidth(pages, scale);
+          const h = spineHeight(item.title, pages, scale);
+          const read = item.state === "read";
+          return (
+            <div key={item.key} title={`${item.order !== null ? `#${item.order.toLocaleString("es-ES")} · ` : ""}${item.title} · ${STATE_LABEL[item.state]}`} className="relative shrink-0 transition-transform hover:-translate-y-1.5">
+              <BookSpine title={item.title} author={item.book?.author} coverUrl={item.coverUrl} width={w} height={h} faded={!read} />
+            </div>
+          );
+        })}
+        <svg width="20" height="60" viewBox="0 0 20 60" className="shrink-0" aria-hidden><rect x="0" y="0" width="6" height="60" rx="2" fill="#b8954f" /><rect x="0" y="54" width="20" height="6" rx="2" fill="#b8954f" /></svg>
+      </div>
+      <div className="h-[12px]" style={{ backgroundImage: wood, boxShadow: "0 8px 14px rgba(0,0,0,0.5)" }} />
+    </div>
+  );
+}
+
 function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: Kind } | null; onClose: () => void }) {
   const entry = selected?.entry;
   const isSaga = selected?.kind === "saga";
@@ -195,6 +221,7 @@ function DetailDialog({ selected, onClose }: { selected: { entry: Entry; kind: K
                   <div className="h-full rounded-full bg-primary" style={{ width: `${entry.saga.known ? (entry.saga.read / entry.saga.known) * 100 : 0}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground">Llevas {entry.saga.read} de {entry.saga.known} libros que tienes registrados de esta saga.</p>
+                <SagaShelf items={entry.saga.items} />
               </div>
             )}
 

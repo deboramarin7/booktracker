@@ -26,6 +26,9 @@ import { useShelfOrders } from "@/hooks/useShelfOrders";
 import { getBookYear, parseFlexibleDate } from "@/lib/dateUtils";
 import { BookOpen, Columns3, Image as ImageIcon, LibraryBig } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BookSpine, spineHeight, spineWidth } from "@/components/BookSpine";
+import { DECOR_SLOT, ShelfDecor } from "@/components/ShelfDecor";
+import { currentSeason } from "@/components/SeasonalBackground";
 import { PageHeader } from "@/components/PageHeader";
 import { StarRating } from "@/components/RatingStars";
 import { formatRating } from "@/lib/rating";
@@ -47,30 +50,9 @@ function entryTime(entry: ShelfEntry): number {
   return d ? d.getTime() : 0;
 }
 
-function hash(text: string): number {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-/** Colores de tela/cartoné para los lomos: tonos de libro, apagados para no chillar sobre el nogal. */
-const SPINE_COLORS = [
-  ["#5b1f2a", "#f3d9c4"], ["#1f3a4d", "#d8e6ef"], ["#2f4a36", "#e3eedb"], ["#6b4a1c", "#f5e6c8"],
-  ["#3b2a4f", "#e7dcf2"], ["#7a2e22", "#f6dccf"], ["#20444a", "#d5ecec"], ["#4a4a52", "#ececf0"],
-  ["#8a6a2f", "#2a1d0c"], ["#c9bfa8", "#3a2f22"], ["#1d2633", "#c9d6e6"], ["#5e3a5a", "#f1dceb"],
-];
-
-function spineWidth(book: ShelfEntry): number {
-  const pages = book.totalPages || 320;
-  return Math.max(18, Math.min(56, Math.round(pages / 15)));
-}
-
-function spineHeight(book: ShelfEntry): number {
-  return 128 + (hash(book.title) % 30); // 128–157 px: alturas distintas, como en una balda de verdad
-}
 
 function itemWidth(book: ShelfEntry, view: ShelfView): number {
-  return view === "covers" ? COVER_W + 4 : spineWidth(book);
+  return view === "covers" ? COVER_W + 4 : spineWidth(book.totalPages);
 }
 
 // --- Madera de nogal (texturas en CSS) ---
@@ -139,10 +121,8 @@ function SortableBook({ book, view, disabled }: { book: ShelfEntry; view: ShelfV
   const [coverFailed, setCoverFailed] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id, disabled });
   const showCover = view === "covers" && book.coverUrl && !coverFailed;
-  const [bg, fg] = SPINE_COLORS[hash(book.title) % SPINE_COLORS.length];
-  const w = view === "covers" ? COVER_W : spineWidth(book);
-  const h = view === "covers" ? COVER_H : spineHeight(book);
-  const bands = hash(book.author || book.title) % 3;
+  const w = view === "covers" ? COVER_W : spineWidth(book.totalPages);
+  const h = view === "covers" ? COVER_H : spineHeight(book.title, book.totalPages);
 
   return (
     <Tooltip>
@@ -178,26 +158,7 @@ function SortableBook({ book, view, disabled }: { book: ShelfEntry; view: ShelfV
               <div className="pointer-events-none absolute inset-0 rounded-r-[3px] bg-gradient-to-tr from-transparent via-transparent to-white/10 opacity-0 transition-opacity group-hover:opacity-100" />
             </div>
           ) : (
-            <div
-              className="relative flex h-full w-full flex-col items-center justify-between overflow-hidden rounded-[2px] py-2"
-              style={{
-                backgroundColor: bg,
-                backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.35) 0%, rgba(255,255,255,0.10) 35%, rgba(255,255,255,0.04) 60%, rgba(0,0,0,0.38) 100%)",
-                boxShadow: "1px 3px 8px rgba(0,0,0,0.5)",
-              }}
-            >
-              {bands > 0 && <div className="h-[3px] w-full" style={{ background: "rgba(216,180,106,0.75)" }} />}
-              <span
-                className="min-h-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap px-0.5 py-1.5 font-display font-semibold leading-none"
-                style={{ writingMode: "vertical-rl", color: fg, fontSize: w < 24 ? 9 : 11, maxHeight: h - 34 }}
-              >
-                {book.title}
-              </span>
-              {bands > 1 && <div className="h-[3px] w-full" style={{ background: "rgba(216,180,106,0.75)" }} />}
-              <span className="mt-1 text-[8px] font-bold uppercase" style={{ color: fg, opacity: 0.75 }}>
-                {(book.author || "").split(/\s+/).pop()?.slice(0, w < 24 ? 3 : 5)}
-              </span>
-            </div>
+            <BookSpine title={book.title} author={book.author} coverUrl={view === "spines" ? book.coverUrl : undefined} width={w} height={h} />
           )}
 
           {book.rereadFinishedAt && (
@@ -359,7 +320,9 @@ export default function Shelves() {
 
   // Reparte los libros en baldas según lo que de verdad cabe en cada una.
   const shelves = useMemo(() => {
-    const available = Math.max(160, (shelfWidth || 1000) - SHELF_PAD * 2);
+    // Cada balda guarda un hueco para un adorno (si cabe con holgura).
+    const full = Math.max(160, (shelfWidth || 1000) - SHELF_PAD * 2);
+    const available = full >= 420 ? full - DECOR_SLOT : full;
     const rows: { books: ShelfEntry[]; used: number }[] = [];
     let current: ShelfEntry[] = [];
     let used = 0;
@@ -374,10 +337,11 @@ export default function Shelves() {
       current.push(book);
     });
     if (current.length || rows.length === 0) rows.push({ books: current, used });
-    return rows.map((row) => ({ ...row, free: available - row.used }));
+    return rows.map((row) => ({ ...row, free: available - row.used, decor: full >= 420 && row.books.length >= 3 }));
   }, [orderedBooks, shelfWidth, view]);
 
   const compartmentHeight = view === "covers" ? COVER_H + 22 : 172;
+  const season = currentSeason();
 
   return (
     <div className="space-y-8 pb-8">
@@ -506,9 +470,17 @@ export default function Shelves() {
                         }}
                       >
                         {xmas.active && <LightString className="top-0 z-10" offset={rowIndex} />}
-                        {row.books.map((book) => (
-                          <SortableBook key={book.id} book={book} view={view} disabled={groupBySaga} />
-                        ))}
+                        {(() => {
+                          // El adorno va en un sitio distinto en cada balda: a un tercio, a dos tercios o al final.
+                          const at = row.decor && rowIndex < shelves.length - 1 ? Math.round(row.books.length * [0.33, 0.67, 1][rowIndex % 3]) : -1;
+                          const decor = <ShelfDecor key="decor" row={rowIndex} season={season} maxHeight={compartmentHeight - 14} />;
+                          return row.books.flatMap((book, i) => {
+                            const el = <SortableBook key={book.id} book={book} view={view} disabled={groupBySaga} />;
+                            if (i === at) return [decor, el];
+                            if (i === row.books.length - 1 && at === row.books.length) return [el, decor];
+                            return [el];
+                          });
+                        })()}
                         {rowIndex === shelves.length - 1 && row.free >= 40 && <Bookend />}
                         {rowIndex === shelves.length - 1 && row.free >= 140 && (xmas.active ? <MiniTree height={compartmentHeight - 16} /> : <Plant height={compartmentHeight - 16} />)}
                       </div>
