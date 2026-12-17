@@ -1,13 +1,13 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useBooksContext } from "@/components/BooksContext";
 import { AddBookDialog } from "@/components/AddBookDialog";
-import { ExportBooksButton } from "@/components/ImportExportBooks";
+import { ExportBooksButton, ImportBooksDialog } from "@/components/ImportExportBooks";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
-  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, PlayCircle, Heart,
+  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, Pause, PlayCircle, Heart, Upload,
   Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -41,7 +41,7 @@ const MONTHS = [
 
 type SortOption = "read-desc" | "read-asc" | "added-desc" | "added-asc" | "title-asc" | "title-desc" | "rating-desc" | "author-asc";
 type ViewMode = "covers" | "grid" | "spine";
-type QuickFilter = "all" | "reading" | "finished" | "abandoned" | "top" | "rereads";
+type QuickFilter = "all" | "reading" | "paused" | "finished" | "abandoned" | "top" | "rereads";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "read-desc", label: "Leídos recientemente" },
@@ -56,6 +56,7 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 // Los libros que estás leyendo no salen en la lista: se siguen desde la tarjeta «Leyendo ahora» de la cabecera.
 const GROUPS: { status: ReadingStatus; label: string }[] = [
+  { status: "paused", label: "En pausa" },
   { status: "finished", label: "Terminados" },
   { status: "abandoned", label: "Abandonados" },
 ];
@@ -200,7 +201,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
             <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-44 w-[118px] shrink-0 rounded-lg object-cover shadow-[0_18px_40px_rgba(0,0,0,0.55)] ring-1 ring-white/10" fallbackClassName="h-44 w-[118px] shrink-0 rounded-lg bg-primary/15" iconClassName="h-8 w-8" />
             <div className="flex min-w-0 flex-1 flex-col justify-end">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-                {reread ? "Relectura" : book.status === "reading" ? "Leyendo" : book.status === "abandoned" ? "Abandonado" : "Terminado"}
+                {reread ? "Relectura" : book.status === "reading" ? "Leyendo" : book.status === "paused" ? "En pausa" : book.status === "abandoned" ? "Abandonado" : "Terminado"}
               </p>
               <DialogTitle className="mt-1 font-display text-xl leading-tight drop-shadow">{book.title}</DialogTitle>
               <DialogDescription className="mt-1 text-foreground/75">{book.author}</DialogDescription>
@@ -251,7 +252,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
             )}
           </div>
         )}
-        {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}</p>}
+        {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}{!reread && book.status === "paused" && book.endDate ? ` · en pausa desde el ${displayDate(book.endDate)}` : ""}</p>}
 
         {/* Reseña como cita */}
         {notes && (
@@ -290,7 +291,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
           </div>
         )}
 
-        {!reread && book.status === "reading" && (
+        {!reread && (book.status === "reading" || book.status === "paused") && (
           <div className="space-y-2.5 rounded-2xl border border-border/40 p-3.5">
             {book.totalPages > 0 && (
               <>
@@ -307,7 +308,14 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
                 </label>
               </>
             )}
-            <button type="button" onClick={() => { onClose(); onFinish(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />He terminado este libro</button>
+            {book.status === "paused" ? (
+              <button type="button" onClick={() => { onUpdate(book.id, { status: "reading", startDate: book.startDate || today(), endDate: "" }); onClose(); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"><PlayCircle className="h-4 w-4" />Retomar la lectura</button>
+            ) : (
+              <>
+                <button type="button" onClick={() => { onClose(); onFinish(book); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />He terminado este libro</button>
+                <button type="button" onClick={() => { onUpdate(book.id, { status: "paused", endDate: today() }); onClose(); }} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/20"><Pause className="h-3.5 w-3.5" />Pausar: lo retomo más adelante</button>
+              </>
+            )}
             <div className="flex gap-2">
               {confirmButton("abandon", "Abandonar", "¿Seguro? Pulsa otra vez", <PauseCircle className="h-3.5 w-3.5" />, () => onUpdate(book.id, { status: "abandoned", endDate: today() }))}
               {confirmButton("wishlist", "Volver a Wish List", "¿Seguro? Pulsa otra vez", <Heart className="h-3.5 w-3.5" />, () => onMoveToWishlist(book))}
@@ -364,6 +372,7 @@ function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void 
       <div className="book-3d relative mb-1.5 aspect-[2/3] overflow-hidden rounded-lg bg-muted">
         <BookCoverImage src={entry.coverUrl} alt={entry.title} title={entry.title} className={cn("h-full w-full object-cover", entry.status === "abandoned" && "opacity-60 grayscale-[40%]")} iconClassName="h-8 w-8" />
         {entry.reread && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow"><RotateCcw className="h-2.5 w-2.5" />Relectura</span>}
+        {entry.status === "paused" && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-background/85 px-1.5 py-0.5 text-[9px] font-semibold text-primary ring-1 ring-primary/40 backdrop-blur"><Pause className="h-2.5 w-2.5" />En pausa</span>}
         {entry.status === "abandoned" && <span className="absolute left-1.5 top-1.5 rounded-full bg-background/85 px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground ring-1 ring-border backdrop-blur">Abandonado</span>}
         {entry.status === "finished" && (entry.reread ? entry.reread.finishedAt : entry.endDate) && (() => {
           const start = entry.reread ? entry.reread.startedAt : entry.startDate;
@@ -376,9 +385,9 @@ function CoverTile({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void 
             </div>
           );
         })()}
-        {entry.status === "reading" && entry.totalPages > 0 && (
+        {(entry.status === "reading" || entry.status === "paused") && entry.totalPages > 0 && (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 to-background/50 px-2 pb-2 pt-3 backdrop-blur-[2px]">
-            <div className="mb-1 flex justify-between text-[10px] font-semibold"><span>Leyendo</span><span className="text-primary">{progress}%</span></div>
+            <div className="mb-1 flex justify-between text-[10px] font-semibold"><span>{entry.status === "paused" ? `Pág. ${entry.pagesRead}` : "Leyendo"}</span><span className="text-primary">{progress}%</span></div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted/70"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div>
           </div>
         )}
@@ -411,8 +420,9 @@ function RowCard({ entry, onOpen }: { entry: LibraryEntry; onOpen: () => void })
           {entry.totalPages > 0 && <span>· {entry.totalPages} págs.</span>}
           {entry.status === "finished" && end && <span>· {displayDate(end)}</span>}
           {entry.status === "abandoned" && <span className="font-semibold">· Abandonado</span>}
+          {entry.status === "paused" && <span className="font-semibold text-primary">· En pausa</span>}
         </div>
-        {entry.status === "reading" && entry.totalPages > 0 && (
+        {(entry.status === "reading" || entry.status === "paused") && entry.totalPages > 0 && (
           <div className="mt-2.5">
             <div className="mb-1 flex justify-between text-[11px]"><span className="text-muted-foreground">{entry.pagesRead} de {entry.totalPages}</span><span className="font-semibold text-primary">{progress}%</span></div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div>
@@ -453,7 +463,7 @@ function SpineTile({ entry, index, onOpen }: { entry: LibraryEntry; index: numbe
 // ---------------------------------------------------------------------------
 export default function LibraryPage() {
   // Los mismos libros que el resto de la web: al editar aquí, todas las páginas se enteran.
-  const { books, loading, addBook, updateBook, deleteBook } = useBooksContext();
+  const { books, loading, addBook, addBooksInBatch, updateBook, deleteBook } = useBooksContext();
   const { items: wishItems, addItem, deleteItem: deleteWish } = useWishlist();
   const { rereads, addReread, updateReread, deleteReread } = useRereads();
   const [editingRereadId, setEditingRereadId] = useState<string | null>(null);
@@ -540,8 +550,8 @@ export default function LibraryPage() {
 
   const yearBooks = useMemo(() => {
     let result = books.filter((b) => b.status !== "want-to-read");
-    if (selectedYear) result = result.filter((b) => b.status === "reading" || getBookYear(b) === selectedYear);
-    if (monthFilter !== "all") result = result.filter((b) => b.status === "reading" || getBookMonth(b) === Number(monthFilter));
+    if (selectedYear) result = result.filter((b) => b.status === "reading" || b.status === "paused" || getBookYear(b) === selectedYear);
+    if (monthFilter !== "all") result = result.filter((b) => b.status === "reading" || b.status === "paused" || getBookMonth(b) === Number(monthFilter));
     return result;
   }, [books, selectedYear, monthFilter]);
 
@@ -593,6 +603,7 @@ export default function LibraryPage() {
   const quickChips: { id: QuickFilter; label: string }[] = [
     { id: "all", label: "Todos" },
     { id: "finished", label: "Terminados" },
+    ...(listedEntries.some((e) => e.status === "paused") ? [{ id: "paused" as const, label: "En pausa" }] : []),
     { id: "abandoned", label: "Abandonados" },
     { id: "top", label: "5 estrellas" },
     { id: "rereads", label: "Relecturas" },
@@ -847,6 +858,38 @@ export default function LibraryPage() {
 
       {profileTab === "lectores" ? (
         <ReadersPanel initialTab={readersTab} />
+      ) : !loading && books.length === 0 ? (
+        /* Bienvenida: la primera vez, en lugar de filtros vacíos, qué hacer para empezar. */
+        <section className="rounded-3xl border border-primary/20 bg-card p-6 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Primeros pasos</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Tu historia empieza aquí</h2>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">Cada gran biblioteca empezó con un único libro. Elige por dónde quieres empezar:</p>
+          <ol className="mt-6 grid gap-3 sm:grid-cols-2">
+            {[
+              { n: 1, title: "Añade lo que estás leyendo", text: "Búscalo por título, autor o ISBN y se rellena solo, con su portada.", action: <AddBookDialog onAdd={addBook} onAddToWishlist={addItem} wishItems={wishItems} onRemoveWish={deleteWish} triggerLabel="Añadir mi primer libro" /> },
+              { n: 2, title: "¿Vienes de Goodreads?", text: "Sube el archivo que exportas allí y tendrás tu biblioteca hecha en un minuto.", action: (
+                <ImportBooksDialog
+                  onImport={addBooksInBatch}
+                  onImportWishlist={async (list) => { for (const it of list) await addItem({ title: it.title, author: it.author, coverUrl: it.coverUrl, totalPages: it.totalPages, hasSaga: false, genre: "", priority: 3, status: "Buscar" }); }}
+                  trigger={<button type="button" className="inline-flex h-10 items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary hover:bg-primary/20"><Upload className="h-4 w-4" />Importar desde Goodreads</button>}
+                />
+              ) },
+              { n: 3, title: "Ponte un objetivo", text: `¿Cuántos libros quieres leer en ${currentYear}? La web te dirá a qué ritmo vas.`, action: <button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); handleGoalEdit(); }} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 px-4 text-sm font-medium hover:border-primary/50"><Target className="h-4 w-4 text-primary" />Fijar mi objetivo</button> },
+              { n: 4, title: "Encuentra a otras lectoras", text: "Sigue a tus amigas para ver qué leen y sus reseñas.", action: <button type="button" onClick={() => setProfileTab("lectores")} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border/50 px-4 text-sm font-medium hover:border-primary/50"><UsersRound className="h-4 w-4 text-primary" />Buscar lectoras</button> },
+            ].map((step) => (
+              <li key={step.n} className="flex gap-4 rounded-2xl border border-border/40 bg-background/40 p-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">{step.n}</span>
+                <div className="min-w-0 space-y-3">
+                  <div>
+                    <p className="font-semibold">{step.title}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{step.text}</p>
+                  </div>
+                  {step.action}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
       ) : (<>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-card p-1" role="group" aria-label="Cambiar vista">

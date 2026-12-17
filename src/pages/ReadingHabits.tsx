@@ -336,6 +336,9 @@ export default function ReadingHabits() {
       if (book.status === "reading") {
         // En curso: desde que empezó hasta hoy.
         if (start) addReading(`book-${book.id}`, book, start, parseKey(todayKey));
+      } else if (book.status === "paused") {
+        // En pausa: desde que empezó hasta el día que lo pausó.
+        if (start) addReading(`book-${book.id}`, book, start, book.endDate ? parseKey(book.endDate) : start);
       } else if (book.status === "finished") {
         addReading(`book-${book.id}`, book, start, book.endDate ? parseKey(book.endDate) : null);
       }

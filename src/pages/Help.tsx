@@ -45,7 +45,11 @@ const sections: Section[] = [
       },
       {
         title: "Lo que estás leyendo",
-        text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo solo muestra los terminados y los abandonados."
+        text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo muestra los terminados, los que tienes en pausa y los abandonados."
+      },
+      {
+        title: "Ponerlo en pausa",
+        text: "Si dejas un libro para más adelante, ábrelo y pulsa «Pausar: lo retomo más adelante». Sale de «Leyendo ahora» y pasa al apartado «En pausa» de tu perfil, guardando la página por la que ibas y la fecha en que lo empezaste. Cuando quieras seguir, ábrelo y pulsa «Retomar la lectura»."
       },
       {
         title: "La ficha del libro",
@@ -64,12 +68,16 @@ const sections: Section[] = [
         text: "Pulsa el lápiz de la barra del objetivo para decir cuántos libros quieres leer este año. Cuentan los libros terminados y las relecturas, y verás a qué ritmo tienes que ir para llegar."
       },
       {
+        title: "¿Vienes de Goodreads?",
+        text: "Si tu perfil está vacío, verás el botón «Importar desde Goodreads». En Goodreads ve a «My Books» → «Import and export» → «Export Library», descarga el archivo .csv y súbelo: los leídos pasan a tu biblioteca con su fecha, su nota y su saga, lo que estás leyendo a «Leyendo ahora» y tu lista «to-read» a la Wish List."
+      },
+      {
         title: "Exportar",
         text: "El botón «Exportar» descarga en Excel todos tus libros, con título, autor, género, páginas, valoración, precio y más."
       }
     ],
     tips: [
-      "Los libros abandonados no cuentan para tu objetivo, pero siguen guardados con sus fechas.",
+      "Los libros abandonados y los que están en pausa no cuentan para tu objetivo, pero siguen guardados con sus fechas.",
       "Una relectura aparece como una lectura más, con su propia fecha y su propia valoración."
     ]
   },

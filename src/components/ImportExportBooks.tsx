@@ -18,6 +18,8 @@ interface WishlistImportItem {
 interface ImportExportBooksProps {
   onImport: (books: Omit<Book, "id" | "addedAt">[]) => Promise<Book[] | void>;
   onImportWishlist?: (items: WishlistImportItem[]) => Promise<void>;
+  /** Botón que abre el diálogo (por defecto, «Importar»). */
+  trigger?: React.ReactNode;
 }
 
 interface ParsedBook extends Omit<Book, "id" | "addedAt"> {
@@ -47,6 +49,26 @@ function parseCSVLine(line: string): string[] {
 
 function fixEncoding(str: string): string {
   try { return decodeURIComponent(escape(str)); } catch { return str; }
+}
+
+/** "2024/05/12", "12/05/2024" o "2024-05-12" → "2024-05-12"; si no se entiende, vacío. */
+function toIsoDate(raw: string): string {
+  const v = raw.trim();
+  let m = v.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = v.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return "";
+}
+
+/** Encuadernación de Goodreads → formato de la web. */
+function toFormat(raw: string): string {
+  const v = raw.trim().toLowerCase();
+  if (!v) return "";
+  if (/audio/.test(v)) return "Audiolibro";
+  if (/kindle|ebook|e-book|digital|nook|kobo/.test(v)) return "Digital";
+  if (["físico", "fisico", "digital", "audiolibro"].includes(v)) return raw.trim().charAt(0).toUpperCase() + raw.trim().slice(1).toLowerCase();
+  return "Físico";
 }
 
 function cleanIsbn(raw: string): string {
@@ -89,21 +111,27 @@ function normalizeRows(rows: string[][]): ParsedBook[] {
 
       const shelf      = idx.shelf >= 0 ? String(cols[idx.shelf] ?? "").trim().toLowerCase() : "";
       const isWishlist = ["to-read", "quiero-leer", "quiero leer", "want to read"].includes(shelf);
-      const status     = shelf === "currently-reading" || shelf === "leyendo" ? "reading" as const : "finished" as const;
+      const status     = shelf === "currently-reading" || shelf === "leyendo" ? "reading" as const
+        : /dnf|did-not-finish|abandon/.test(shelf) ? "abandoned" as const : "finished" as const;
       const rating     = idx.rating >= 0 ? Math.min(5, Math.max(0, Math.round((parseFloat(String(cols[idx.rating] ?? "0").replace(",", ".")) || 0) * 10) / 10)) : 0;
       const totalPages = idx.pages >= 0 ? parseInt(String(cols[idx.pages] ?? "0").replace(/\D/g, "") || "0") || 0 : 0;
-      const dateRead   = idx.dateRead  >= 0 ? String(cols[idx.dateRead]  ?? "").trim() : "";
-      const dateAdded  = idx.dateAdded >= 0 ? String(cols[idx.dateAdded] ?? "").trim() : "";
+      const dateRead   = idx.dateRead  >= 0 ? toIsoDate(String(cols[idx.dateRead]  ?? "")) : "";
+      const dateAdded  = idx.dateAdded >= 0 ? toIsoDate(String(cols[idx.dateAdded] ?? "")) : "";
       const notes      = idx.notes  >= 0 ? String(cols[idx.notes]  ?? "").replace(/<br\s*\/?>/gi, "\n").trim() : "";
-      const format     = idx.format >= 0 ? String(cols[idx.format] ?? "").trim() : "";
+      const format     = toFormat(idx.format >= 0 ? String(cols[idx.format] ?? "") : "");
+      // Goodreads pone la saga en el título: «Alas de sangre (Empíreo, #1)».
+      const series     = title.match(/^(.*?)\s*\(([^()]+?),?\s*#(\d+(?:[.,]\d+)?)\)\s*$/);
       const isbn       = cleanIsbn(String(cols[idx.isbn13] ?? "")) || cleanIsbn(String(cols[idx.isbn] ?? ""));
 
       results.push({
-        title, author, format, status, totalPages, rating, notes,
-        hasSaga: false, genre: "", source: "", tags: [],
+        title: series ? series[1] : title, author, format, status, totalPages, rating, notes,
+        hasSaga: Boolean(series), saga: series ? series[2].trim() : undefined, sagaOrder: series ? series[3].replace(",", ".") : undefined,
+        genre: "", source: "", tags: [],
         pagesRead:  status === "finished" ? totalPages : 0,
-        startDate:  dateAdded || undefined,
-        endDate:    dateRead  || undefined,
+        // Goodreads no guarda cuándo empezaste: solo se pone inicio a lo que estás leyendo ahora.
+        startDate:  status === "reading" ? dateAdded || undefined : undefined,
+        // Si no hay fecha de lectura, se usa la de cuando lo añadiste (nunca hoy, para no inflar el año en curso).
+        endDate:    status === "reading" ? undefined : dateRead || dateAdded || undefined,
         _isbn:      isbn      || undefined,
         _isWishlist: isWishlist,
       });
@@ -161,7 +189,7 @@ async function enrichWithCovers(
   return results;
 }
 
-export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBooksProps) {
+export function ImportBooksDialog({ onImport, onImportWishlist, trigger }: ImportExportBooksProps) {
   const [open, setOpen]               = useState(false);
   const [importing, setImporting]     = useState(false);
   const [fetchingCovers, setFetching] = useState(false);
@@ -230,11 +258,11 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
       }
 
       const parts = [
-        libraryCount  > 0 ? `${libraryCount} libro${libraryCount  !== 1 ? "s" : ""} a biblioteca` : "",
-        wishlistCount > 0 ? `${wishlistCount} libro${wishlistCount !== 1 ? "s" : ""} a wishlist`   : "",
+        libraryCount  > 0 ? `${libraryCount} libro${libraryCount  !== 1 ? "s" : ""} a tu biblioteca` : "",
+        wishlistCount > 0 ? `${wishlistCount} libro${wishlistCount !== 1 ? "s" : ""} a la Wish List` : "",
       ].filter(Boolean);
 
-      toast({ title: "Importacion completada", description: parts.join(" · ") || "Sin cambios" });
+      toast({ title: "Importación completada", description: parts.join(" · ") || "Sin cambios" });
       setOpen(false);
       setPreview([]);
       if (fileRef.current) fileRef.current.value = "";
@@ -252,15 +280,17 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setPreview([]); }}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <Upload className="h-4 w-4" />
-          <span className="hidden sm:inline">Importar</span>
-        </Button>
+        {trigger ?? (
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Upload className="h-4 w-4" />
+            <span className="hidden sm:inline">Importar</span>
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display">Importar libros</DialogTitle>
-          <DialogDescription>Importa desde Goodreads o cualquier CSV/Excel con columnas: Título, Autor, Páginas...</DialogDescription>
+          <DialogTitle className="font-display">Importar desde Goodreads</DialogTitle>
+          <DialogDescription>En Goodreads, ve a «My Books» → «Import and export» → «Export Library» y sube aquí el archivo .csv que descargas. También vale cualquier CSV o Excel con columnas Título, Autor y Páginas.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div>
@@ -276,7 +306,7 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
               <p className="text-sm text-muted-foreground">
                 {libCount > 0 && <span>{libCount} a biblioteca</span>}
                 {libCount > 0 && wishCount > 0 && <span> · </span>}
-                {wishCount > 0 && <span>{wishCount} a wishlist</span>}
+                {wishCount > 0 && <span>{wishCount} a la Wish List</span>}
               </p>
               <div className="max-h-48 overflow-y-auto rounded-md border divide-y text-sm">
                 {preview.slice(0, 20).map((b, i) => (
@@ -286,7 +316,7 @@ export function ImportBooksDialog({ onImport, onImportWishlist }: ImportExportBo
                       <p className="text-xs text-muted-foreground truncate">{b.author}</p>
                     </div>
                     <span className="text-xs text-muted-foreground shrink-0">
-                      {b._isWishlist ? "Wishlist" : b.status === "reading" ? "Leyendo" : "Terminado"}
+                      {b._isWishlist ? "Wish List" : b.status === "reading" ? "Leyendo" : b.status === "abandoned" ? "Abandonado" : "Terminado"}
                     </span>
                   </div>
                 ))}
@@ -323,7 +353,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
     const rows = books.map(b => ({
       "Título":        b.title,
       "Autor/a":       b.author,
-      "Estado":        b.status === "finished" ? "Terminado" : b.status === "reading" ? "Leyendo" : "Quiero leer",
+      "Estado":        b.status === "finished" ? "Terminado" : b.status === "reading" ? "Leyendo" : b.status === "paused" ? "En pausa" : b.status === "abandoned" ? "Abandonado" : "Quiero leer",
       "Género":        b.genre || "",
       "Formato":       b.format || "",
       "Páginas":       b.totalPages || "",

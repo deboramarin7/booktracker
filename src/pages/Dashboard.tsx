@@ -633,6 +633,7 @@ export default function Dashboard() {
           </div>
           <p className="font-display text-lg text-muted-foreground">No hay libros terminados en {periodLabel}</p>
           <p className="mt-1 text-sm text-muted-foreground/60">Añade libros y márcalos como terminados para ver tus estadísticas</p>
+          {books.length === 0 && <Link to="/perfil" className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Empezar en mi perfil</Link>}
         </div>
       ) : (
         <>

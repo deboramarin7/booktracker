@@ -22,7 +22,7 @@ import { normalizeRating } from "@/lib/rating";
 import { localToday, themedScrollbar } from "@/lib/formUtils";
 import { cn } from "@/lib/utils";
 
-type AddStatus = Exclude<ReadingStatus, "abandoned">;
+type AddStatus = Exclude<ReadingStatus, "abandoned" | "paused">;
 type WishStatus = "Buscar" | "Comprado" | "En biblioteca" | "En kindle";
 
 interface AddBookDialogProps {
@@ -42,7 +42,7 @@ const STATUS_OPTIONS: { value: AddStatus; title: string; description: string }[]
   { value: "want-to-read", title: "Quiero leerlo", description: "Se guardará en tu Wish List." },
 ];
 
-const STATUS_LABEL: Record<string, string> = { reading: "Leyendo", finished: "Terminado", abandoned: "Abandonado", "want-to-read": "Quiero leer" };
+const STATUS_LABEL: Record<string, string> = { reading: "Leyendo", paused: "En pausa", finished: "Terminado", abandoned: "Abandonado", "want-to-read": "Quiero leer" };
 const norm = (value: string) => value.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemoveWish, defaultStatus = "reading", triggerLabel = "Añadir libro" }: AddBookDialogProps) {
@@ -50,7 +50,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const { books } = useBooksContext();
   const [open, setOpen] = useState(false);
   const { profile } = useProfile();
-  const initialStatus: AddStatus = defaultStatus === "abandoned" ? "reading" : defaultStatus;
+  const initialStatus: AddStatus = defaultStatus === "abandoned" || defaultStatus === "paused" ? "reading" : defaultStatus;
   const defaultFormat = FORMATS.includes(profile.preferences.defaultFormat) ? profile.preferences.defaultFormat : FORMATS[0];
   // Tus géneros favoritos primero; después el resto, en el orden de siempre.
   const genreOptions = useMemo(() => {

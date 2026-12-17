@@ -26,6 +26,7 @@ interface EditBookDialogProps {
 
 const STATUS_OPTIONS: { value: ReadingStatus; title: string }[] = [
   { value: "reading", title: "Leyendo" },
+  { value: "paused", title: "En pausa" },
   { value: "finished", title: "Terminado" },
   { value: "abandoned", title: "Abandonado" },
   { value: "want-to-read", title: "Quiero leer" },
@@ -55,11 +56,11 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
   // Si el libro tiene un género que no está en la lista, se mantiene como opción.
   const genres = genre && !GENRES.includes(genre) ? [genre, ...GENRES] : GENRES;
   const formats = format && !FORMATS.includes(format) ? [format, ...FORMATS] : FORMATS;
-  const hasEnd = status === "finished" || status === "abandoned";
+  const hasEnd = status === "finished" || status === "abandoned" || status === "paused";
 
   const changeStatus = (next: ReadingStatus) => {
     setStatus(next);
-    if ((next === "finished" || next === "abandoned") && !endDate) setEndDate(localToday());
+    if ((next === "finished" || next === "abandoned" || next === "paused") && !endDate) setEndDate(localToday());
     if (next === "reading" && !startDate) setStartDate(localToday());
   };
 
@@ -180,7 +181,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
               {status !== "want-to-read" && (
                 <FormSection title="Tu lectura">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {(status === "reading" || status === "abandoned") && (
+                    {(status === "reading" || status === "paused" || status === "abandoned") && (
                       <div className="space-y-1.5">
                         <Label className="text-sm">{status === "abandoned" ? "Páginas que leíste" : "Voy por la página"}</Label>
                         <Input type="number" value={pagesRead} onChange={(e) => setPagesRead(e.target.value)} min={0} placeholder="0" />
@@ -192,7 +193,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
                     </div>
                     {hasEnd && (
                       <div className="space-y-1.5">
-                        <Label className="text-sm">{status === "abandoned" ? "Lo dejé el" : "Lo terminé el"}</Label>
+                        <Label className="text-sm">{status === "abandoned" ? "Lo dejé el" : status === "paused" ? "Lo pausé el" : "Lo terminé el"}</Label>
                         <Input type="date" value={endDate} min={startDate || "1900-01-01"} max={localToday()} onChange={(e) => setEndDate(e.target.value)} className={dateInput} />
                       </div>
                     )}

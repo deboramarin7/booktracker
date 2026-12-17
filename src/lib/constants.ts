@@ -35,6 +35,7 @@ export const SOURCES = ["Comprado", "Gratis", "Regalo", "Biblioteca", "Otro"];
 export const STATUSES: { value: ReadingStatus; label: string }[] = [
   { value: "want-to-read", label: "Quiero leer" },
   { value: "reading", label: "Leyendo" },
+  { value: "paused", label: "En pausa" },
   { value: "finished", label: "Terminado" },
   { value: "abandoned", label: "Abandonado" },
 ];
@@ -42,6 +43,7 @@ export const STATUSES: { value: ReadingStatus; label: string }[] = [
 export const STATUS_LABELS: Record<string, string> = {
   "want-to-read": "Quiero leer",
   reading: "Leyendo",
+  paused: "En pausa",
   finished: "Terminado",
   abandoned: "Abandonado",
 };
@@ -62,6 +64,7 @@ export const STATUS_COLORS: Record<string, string> = {
   "want-to-read": "bg-yellow-500/10 text-yellow-700 border-yellow-500/20",
   reading: "bg-primary text-primary-foreground",
   finished: "bg-finished text-finished-foreground",
+  paused: "bg-primary/15 text-primary",
   abandoned: "bg-muted text-muted-foreground",
 };
 

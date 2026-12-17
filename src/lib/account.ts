@@ -5,6 +5,7 @@ type Row = Record<string, unknown>;
 const STATUS: Record<string, string> = {
   "want-to-read": "Quiero leer",
   reading: "Leyendo",
+  paused: "En pausa",
   finished: "Terminado",
   abandoned: "Abandonado",
 };
