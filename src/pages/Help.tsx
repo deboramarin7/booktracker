@@ -93,7 +93,7 @@ const sections: Section[] = [
       },
       {
         title: "Sagas",
-        text: "Cada saga muestra sus tomos en orden, cuáles has leído y cuáles te faltan."
+        text: "Cada saga muestra sus tomos en orden, cuáles has leído y cuáles te faltan, y su propia balda con los lomos: los que aún no has leído salen en sombra."
       },
       {
         title: "Buscar y ordenar",
@@ -156,6 +156,10 @@ const sections: Section[] = [
       {
         title: "Por años",
         text: "Elige un año para ver la estantería de ese año, o «Todos» para verla completa."
+      },
+      {
+        title: "Portadas o lomos",
+        text: "En «Lomos» cada libro se ve de canto, pintado con los colores de su portada y más o menos gordo según sus páginas. Entre los libros hay adornos, y el de la primera balda cambia con la estación."
       }
     ],
     tips: [
