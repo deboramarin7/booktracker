@@ -17,7 +17,7 @@ export function ReadingBingo({ year, squares, marked, lines, inLine, full }: {
     <section className="rounded-3xl border border-primary/20 bg-card p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Grid3x3 className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><Grid3x3 className="h-5 w-5" /></span>
           <div>
             <h2 className="font-display text-xl font-semibold">Bingo lector {year}</h2>
             <p className="text-xs text-muted-foreground">Se marcan solas al terminar libros, y cada libro vale para una casilla. Haz línea… ¡o cartón!</p>
@@ -52,14 +52,14 @@ export function ReadingBingo({ year, squares, marked, lines, inLine, full }: {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
                   <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow sm:h-6 sm:w-6"><Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></span>
                   <div className="absolute inset-x-0 bottom-0 p-1.5 sm:p-2">
-                    <p className="text-[10px] font-bold leading-tight text-white sm:text-xs">{sq.label}</p>
+                    <p lang="es" className="hyphens-auto break-words text-[10px] font-bold leading-tight text-white sm:text-xs">{sq.label}</p>
                     <p className="hidden truncate text-[10px] text-white/75 sm:block">{sq.book.title}</p>
                   </div>
                 </>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-1 p-1.5 sm:gap-1.5 sm:p-2">
                   <Icon className="h-4 w-4 text-primary/70 sm:h-6 sm:w-6" />
-                  <p className="text-[10px] font-semibold leading-tight sm:text-xs">{sq.label}</p>
+                  <p lang="es" className="hyphens-auto break-words text-[10px] font-semibold leading-tight sm:text-xs">{sq.label}</p>
                   <p className="hidden text-[10px] leading-tight text-muted-foreground sm:block">{sq.hint}</p>
                 </div>
               )}
