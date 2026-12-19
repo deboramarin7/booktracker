@@ -48,6 +48,10 @@ const sections: Section[] = [
         text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo muestra los terminados y los abandonados; los que pausas van a la Wish List."
       },
       {
+        title: "Cronómetro de lectura",
+        text: "En la franja «Leyendo ahora», pulsa «Leer» cuando te pongas a leer. Puedes moverte por la web: abajo verás una pastilla con el tiempo. Al terminar, pulsa el cronómetro, escribe por qué página vas y se guarda todo: la página, el día en Hábitos y la sesión. Con tus sesiones calcula tu ritmo (páginas por hora) y te dice cuánto te queda para terminar el libro."
+      },
+      {
         title: "Ponerlo en pausa",
         text: "Si dejas un libro para más adelante, ábrelo y pulsa «Pausar: lo guardo en la Wish List». Sale de «Leyendo ahora» y pasa a la pestaña «En pausa» de la Wish List, guardando la página por la que ibas y la fecha en que lo empezaste. Cuando quieras seguir, pulsa «Retomar» y vuelve a «Leyendo ahora»."
       },

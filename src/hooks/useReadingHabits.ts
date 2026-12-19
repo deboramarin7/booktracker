@@ -81,5 +81,13 @@ export function useReadingHabits() {
     return true;
   }, [habits, user]);
 
-  return { habits, toggleDay, loading };
+  // Marca un día como leído (si ya lo estaba, no hace nada). Lo usa el cronómetro de lectura.
+  const markDay = useCallback(async (dateStr: string): Promise<boolean> => {
+    if (!user) return false;
+    const year = dateStr.substring(0, 4);
+    if ((habits[year] || []).includes(dateStr)) return true;
+    return toggleDay(dateStr);
+  }, [habits, toggleDay, user]);
+
+  return { habits, toggleDay, markDay, loading };
 }

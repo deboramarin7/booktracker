@@ -21,6 +21,7 @@ import { usePendingRequests, useReaderProfileSync } from "@/hooks/useReaders";
 import { SantaHat } from "@/components/ChristmasDecor";
 import { BrandLogo } from "@/components/BrandLogo";
 import { HolidayGreeting } from "@/components/HolidayGreeting";
+import { ReadingTimerPill } from "@/components/ReadingTimerPill";
 import { SeasonalBackground } from "@/components/SeasonalBackground";
 import { useBooks } from "@/hooks/useBooks";
 import type { Book } from "@/hooks/useBooks";
@@ -149,6 +150,7 @@ export default function Layout() {
     <BooksContext.Provider value={{ books, loading, addBook, addBooksInBatch, updateBook, deleteBook, addWishItem }}>
       <div className="min-h-screen bg-background">
         <HolidayGreeting name={profile.displayName} />
+        <ReadingTimerPill />
         <SeasonalBackground />
 
         {/* Desktop Sidebar */}

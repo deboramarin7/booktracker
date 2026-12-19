@@ -2,12 +2,14 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useBooksContext } from "@/components/BooksContext";
 import { AddBookDialog } from "@/components/AddBookDialog";
 import { ImportBooksDialog } from "@/components/ImportExportBooks";
+import { useReadingTimer, formatElapsed, formatDuration } from "@/hooks/useReadingTimer";
+import { useReadingHabits } from "@/hooks/useReadingHabits";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BookOpen, Pencil, Check, LayoutGrid, AlignJustify, Target, Image as ImageIcon, Trash2,
-  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, Pause, PlayCircle, Heart, Upload,
+  SlidersHorizontal, Sparkles, Settings, Eye, UsersRound, RotateCcw, PauseCircle, Pause, PlayCircle, Heart, Upload, Timer, Square,
   Bookmark, FileText, Gift, Landmark, ShoppingBag, Euro, Tablet, Headphones, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import type { Book, ReadingStatus } from "@/hooks/useBooks";
@@ -503,6 +505,11 @@ export default function LibraryPage() {
   const [sort, setSort] = useState<SortOption>("read-desc");
   const [showFilters, setShowFilters] = useState(false);
   const [finishBookId, setFinishBookId] = useState<string | null>(null);
+  // Cronómetro de lectura
+  const timer = useReadingTimer();
+  const { markDay } = useReadingHabits();
+  const [stopOpen, setStopOpen] = useState(false);
+  const [stopPage, setStopPage] = useState("");
   const [finishRereadId, setFinishRereadId] = useState<string | null>(null);
   const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
@@ -805,7 +812,25 @@ export default function LibraryPage() {
                       <span className="w-9 shrink-0 text-right text-xs font-semibold text-primary">{progress}%</span>
                     </div>
                   ) : <p className="flex-[2] text-[11px] text-muted-foreground">Añade el total de páginas para seguir tu progreso.</p>}
+                  {timer.pace && currentRead.totalPages > pages && (
+                    <p className="basis-full text-[11px] text-muted-foreground">
+                      A tu ritmo (unas {Math.round(timer.pace)} páginas por hora), te quedan <strong className="text-foreground">{formatDuration(((currentRead.totalPages - pages) / timer.pace) * 60)}</strong> para terminarlo.
+                    </p>
+                  )}
                   <div className="flex shrink-0 gap-1.5 max-sm:w-full">
+                    {(() => {
+                      const running = timer.active && timer.active.bookId === currentRead.id && (timer.active.rereadId ?? null) === (reread?.id ?? null);
+                      if (running) return (
+                        <button type="button" onClick={() => { setStopPage(String(pages)); setStopOpen(true); }} className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary/15 px-3 text-xs font-semibold text-primary hover:bg-primary/25 max-sm:flex-1" aria-label="Parar el cronómetro">
+                          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-primary" /></span>
+                          <span className="tabular-nums">{formatElapsed(timer.elapsed)}</span><Square className="h-3 w-3 fill-current" />
+                        </button>
+                      );
+                      if (timer.active) return null;
+                      return (
+                        <button type="button" onClick={() => timer.start({ bookId: currentRead.id, rereadId: reread?.id, title: currentRead.title, startPage: pages })} title="Empieza el cronómetro mientras lees" className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-primary/40 px-3 text-xs font-semibold text-primary hover:bg-primary/15 max-sm:flex-1"><Timer className="h-3.5 w-3.5" />Leer</button>
+                      );
+                    })()}
                     <button type="button" onClick={() => reread ? setFinishRereadId(reread.id) : setFinishBookId(currentRead.id)} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 max-sm:flex-1"><Check className="h-3.5 w-3.5" />Terminado</button>
                     {reread ? (
                       <button type="button" onClick={() => { if (confirmAbandonReread !== reread.id) { setConfirmAbandonReread(reread.id); return; } setConfirmAbandonReread(null); handleAbandonActiveReread(reread.id); }} className={cn("flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", confirmAbandonReread === reread.id ? "border-destructive bg-destructive/10 text-destructive" : "border-border/50 text-muted-foreground hover:text-foreground")}>
@@ -1019,6 +1044,48 @@ export default function LibraryPage() {
       />
       {editingBook && <EditBookDialog book={editingBook} open={!!editingBook} onOpenChange={(open) => !open && setEditingBookId(null)} onSave={updateBook} />}
       <FinishReadingDialog book={finishingBook || null} open={Boolean(finishBookId)} onOpenChange={(open) => { if (!open) setFinishBookId(null); }} onFinish={updateBook} />
+      {/* Parar el cronómetro: por qué página vas, y se guarda la sesión */}
+      <Dialog open={stopOpen} onOpenChange={setStopOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display">Sesión de lectura</DialogTitle>
+            <DialogDescription>
+              Has leído <strong className="text-foreground">{formatDuration(timer.elapsed / 60000)}</strong>{timer.active ? <> de «{timer.active.title}»</> : null}. ¿Por qué página vas?
+            </DialogDescription>
+          </DialogHeader>
+          {(() => {
+            const t = timer.active;
+            const book = t ? books.find((b) => b.id === t.bookId) : undefined;
+            const reread = t?.rereadId ? activeRereads.find((r) => r.id === t.rereadId) : undefined;
+            const total = book?.totalPages || 0;
+            const save = async () => {
+              if (!t) { setStopOpen(false); return; }
+              const page = Math.max(0, total ? Math.min(total, Number(stopPage) || 0) : Number(stopPage) || 0);
+              if (reread) updateActiveRereadPages(reread.id, page);
+              else if (book && page !== book.pagesRead) updateBook(book.id, { pagesRead: page });
+              await markDay(today());
+              const res = await timer.finish(page);
+              setStopOpen(false);
+              if (res) toast({ title: "Sesión guardada", description: `${formatDuration(res.minutes)}${res.pages > 0 ? ` · ${res.pages} ${res.pages === 1 ? "página" : "páginas"}` : ""}. Hoy ya cuenta como día leído.` });
+            };
+            return (
+              <div className="space-y-4">
+                <label className="flex items-center gap-2 text-sm">
+                  Página
+                  <input type="number" min={0} max={total || undefined} value={stopPage} autoFocus onChange={(e) => setStopPage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+                    className="h-10 w-24 rounded-xl border border-border bg-background px-3 text-base font-semibold outline-none focus:ring-2 focus:ring-primary/40" aria-label="Página por la que vas" />
+                  {total > 0 && <span className="text-muted-foreground">de {total}</span>}
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={save} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />Guardar</button>
+                  <button type="button" onClick={() => setStopOpen(false)} className="h-10 rounded-xl border border-border/50 px-4 text-sm">Seguir leyendo</button>
+                </div>
+                <button type="button" onClick={() => { timer.cancel(); setStopOpen(false); }} className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline">Descartar esta sesión</button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
       <FinishRereadDialog book={finishingRereadBook || null} startedAt={finishingReread?.startedAt || ""} pagesRead={finishingReread?.pagesRead || 0} open={Boolean(finishRereadId)} onOpenChange={(open) => { if (!open) setFinishRereadId(null); }} onFinish={handleFinishActiveReread} />
     </div>
   );
