@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlignJustify, BookHeart, BookOpen, Calendar, Camera, Check, Download, Image as ImageIcon, KeyRound, LayoutGrid, Moon, PaintBucket, Quote, Sun, Target, Trash2, Type, X } from "lucide-react";
+import { AlignJustify, BookHeart, Upload, BookOpen, Calendar, Camera, Check, Download, Image as ImageIcon, KeyRound, LayoutGrid, Moon, PaintBucket, Quote, Sun, Target, Trash2, Type, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProfile, DEFAULT_PREFERENCES, type ReadingPreferences } from "@/hooks/useProfile";
@@ -14,6 +14,9 @@ import { downloadMyData, deleteMyAccount } from "@/lib/account";
 import { useChristmasDecor } from "@/components/ChristmasDecor";
 import { SEASON_LABELS, useSeasonalBackground } from "@/components/SeasonalBackground";
 import { Switch } from "@/components/ui/switch";
+import { useBooksContext } from "@/components/BooksContext";
+import { useWishlist } from "@/hooks/useWishlist";
+import { ImportBooksDialog } from "@/components/ImportExportBooks";
 import { getMyUsername, isUsernameAvailable, normalizeUsername, saveUsername, USERNAME_RE } from "@/hooks/useReaders";
 
 interface ProfileDialogProps {
@@ -72,6 +75,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const { books, addBooksInBatch, addWishItem } = useBooksContext();
+  const { items: wishItems } = useWishlist();
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
 
@@ -446,6 +451,13 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   className="flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-4 text-sm font-medium hover:bg-background disabled:opacity-50">
                   <Download className="h-4 w-4" /> {exporting ? "Preparando..." : "Descargar mis datos"}
                 </button>
+                <p className="pt-2 text-sm text-muted-foreground">¿Vienes de Goodreads o tienes tus libros en un Excel? Impórtalos: los que ya tienes se saltan.</p>
+                <ImportBooksDialog
+                  onImport={addBooksInBatch}
+                  onImportWishlist={async (list) => { for (const it of list) await addWishItem({ title: it.title, author: it.author, coverUrl: it.coverUrl, totalPages: it.totalPages, hasSaga: false, genre: "", priority: 3, status: "Buscar" }); }}
+                  existing={[...books, ...wishItems]}
+                  trigger={<button type="button" className="flex h-10 items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-4 text-sm font-medium hover:bg-background"><Upload className="h-4 w-4" /> Importar libros</button>}
+                />
               </section>
 
               <section className="space-y-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">

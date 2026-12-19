@@ -1,8 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useBooksContext } from "@/components/BooksContext";
 import { AddBookDialog } from "@/components/AddBookDialog";
-import { Button } from "@/components/ui/button";
-import { ExportBooksButton, ImportBooksDialog } from "@/components/ImportExportBooks";
+import { ImportBooksDialog } from "@/components/ImportExportBooks";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -910,9 +909,6 @@ export default function LibraryPage() {
             <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 rounded-xl bg-card text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
           </Select>
-          <ImportBooksDialog onImport={addBooksInBatch} onImportWishlist={importWishlist} existing={[...books, ...wishItems]}
-            trigger={<Button variant="outline" size="sm" className="h-10 gap-1.5 rounded-xl" title="Importar desde Goodreads"><Upload className="h-4 w-4" /><span className="hidden sm:inline">Importar</span></Button>} />
-          <ExportBooksButton books={books} />
           <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
             <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[165px] gap-2 sm:w-[230px] rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>
             <SelectContent>{SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>

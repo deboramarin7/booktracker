@@ -69,11 +69,11 @@ const sections: Section[] = [
       },
       {
         title: "¿Vienes de Goodreads?",
-        text: "En tu perfil, junto a «Exportar», está el botón «Importar» (y si tu perfil está vacío, «Importar desde Goodreads» en los primeros pasos). En Goodreads ve a «My Books» → «Import and export» → «Export Library», descarga el archivo .csv y súbelo: los leídos pasan a tu biblioteca con su fecha, su nota y su saga, lo que estás leyendo a «Leyendo ahora» y tu lista «to-read» a la Wish List. Los libros que ya tienes se saltan, para no duplicarlos."
+        text: "En Ajustes → Cuenta → «Importar libros» (y, si tu perfil está vacío, en «Importar desde Goodreads» de los primeros pasos). En Goodreads ve a «My Books» → «Import and export» → «Export Library», descarga el archivo .csv y súbelo: los leídos pasan a tu biblioteca con su fecha, su nota y su saga, lo que estás leyendo a «Leyendo ahora» y tu lista «to-read» a la Wish List. Los libros que ya tienes se saltan, para no duplicarlos."
       },
       {
-        title: "Exportar",
-        text: "El botón «Exportar» descarga en Excel todos tus libros, con título, autor, género, páginas, valoración, precio y más."
+        title: "Descargar tus datos",
+        text: "En Ajustes → Cuenta, «Descargar mis datos» te baja un Excel con todo: libros, Wish List, relecturas, objetivos, días de lectura y tu perfil."
       }
     ],
     tips: [
