@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useBooksContext } from "@/components/BooksContext";
 import { AddBookDialog } from "@/components/AddBookDialog";
+import { Button } from "@/components/ui/button";
 import { ExportBooksButton, ImportBooksDialog } from "@/components/ImportExportBooks";
 import { useWishlist, type WishItem } from "@/hooks/useWishlist";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -484,6 +485,9 @@ export default function LibraryPage() {
     setProfileTab("lectores");
     window.setTimeout(() => document.getElementById("perfil-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
+  const importWishlist = async (list: { title: string; author: string; coverUrl?: string; totalPages: number }[]) => {
+    for (const it of list) await addItem({ title: it.title, author: it.author, coverUrl: it.coverUrl, totalPages: it.totalPages, hasSaga: false, genre: "", priority: 3, status: "Buscar" });
+  };
   const goToTab = (t: "libros" | "lectores") => {
     setProfileTab(t);
     window.setTimeout(() => document.getElementById("perfil-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -869,7 +873,8 @@ export default function LibraryPage() {
               { n: 2, title: "¿Vienes de Goodreads?", text: "Sube el archivo que exportas allí y tendrás tu biblioteca hecha en un minuto.", action: (
                 <ImportBooksDialog
                   onImport={addBooksInBatch}
-                  onImportWishlist={async (list) => { for (const it of list) await addItem({ title: it.title, author: it.author, coverUrl: it.coverUrl, totalPages: it.totalPages, hasSaga: false, genre: "", priority: 3, status: "Buscar" }); }}
+                  onImportWishlist={importWishlist}
+                  existing={wishItems}
                   trigger={<button type="button" className="inline-flex h-10 items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary hover:bg-primary/20"><Upload className="h-4 w-4" />Importar desde Goodreads</button>}
                 />
               ) },
@@ -905,6 +910,8 @@ export default function LibraryPage() {
             <SelectTrigger aria-label="Filtrar por mes" className="h-10 w-40 rounded-xl bg-card text-sm"><SelectValue placeholder="Mes" /></SelectTrigger>
             <SelectContent><SelectItem value="all">Todos los meses</SelectItem>{MONTHS.map((name, i) => <SelectItem key={i} value={String(i)}>{name}</SelectItem>)}</SelectContent>
           </Select>
+          <ImportBooksDialog onImport={addBooksInBatch} onImportWishlist={importWishlist} existing={[...books, ...wishItems]}
+            trigger={<Button variant="outline" size="sm" className="h-10 gap-1.5 rounded-xl" title="Importar desde Goodreads"><Upload className="h-4 w-4" /><span className="hidden sm:inline">Importar</span></Button>} />
           <ExportBooksButton books={books} />
           <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
             <SelectTrigger aria-label="Ordenar libros" className="h-10 w-[165px] gap-2 sm:w-[230px] rounded-xl text-left text-sm [&>span]:line-clamp-none [&>span]:truncate"><SelectValue /></SelectTrigger>

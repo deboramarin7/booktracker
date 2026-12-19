@@ -20,7 +20,12 @@ interface ImportExportBooksProps {
   onImportWishlist?: (items: WishlistImportItem[]) => Promise<void>;
   /** Botón que abre el diálogo (por defecto, «Importar»). */
   trigger?: React.ReactNode;
+  /** Libros que ya tienes (biblioteca y Wish List): se saltan para no duplicarlos. */
+  existing?: { title: string; author: string }[];
 }
+
+const bookKey = (title: string, author: string) =>
+  `${title}|${author}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/[^a-z0-9|]+/g, " ").trim();
 
 interface ParsedBook extends Omit<Book, "id" | "addedAt"> {
   _isbn?: string;
@@ -189,7 +194,8 @@ async function enrichWithCovers(
   return results;
 }
 
-export function ImportBooksDialog({ onImport, onImportWishlist, trigger }: ImportExportBooksProps) {
+export function ImportBooksDialog({ onImport, onImportWishlist, trigger, existing = [] }: ImportExportBooksProps) {
+  const [skipped, setSkipped] = useState(0);
   const [open, setOpen]               = useState(false);
   const [importing, setImporting]     = useState(false);
   const [fetchingCovers, setFetching] = useState(false);
@@ -214,7 +220,11 @@ export function ImportBooksDialog({ onImport, onImportWishlist, trigger }: Impor
         if (!books.length) {
           toast({ title: "No se encontraron libros", description: "Verifica que el archivo tenga columnas: Título, Autor, Páginas...", variant: "destructive" });
         }
-        setPreview(books);
+        // Fuera los que ya tienes, para no duplicarlos.
+        const have = new Set(existing.map((b) => bookKey(b.title, b.author)));
+        const fresh = books.filter((b) => !have.has(bookKey(b.title, b.author)));
+        setSkipped(books.length - fresh.length);
+        setPreview(fresh);
       } catch (err) {
         toast({ title: "Error al leer el archivo", description: err instanceof Error ? err.message : "Error desconocido", variant: "destructive" });
       }
@@ -301,10 +311,16 @@ export function ImportBooksDialog({ onImport, onImportWishlist, trigger }: Impor
             <p className="text-xs text-muted-foreground mt-1.5 text-center">Formatos: .csv · .xlsx · .xls</p>
           </div>
 
+          {skipped > 0 && (
+            <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              {skipped === 1 ? "1 libro ya lo tenías y se salta." : `${skipped} libros ya los tenías y se saltan.`}{preview.length === 0 ? " No queda nada nuevo que importar." : ""}
+            </p>
+          )}
+
           {preview.length > 0 && (
             <>
               <p className="text-sm text-muted-foreground">
-                {libCount > 0 && <span>{libCount} a biblioteca</span>}
+                {libCount > 0 && <span>{libCount} a tu biblioteca</span>}
                 {libCount > 0 && wishCount > 0 && <span> · </span>}
                 {wishCount > 0 && <span>{wishCount} a la Wish List</span>}
               </p>

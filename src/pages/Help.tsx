@@ -69,7 +69,7 @@ const sections: Section[] = [
       },
       {
         title: "¿Vienes de Goodreads?",
-        text: "Si tu perfil está vacío, verás el botón «Importar desde Goodreads». En Goodreads ve a «My Books» → «Import and export» → «Export Library», descarga el archivo .csv y súbelo: los leídos pasan a tu biblioteca con su fecha, su nota y su saga, lo que estás leyendo a «Leyendo ahora» y tu lista «to-read» a la Wish List."
+        text: "En tu perfil, junto a «Exportar», está el botón «Importar» (y si tu perfil está vacío, «Importar desde Goodreads» en los primeros pasos). En Goodreads ve a «My Books» → «Import and export» → «Export Library», descarga el archivo .csv y súbelo: los leídos pasan a tu biblioteca con su fecha, su nota y su saga, lo que estás leyendo a «Leyendo ahora» y tu lista «to-read» a la Wish List. Los libros que ya tienes se saltan, para no duplicarlos."
       },
       {
         title: "Exportar",
