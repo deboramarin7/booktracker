@@ -322,7 +322,7 @@ export default function Shelves() {
   const shelves = useMemo(() => {
     // Cada balda guarda un hueco para un adorno (si cabe con holgura).
     const full = Math.max(160, (shelfWidth || 1000) - SHELF_PAD * 2);
-    const available = full >= 300 ? full - DECOR_SLOT : full;
+    const available = full >= 260 ? full - DECOR_SLOT : full;
     const rows: { books: ShelfEntry[]; used: number }[] = [];
     let current: ShelfEntry[] = [];
     let used = 0;
@@ -337,7 +337,7 @@ export default function Shelves() {
       current.push(book);
     });
     if (current.length || rows.length === 0) rows.push({ books: current, used });
-    return rows.map((row) => ({ ...row, free: available - row.used, decor: full >= 300 && row.books.length >= 2 }));
+    return rows.map((row) => ({ ...row, free: available - row.used, decor: full >= 260 && row.books.length >= 2 }));
   }, [orderedBooks, shelfWidth, view]);
 
   const compartmentHeight = view === "covers" ? COVER_H + 22 : 172;
