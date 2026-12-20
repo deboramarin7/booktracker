@@ -662,11 +662,15 @@ export default function LibraryPage() {
         .sort((a, b) => (Number(String(a.sagaOrder ?? "").replace(",", ".")) || 999) - (Number(String(b.sagaOrder ?? "").replace(",", ".")) || 999))
     : [];
 
-  const goalPercent = currentGoal > 0 ? Math.min(100, Math.round((annualReadingsCount / currentGoal) * 100)) : 0;
+  // El porcentaje puede pasar de 100 si superas el objetivo (la barra sí se queda llena).
+  const goalPercent = currentGoal > 0 ? Math.round((annualReadingsCount / currentGoal) * 100) : 0;
   const booksRemaining = Math.max(0, currentGoal - annualReadingsCount);
+  const booksOver = Math.max(0, annualReadingsCount - currentGoal);
   // Previsión: solo para el año en curso y si aún falta algo.
   const goalForecast = (() => {
-    if (selectedYear !== currentYear || currentGoal <= 0 || booksRemaining === 0) return "";
+    if (currentGoal > 0 && booksOver > 0) return `¡Enhorabuena! Has superado tu objetivo en ${booksOver === 1 ? "1 libro" : `${booksOver} libros`}.`;
+    if (currentGoal > 0 && booksRemaining === 0) return "¡Enhorabuena! Has cumplido tu objetivo.";
+    if (selectedYear !== currentYear || currentGoal <= 0) return "";
     const now = new Date();
     const start = new Date(currentYear, 0, 1);
     const end = new Date(currentYear, 11, 31);
@@ -860,9 +864,9 @@ export default function LibraryPage() {
                   <span className="whitespace-nowrap font-semibold">Objetivo {selectedYear}</span>
                   <span className="whitespace-nowrap text-muted-foreground"><strong className="text-foreground">{annualReadingsCount}</strong> de {currentGoal}</span>
                   <button onClick={handleGoalEdit} className="rounded-lg p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground" aria-label="Editar objetivo"><Pencil className="h-3.5 w-3.5" /></button>
-                  <span className="ml-auto whitespace-nowrap font-semibold text-primary">{goalPercent}%<span className="hidden sm:inline"> · {booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span></span>
+                  <span className="ml-auto whitespace-nowrap font-semibold text-primary">{goalPercent}%<span className="hidden sm:inline"> · {booksOver > 0 ? `¡superado en ${booksOver}!` : booksRemaining === 0 ? "¡conseguido!" : `faltan ${booksRemaining}`}</span></span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${goalPercent}%` }} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${Math.min(100, goalPercent)}%` }} /></div>
                 {goalForecast && <p className="mt-1.5 text-xs text-muted-foreground">{goalForecast}</p>}
               </>
             ) : (
