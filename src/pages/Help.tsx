@@ -97,7 +97,7 @@ const sections: Section[] = [
       },
       {
         title: "Sagas",
-        text: "Cada saga muestra sus tomos en orden, cuáles has leído y cuáles te faltan, y su propia balda con los lomos: los que aún no has leído salen en sombra."
+        text: "Cada saga muestra sus tomos en orden, cuáles has leído y cuáles te faltan, con una barra de progreso."
       },
       {
         title: "Buscar y ordenar",
