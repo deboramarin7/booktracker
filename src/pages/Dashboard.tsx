@@ -384,14 +384,14 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
   );
 }
 
-/** Diferencia con el año anterior, en verde si sube. */
+/** Diferencia con el año anterior: verde si sube, rojo si baja. */
 function Delta({ current, previous, previousYear, unit }: { current: number; previous: number; previousYear: number | string; unit: string }) {
   if (previous <= 0) return null;
   const diff = current - previous;
   if (diff === 0) return <span className="text-muted-foreground">Igual que en {previousYear}</span>;
   const up = diff > 0;
   return (
-    <span className={up ? "text-emerald-500" : "text-muted-foreground"}>
+    <span className={up ? "text-emerald-500" : "text-red-500 dark:text-red-400"}>
       {up ? <TrendingUp className="mr-1 inline h-3 w-3" /> : <TrendingDown className="mr-1 inline h-3 w-3" />}
       {up ? "+" : "−"}{Math.abs(diff).toLocaleString("es-ES")} {unit} vs {previousYear}
     </span>
