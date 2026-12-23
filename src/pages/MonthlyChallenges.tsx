@@ -66,7 +66,7 @@ export default function MonthlyChallenges() {
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((m) => <MonthCard key={m.key} month={m} onSave={(goal) => setMonthGoal(m.key, goal)} />)}
       </div>
     </div>
@@ -102,7 +102,7 @@ function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: 
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-card p-4 transition-all duration-300",
+        "relative min-w-0 overflow-hidden rounded-2xl border bg-card p-3 transition-all duration-300 sm:p-4",
         m.completed ? "border-primary/40 shadow-lg shadow-primary/5" : m.isCurrent ? "border-primary/50 ring-1 ring-primary/30" : "border-border/40",
       )}
     >
@@ -115,8 +115,8 @@ function MonthCard({ month: m, onSave }: { month: MonthProgress; onSave: (goal: 
       )}
 
       <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <p className={cn("font-display text-base font-semibold", m.completed && "text-primary")}>{m.name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className={cn("font-display text-[15px] font-semibold sm:text-base", m.completed && "text-primary")}>{m.name}</p>
           {m.completed ? (
             <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30" aria-label="Meta cumplida">
               <Check className="h-3.5 w-3.5" />

@@ -362,7 +362,7 @@ export default function AuthorsSagas() {
         <div className="flex flex-wrap gap-3">
           <label className="flex h-11 w-full max-w-2xl items-center gap-3 sm:w-auto sm:min-w-[240px] sm:flex-1 rounded-2xl border border-border/50 bg-background/60 px-4 transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20">
             <Search className="h-5 w-5 text-muted-foreground" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Busca una autora, un autor, una saga o un título" aria-label="Buscar en autores y sagas" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" placeholder="Busca autor, saga o título" aria-label="Buscar en autores y sagas" />
             {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-medium text-primary hover:underline">Limpiar</button>}
           </label>
           <Select value={year} onValueChange={setYear}>

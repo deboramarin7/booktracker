@@ -365,7 +365,7 @@ export default function Achievements() {
           <ReadingBingo year={selectedYear} {...bingo} />
         </TabsContent>
         <TabsContent value="logros" className="mt-0 space-y-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {(Object.entries(CATEGORY_META) as [AchievementCategory, typeof CATEGORY_META["constancia"]][]).map(([cat, meta]) => (
           <button
             key={cat}
@@ -373,15 +373,15 @@ export default function Achievements() {
             onClick={() => setCategoryFilter(categoryFilter === cat ? "all" : cat)}
             aria-pressed={categoryFilter === cat}
             className={cn(
-              "rounded-2xl border p-4 text-left transition-all",
+              "min-w-0 rounded-2xl border p-3 text-left transition-all sm:p-4",
               categoryFilter === cat
                 ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
                 : "border-border/30 bg-card hover:border-border/60"
             )}
           >
             <div className="mb-2 flex items-center gap-2">
-              <div className={cn("rounded-lg bg-gradient-to-br p-1.5", meta.gradient, meta.tint)}>{meta.icon}</div>
-              <span className="font-display text-sm font-semibold">{meta.label}</span>
+              <div className={cn("shrink-0 rounded-lg bg-gradient-to-br p-1.5", meta.gradient, meta.tint)}>{meta.icon}</div>
+              <span className="min-w-0 truncate font-display text-[13px] font-semibold sm:text-sm">{meta.label}</span>
             </div>
             <p className="font-display text-xl font-bold">
               {categoryCounts[cat]}<span className="text-sm font-normal text-muted-foreground">/{categoryTotals[cat]}</span>

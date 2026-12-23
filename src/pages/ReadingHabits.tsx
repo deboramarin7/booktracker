@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -122,6 +122,15 @@ function YearHeatmap({
     return result;
   }, [year]);
 
+  // En pantallas estrechas, que se vea primero el mes actual y no enero.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth || year !== today.getFullYear()) return;
+    const progress = (today.getMonth() * 30.4 + today.getDate()) / 365;
+    el.scrollLeft = Math.max(0, progress * el.scrollWidth - el.clientWidth * 0.8);
+  }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Nombre del mes encima de la semana en la que empieza.
   const monthLabels = weeks.map((week) => {
     const firstOfMonth = week.find((d) => d?.getDate() === 1);
@@ -129,13 +138,13 @@ function YearHeatmap({
   });
 
   return (
-    <div className="overflow-x-auto">
+    <div ref={scrollRef} className="overflow-x-auto">
       {/* Las columnas se reparten el ancho; en pantallas pequeñas se puede desplazar. */}
       <div className="flex min-w-[640px] gap-2">
         <div className="flex w-7 shrink-0 flex-col gap-[3px] text-[10px] text-muted-foreground">
           <span className="h-4" />
           {DAY_NAMES.map((name, i) => (
-            <span key={name} className={cn("flex flex-1 items-center", i % 2 === 1 && "invisible")}>{name}</span>
+            <span key={name} className={cn("flex min-h-0 flex-1 items-center leading-none", i % 2 === 1 && "invisible")}>{name}</span>
           ))}
         </div>
         <div className="flex flex-1 gap-[3px]">

@@ -46,10 +46,10 @@ type ViewMode = "covers" | "grid" | "spine";
 type QuickFilter = "all" | "reading" | "paused" | "finished" | "abandoned" | "top" | "rereads";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "read-desc", label: "Leídos recientemente" },
-  { value: "read-asc", label: "Leídos antes" },
-  { value: "added-desc", label: "Añadidos recientemente" },
-  { value: "added-asc", label: "Añadidos antes" },
+  { value: "read-desc", label: "Últimos leídos" },
+  { value: "read-asc", label: "Primeros leídos" },
+  { value: "added-desc", label: "Últimos añadidos" },
+  { value: "added-asc", label: "Primeros añadidos" },
   { value: "title-asc", label: "Título A-Z" },
   { value: "title-desc", label: "Título Z-A" },
   { value: "rating-desc", label: "Mejor valorados" },
