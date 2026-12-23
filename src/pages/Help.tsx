@@ -285,6 +285,10 @@ const sections: Section[] = [
         text: "Cuando alguien quiere seguirte, verás un número rojo sobre tu foto, abajo en el menú. En tu perfil puedes aceptar o rechazar la solicitud, y también quitar a un seguidor cuando quieras."
       },
       {
+        title: "Lo que tenéis en común",
+        text: "En el perfil de alguien a quien sigues verás cuántos libros habéis terminado las dos personas, con la nota de cada una, y cuáles de tu Wish List ha leído ya. Con «En común» filtras su lista. Tu Wish List no la ve nadie: la comparación se hace solo en tu pantalla."
+      },
+      {
         title: "Qué ven de ti",
         text: "Solo tus libros terminados: portada, título, autor, saga, género, valoración, fecha y tu reseña. Nunca tu Wish List, lo que estás leyendo, precios, estadísticas ni las reseñas que marques como privadas."
       },

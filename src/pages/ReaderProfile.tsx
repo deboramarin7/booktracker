@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, Lock, Quote, UserRound } from "lucide-react";
+import { ArrowLeft, BookOpen, Heart, Lock, Quote, Sparkles, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ReaderAvatar } from "@/components/ReaderAvatar";
 import { FollowButton } from "@/components/FollowButton";
@@ -9,9 +9,15 @@ import { StarRating } from "@/components/RatingStars";
 import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
+import { useBooksContext } from "@/components/BooksContext";
+import { useWishlist } from "@/hooks/useWishlist";
 import { getReader, getReaderBooks, type ReaderBook, type ReaderDetail } from "@/hooks/useReaders";
 import { formatRating } from "@/lib/rating";
 import { cn } from "@/lib/utils";
+
+/** Título normalizado para comparar libros entre dos personas (sin tildes, mayúsculas ni signos). */
+const titleKey = (title: string) =>
+  title.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ]+/g, " ").trim();
 
 const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
@@ -24,6 +30,9 @@ export default function ReaderProfile() {
   const [year, setYear] = useState<number | "all">("all");
   const [onlyReviews, setOnlyReviews] = useState(false);
   const [open, setOpen] = useState<ReaderBook | null>(null);
+  const [onlyCommon, setOnlyCommon] = useState(false);
+  const { books: myBooks } = useBooksContext();
+  const { items: myWish } = useWishlist();
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +55,27 @@ export default function ReaderProfile() {
     () => [...new Set(books.map((b) => b.endDate?.slice(0, 4)).filter(Boolean) as string[])].sort().reverse().map(Number),
     [books]
   );
-  const shown = books.filter((b) => (year === "all" || b.endDate?.startsWith(String(year))) && (!onlyReviews || b.review));
+  // Lo que tenéis en común: libros que habéis terminado las dos personas y los de tu Wish List que ya ha leído.
+  const myFinished = useMemo(() => {
+    const map = new Map<string, number>();
+    myBooks.filter((b) => b.status === "finished").forEach((b) => map.set(titleKey(b.title), b.rating || 0));
+    return map;
+  }, [myBooks]);
+  const common = useMemo(() => books.filter((b) => myFinished.has(titleKey(b.title))), [books, myFinished]);
+  const commonIds = useMemo(() => new Set(common.map((b) => b.id)), [common]);
+  const fromWish = useMemo(() => {
+    const wish = new Set(myWish.map((w) => titleKey(w.title)));
+    return books.filter((b) => wish.has(titleKey(b.title)) && !myFinished.has(titleKey(b.title)));
+  }, [books, myWish, myFinished]);
+  const ratingMatch = useMemo(() => {
+    const both = common.filter((b) => b.rating > 0 && (myFinished.get(titleKey(b.title)) || 0) > 0);
+    if (both.length < 3) return null;
+    const diff = both.reduce((sum, b) => sum + Math.abs(b.rating - (myFinished.get(titleKey(b.title)) || 0)), 0) / both.length;
+    const text = diff <= 0.5 ? "Coincidís mucho en las notas" : diff <= 1 ? "Coincidís bastante en las notas" : "Puntuáis bastante distinto";
+    return { text, diff };
+  }, [common, myFinished]);
+
+  const shown = books.filter((b) => (year === "all" || b.endDate?.startsWith(String(year))) && (!onlyReviews || b.review) && (!onlyCommon || commonIds.has(b.id)));
   const canSee = !!reader && (reader.isSelf || reader.followStatus === "accepted");
   const reviewsCount = books.filter((b) => b.review).length;
 
@@ -111,9 +140,39 @@ export default function ReaderProfile() {
         </div>
       ) : (
         <section className="space-y-5">
+          {!reader.isSelf && (common.length > 0 || fromWish.length > 0) && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {common.length > 0 && (
+                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold"><Heart className="h-4 w-4 text-primary" />{common.length === 1 ? "1 libro en común" : `${common.length} libros en común`}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {ratingMatch ? `${ratingMatch.text} (os separan ${ratingMatch.diff.toLocaleString("es-ES", { maximumFractionDigits: 1 })} ★ de media).` : `Los habéis terminado ${name} y tú.`}
+                  </p>
+                  <CoverStrip items={common} onOpen={setOpen} caption={(b) => {
+                    const mine = myFinished.get(titleKey(b.title)) || 0;
+                    if (!mine && !b.rating) return null;
+                    return (
+                      <>
+                        <span className="block truncate">Tú: {mine ? `${formatRating(mine)} ★` : "–"}</span>
+                        <span className="block truncate">{name.split(" ")[0]}: {b.rating ? `${formatRating(b.rating)} ★` : "–"}</span>
+                      </>
+                    );
+                  }} />
+                </div>
+              )}
+              {fromWish.length > 0 && (
+                <div className="rounded-2xl border border-border/40 bg-card p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />Ha leído {fromWish.length} de tu Wish List</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Mira qué le parecieron antes de empezarlos.</p>
+                  <CoverStrip items={fromWish} onOpen={setOpen} caption={(b) => (b.rating ? `${formatRating(b.rating)} ★` : null)} />
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Chip active={year === "all"} onClick={() => setYear("all")}>Todos · {books.length}</Chip>
             {years.map((y) => <Chip key={y} active={year === y} onClick={() => setYear(y)}>{y}</Chip>)}
+            {!reader.isSelf && common.length > 0 && <Chip active={onlyCommon} onClick={() => setOnlyCommon((v) => !v)}>En común · {common.length}</Chip>}
             {reviewsCount > 0 && (
               <Chip active={onlyReviews} onClick={() => setOnlyReviews((v) => !v)} className="sm:ml-auto">Con reseña · {reviewsCount}</Chip>
             )}
@@ -154,6 +213,9 @@ export default function ReaderProfile() {
                     </div>
                   )}
                   {open.endDate && <p className="text-xs text-muted-foreground">Terminado el {fmtDate(open.endDate)}</p>}
+                  {!reader.isSelf && myFinished.has(titleKey(open.title)) && (
+                    <p className="text-xs font-medium text-primary">También lo leíste tú{(myFinished.get(titleKey(open.title)) || 0) > 0 ? ` · tu nota: ${formatRating(myFinished.get(titleKey(open.title)) || 0)} ★` : ""}</p>
+                  )}
                 </div>
               </div>
               {open.review ? (
@@ -168,6 +230,20 @@ export default function ReaderProfile() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Fila de portadas pequeñas que se desliza en horizontal. */
+function CoverStrip({ items, onOpen, caption }: { items: ReaderBook[]; onOpen: (b: ReaderBook) => void; caption: (b: ReaderBook) => React.ReactNode }) {
+  return (
+    <div className="-mx-1 mt-3 flex gap-2.5 overflow-x-auto px-1 pb-1">
+      {items.map((b) => (
+        <button key={b.id} type="button" onClick={() => onOpen(b)} title={b.title} className="w-16 shrink-0 text-left">
+          <BookCoverImage src={b.coverUrl} alt={b.title} title={b.title} className="aspect-[2/3] w-16 rounded-md object-cover shadow ring-1 ring-black/20 transition-transform hover:-translate-y-0.5" fallbackClassName="aspect-[2/3] w-16 rounded-md" />
+          {caption(b) && <p className="mt-1 truncate text-[10px] leading-tight text-muted-foreground">{caption(b)}</p>}
+        </button>
+      ))}
     </div>
   );
 }
