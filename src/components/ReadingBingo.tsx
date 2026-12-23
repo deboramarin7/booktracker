@@ -1,5 +1,5 @@
 import {
-  BookMarked, BookOpen, Check, Feather, Flag, Repeat, Grid3x3, Heart, Layers, Mountain, PenLine, RotateCcw, Search, Star, Tablet, UserPlus, WandSparkles, Zap,
+  BookMarked, BookOpen, BrickWall, CalendarDays, Castle, Coffee, Copy, HandCoins, Headphones, Hourglass, Lightbulb, Ruler, Snowflake, Sprout, Sun, Check, Feather, Flag, Repeat, Grid3x3, Heart, Layers, Mountain, PenLine, RotateCcw, Search, Star, Tablet, UserPlus, WandSparkles, Zap,
 } from "lucide-react";
 import type { BingoSquare, BingoSquareId } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<BingoSquareId, typeof Star> = {
   big: Mountain, short: Feather, first: Flag, deep: Layers, standalone: BookMarked, reread: RotateCcw, paper: BookOpen, digital: Tablet,
   five: Star, fast: Zap, newvoice: UserPlus, fantasy: WandSparkles, romance: Heart, mystery: Search, review: PenLine, again: Repeat,
+  brick: BrickWall, medium: Ruler, second: Copy, slow: Hourglass, weekend: CalendarDays, summer: Sun, winter: Snowflake, yearfirst: Sprout,
+  historical: Castle, nonfiction: Lightbulb, contemporary: Coffee, audio: Headphones, free: HandCoins,
 };
 
 /** Cartón de bingo lector: 4×4 casillas que se marcan solas, con la portada del libro que la cumplió. */

@@ -69,7 +69,7 @@ const sections: Section[] = [
       },
       {
         title: "Objetivo anual",
-        text: "Pulsa el lápiz de la barra del objetivo para decir cuántos libros quieres leer este año. Cuentan los libros terminados y las relecturas, y verás a qué ritmo tienes que ir para llegar."
+        text: "Pulsa el lápiz de la barra del objetivo para decir cuántos libros quieres leer este año. Cuentan los libros terminados y las relecturas, y verás a qué ritmo tienes que ir para llegar. Si lo superas, el porcentaje pasa del 100 %. Del 26 al 31 de diciembre te pregunta por el objetivo del año siguiente, con una sugerencia según lo que has leído."
       },
       {
         title: "¿Vienes de Goodreads?",
@@ -202,7 +202,7 @@ const sections: Section[] = [
       },
       {
         title: "Bingo lector",
-        text: "En la pestaña «Bingo lector» tienes un cartón de 16 casillas para el año: un tocho, una relectura, una voz nueva, uno de un tirón, uno de alguien que ya habías leído… Se marcan solas al terminar libros (cada libro vale para una sola casilla) y en cada una sale la portada del libro que la cumplió. Completar una línea (fila, columna o diagonal) y el cartón entero también son logros."
+        text: "En la pestaña «Bingo lector» tienes un cartón de 16 casillas para el año: un tocho, una relectura, una voz nueva, uno de un tirón, uno de alguien que ya habías leído… Se marcan solas al terminar libros (cada libro vale para una sola casilla) y en cada una sale la portada del libro que la cumplió. Completar una línea (fila, columna o diagonal) y el cartón entero también son logros. Cada año el cartón cambia: entran casillas nuevas como «Lectura de verano», «Segundo tomo» o «No ficción», y puedes ver los de años anteriores eligiendo el año."
       },
       {
         title: "Tu próximo logro",
@@ -246,11 +246,11 @@ const sections: Section[] = [
     steps: [
       {
         title: "Resumen del año",
-        text: "Libros, páginas, físicos y digitales, ritmo y la comparación con el año anterior. Elige el año arriba y, si quieres, un mes: todo el Dashboard se ajusta a ese mes y lo compara con el mismo mes del año anterior."
+        text: "Libros, páginas, físicos y digitales, ritmo y la comparación con el año anterior (en verde si sube, en rojo si baja). Elige el año arriba y, si quieres, un mes: todo el Dashboard se ajusta a ese mes y lo compara con el mismo mes del año anterior."
       },
       {
         title: "Tus gustos y cómo lees",
-        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes."
+        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das."
       },
       {
         title: "El libro del año",

@@ -576,6 +576,34 @@ export default function LibraryPage() {
     rereads.filter((reread) => new Date(`${reread.finishedAt}T12:00:00`).getFullYear() === selectedYear).length,
   [books, rereads, selectedYear]);
 
+  // Lecturas del año anterior, para sugerir el objetivo de un año nuevo.
+  const previousYearCount = useMemo(() => selectedYear === null ? 0 :
+    books.filter((book) => book.status === "finished" && getBookYear(book) === selectedYear - 1).length +
+    rereads.filter((reread) => new Date(`${reread.finishedAt}T12:00:00`).getFullYear() === selectedYear - 1).length,
+  [books, rereads, selectedYear]);
+  const goalSuggestions = useMemo(() => {
+    if (previousYearCount <= 0) return [];
+    const same = previousYearCount;
+    const more = Math.max(same + 1, Math.round((same * 1.1) / 5) * 5);
+    return [{ label: `Igual que en ${(selectedYear ?? 0) - 1}`, value: same }, { label: "Un poco más", value: more }];
+  }, [previousYearCount, selectedYear]);
+
+  // Del 26 al 31 de diciembre, pregunta por el objetivo del año que viene (antes de que se ponga el de por defecto).
+  const nextYear = currentYear + 1;
+  const today0 = new Date();
+  const askNextGoal = selectedYear === currentYear && today0.getMonth() === 11 && today0.getDate() >= 26 && !(nextYear in goals) && annualReadingsCount > 0;
+  const nextGoalSuggestions = useMemo(() => {
+    const same = annualReadingsCount;
+    const more = Math.max(same + 1, Math.round((same * 1.1) / 5) * 5);
+    return [{ label: `Igual que en ${currentYear}`, value: same }, { label: "Un poco más", value: more }];
+  }, [annualReadingsCount, currentYear]);
+  const [nextGoalInput, setNextGoalInput] = useState<string | null>(null);
+  const saveNextGoal = (value: number) => {
+    saveGoal(nextYear, value);
+    setNextGoalInput(null);
+    toast({ title: `Objetivo ${nextYear}: ${value} libros`, description: "Lo verás en tu perfil a partir del 1 de enero." });
+  };
+
   const baseEntries = useMemo(() => {
     const rereadEntries: LibraryEntry[] = yearRereads.flatMap((reread) => {
       const original = books.find((book) => book.id === reread.bookId);
@@ -868,7 +896,35 @@ export default function LibraryPage() {
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${Math.min(100, goalPercent)}%` }} /></div>
                 {goalForecast && <p className="mt-1.5 text-xs text-muted-foreground">{goalForecast}</p>}
+                {askNextGoal && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5">
+                    <p className="mr-1 text-xs"><strong>¿Y en {nextYear}?</strong> <span className="text-muted-foreground">Elige tu objetivo para el año que viene.</span></p>
+                    {nextGoalInput === null ? (
+                      <>
+                        {nextGoalSuggestions.map((sug) => (
+                          <button key={sug.label} type="button" onClick={() => saveNextGoal(sug.value)} className="h-7 rounded-lg border border-primary/40 bg-primary/10 px-2.5 text-xs font-medium text-primary hover:bg-primary/20">{sug.label} · {sug.value}</button>
+                        ))}
+                        <button type="button" onClick={() => setNextGoalInput("")} className="h-7 rounded-lg border border-border/50 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground">Otro número</button>
+                      </>
+                    ) : (
+                      <>
+                        <input autoFocus type="number" min={1} value={nextGoalInput} onChange={(e) => setNextGoalInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && Number(nextGoalInput) > 0) saveNextGoal(Number(nextGoalInput)); if (e.key === "Escape") setNextGoalInput(null); }} className="h-7 w-20 rounded-lg border border-border bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50" aria-label={`Objetivo ${nextYear}`} />
+                        <button type="button" disabled={!(Number(nextGoalInput) > 0)} onClick={() => saveNextGoal(Number(nextGoalInput))} className="h-7 rounded-lg bg-primary px-2.5 text-primary-foreground disabled:opacity-50" aria-label="Guardar objetivo"><Check className="h-3.5 w-3.5" /></button>
+                      </>
+                    )}
+                  </div>
+                )}
               </>
+            ) : goalSuggestions.length > 0 ? (
+              <div className="space-y-2">
+                <p className="flex items-center gap-2 text-sm"><Target className="h-4 w-4 shrink-0 text-primary" /><span><strong>¿Cuántos libros quieres leer en {selectedYear}?</strong> <span className="text-muted-foreground">En {selectedYear - 1} leíste {previousYearCount}.</span></span></p>
+                <div className="flex flex-wrap gap-2">
+                  {goalSuggestions.map((sug) => (
+                    <button key={sug.label} type="button" onClick={() => saveGoal(selectedYear, sug.value)} className="h-8 rounded-lg border border-primary/40 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20">{sug.label} · {sug.value}</button>
+                  ))}
+                  <button type="button" onClick={handleGoalEdit} className="h-8 rounded-lg border border-border/50 px-3 text-xs font-medium text-muted-foreground hover:text-foreground">Otro número</button>
+                </div>
+              </div>
             ) : (
               <button onClick={handleGoalEdit} className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"><Target className="h-4 w-4" />Fijar cuántos libros quieres leer en {selectedYear}</button>
             )}

@@ -5,7 +5,7 @@ import { useBooksContext } from "@/components/BooksContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Lock, BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Clock, Zap, Hourglass, Wallet } from "lucide-react";
+import { Sparkles, Lock, BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Tag, Clock, Zap, Hourglass, Wallet } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
@@ -501,6 +501,21 @@ export default function Dashboard() {
   }, [yearReadingEvents]);
   const authorCount = useMemo(() => new Set(yearReadingEvents.flatMap((b) => splitAuthors(b.author))).size, [yearReadingEvents]);
 
+  // Etiquetas que pones a tus libros: cuántas lecturas y qué nota media les das.
+  const topTags = useMemo(() => {
+    const map = new Map<string, { name: string; count: number; sum: number; rated: number }>();
+    yearReadingEvents.forEach((b) => {
+      new Set((b.tags || []).map((t) => t.trim()).filter(Boolean)).forEach((tag) => {
+        const key = tag.toLocaleLowerCase("es");
+        const row = map.get(key) || { name: tag, count: 0, sum: 0, rated: 0 };
+        row.count += 1;
+        if (b.rating > 0) { row.sum += b.rating; row.rated += 1; }
+        map.set(key, row);
+      });
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "es")).slice(0, 12);
+  }, [yearReadingEvents]);
+
   const topSagas = useMemo(() => {
     const map = new Map<string, number>();
     yearReadingEvents.forEach((b) => { if (b.hasSaga && b.saga) map.set(b.saga, (map.get(b.saga) ?? 0) + 1); });
@@ -700,6 +715,24 @@ export default function Dashboard() {
                 empty="Ningún libro de saga este año."
               />
             </div>
+            <Card className="mt-4 border-border/30">
+              <CardContent className="p-6">
+                <p className="flex items-center gap-2 font-display text-base font-semibold"><Tag className="h-4 w-4 text-primary" /> Tus etiquetas</p>
+                {topTags.length ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {topTags.map((t) => (
+                      <span key={t.name} className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs">
+                        <span className="font-medium">{t.name}</span>
+                        <span className="text-muted-foreground">· {t.count} {t.count === 1 ? "libro" : "libros"}</span>
+                        {t.rated > 0 && <span className="text-amber-500">★ {(t.sum / t.rated).toLocaleString("es-ES", { maximumFractionDigits: 1 })}</span>}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">Ponles etiquetas a tus libros al añadirlos o editarlos (por ejemplo «enemies to lovers», «club de lectura» o «lloré») y aquí verás cuáles lees más y qué nota les das.</p>
+                )}
+              </CardContent>
+            </Card>
           </section>
 
           {/* ═══ CÓMO LEES ═══ */}
