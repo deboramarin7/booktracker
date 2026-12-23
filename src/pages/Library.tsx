@@ -21,6 +21,7 @@ import { formatPrice } from "@/lib/money";
 import { useProfile } from "@/hooks/useProfile";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { smallCover } from "@/lib/cover";
 import { getBookYear, getBookMonth, getBookDate } from "@/lib/dateUtils";
 import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads, type Reread } from "@/hooks/useRereads";
@@ -195,7 +196,7 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
         {/* Cabecera con la propia portada difuminada de fondo */}
         <div className="relative overflow-hidden px-6 pb-5 pt-6">
           {book.coverUrl && (
-            <img src={book.coverUrl} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 blur-2xl saturate-150" style={{ transform: "scale(1.4)" }} />
+            <img src={smallCover(book.coverUrl)} loading="lazy" decoding="async" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80 blur-2xl saturate-150" style={{ transform: "scale(1.4)" }} />
           )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-black/35 to-background" aria-hidden />
           <div className="relative flex gap-5 pr-6">
@@ -448,7 +449,7 @@ function SpineTile({ entry, index, onOpen }: { entry: LibraryEntry; index: numbe
       )}
     >
       {entry.coverUrl ? (
-        <img src={entry.coverUrl} alt="" className="h-full w-full object-cover object-center opacity-90 transition-opacity group-hover:opacity-100" style={{ transform: "none" }} />
+        <img src={smallCover(entry.coverUrl)} onError={(e) => { if (entry.coverUrl && e.currentTarget.src !== entry.coverUrl) e.currentTarget.src = entry.coverUrl; }} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover object-center opacity-90 transition-opacity group-hover:opacity-100" style={{ transform: "none" }} />
       ) : (
         <div className="h-full w-full bg-gradient-to-br from-primary/40 to-primary/10" />
       )}

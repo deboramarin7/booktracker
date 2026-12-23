@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { smallCover } from "@/lib/cover";
 
 function hash(text: string): number {
   let h = 0;
@@ -33,8 +34,9 @@ export function spineHeight(title: string, pages: number, scale = 1): number {
 export function BookSpine({
   title, author, coverUrl, width, height, faded = false, className,
 }: { title: string; author?: string; coverUrl?: string; width: number; height: number; faded?: boolean; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const useCover = coverUrl && !failed;
+  const [attempt, setAttempt] = useState(0);
+  const light = smallCover(coverUrl);
+  const useCover = coverUrl && attempt < 2;
   const [bg, fg] = SPINE_COLORS[hash(title) % SPINE_COLORS.length];
   const bands = hash(author || title) % 3;
   const surname = (author || "").split(/[,&]/)[0].trim().split(/\s+/).pop() || "";
@@ -47,7 +49,7 @@ export function BookSpine({
       {useCover && (
         <>
           {/* Franja central de la portada, ampliada a lo alto del lomo */}
-          <img src={coverUrl} alt="" aria-hidden draggable={false} onError={() => setFailed(true)}
+          <img src={attempt === 0 ? light : coverUrl} alt="" aria-hidden draggable={false} loading="lazy" decoding="async" onError={() => setAttempt((a) => (a === 0 && light !== coverUrl ? 1 : 2))}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${30 + (hash(title) % 40)}% 50%`, filter: "saturate(1.1) brightness(0.9)" }} />
           {/* Banda oscura detrás del título para que se lea */}
           <div className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2" style={{ width: Math.max(12, width - 8), background: "linear-gradient(90deg, transparent, rgba(0,0,0,0.5) 25%, rgba(0,0,0,0.5) 75%, transparent)" }} />

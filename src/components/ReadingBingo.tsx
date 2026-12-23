@@ -3,6 +3,7 @@ import {
 } from "lucide-react";
 import type { BingoSquare, BingoSquareId } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
+import { smallCover } from "@/lib/cover";
 
 const ICONS: Record<BingoSquareId, typeof Star> = {
   big: Mountain, short: Feather, first: Flag, deep: Layers, standalone: BookMarked, reread: RotateCcw, paper: BookOpen, digital: Tablet,
@@ -49,7 +50,7 @@ export function ReadingBingo({ year, squares, marked, lines, inLine, full }: {
               {sq.book ? (
                 <>
                   {sq.book.coverUrl
-                    ? <img src={sq.book.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    ? <img src={smallCover(sq.book.coverUrl)} onError={(e) => { if (sq.book?.coverUrl && e.currentTarget.src !== sq.book.coverUrl) e.currentTarget.src = sq.book.coverUrl; }} loading="lazy" decoding="async" alt="" className="absolute inset-0 h-full w-full object-cover" />
                     : <div className="absolute inset-0 bg-primary/25" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
                   <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground shadow sm:h-6 sm:w-6"><Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></span>

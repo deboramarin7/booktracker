@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { smallCover } from "@/lib/cover";
 
 interface BookCoverImageProps {
   src?: string | null;
@@ -48,18 +49,22 @@ export function BookCoverImage({
   draggable,
   style,
 }: BookCoverImageProps) {
-  const [failed, setFailed] = useState(false);
+  // 0: versión ligera · 1: original · 2: sin imagen (se pinta la portada de colores)
+  const [attempt, setAttempt] = useState(0);
+  const light = smallCover(src);
+  const url = attempt === 0 ? light : src;
 
-  if (src && !failed) {
+  if (src && attempt < 2) {
     return (
       <img
-        src={src}
+        src={url}
         alt={alt}
         className={className}
         loading="lazy"
+        decoding="async"
         draggable={draggable}
         style={style}
-        onError={() => setFailed(true)}
+        onError={() => setAttempt((a) => (a === 0 && light !== src ? 1 : 2))}
       />
     );
   }
