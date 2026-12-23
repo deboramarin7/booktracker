@@ -356,25 +356,25 @@ function SectionCard({ section, forceOpen }: { section: Section; forceOpen?: boo
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between p-5 text-left hover:bg-muted/20 transition-colors"
+        className="w-full flex items-start justify-between p-4 text-left hover:bg-muted/20 transition-colors sm:items-center sm:p-5"
       >
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+          <div className="hidden p-2 rounded-xl bg-primary/10 text-primary shrink-0 sm:block">
             {section.icon}
           </div>
-          <div>
-            <h3 className="font-display font-semibold text-base text-foreground">{section.title}</h3>
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-2 font-display font-semibold text-base text-foreground"><span className="shrink-0 text-primary sm:hidden [&>svg]:h-4 [&>svg]:w-4">{section.icon}</span>{section.title}</h3>
             <p className="text-sm text-muted-foreground">{section.description}</p>
           </div>
         </div>
         {open
-          ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0 ml-4" />
-          : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 ml-4" />
+          ? <ChevronUp className="mt-1 h-4 w-4 text-muted-foreground shrink-0 ml-3 sm:mt-0" />
+          : <ChevronDown className="mt-1 h-4 w-4 text-muted-foreground shrink-0 ml-3 sm:mt-0" />
         }
       </button>
 
       {open && (
-        <div className="px-5 pb-5 space-y-4 border-t border-border/20 pt-4">
+        <div className="px-4 pb-4 space-y-4 border-t border-border/20 pt-4 sm:px-5 sm:pb-5">
           {/* Steps */}
           <div className="space-y-3">
             {section.steps.map((step, i) => (

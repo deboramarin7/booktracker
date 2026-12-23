@@ -245,10 +245,10 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
         <Tabs defaultValue="perfil" className="flex min-h-0 flex-1 flex-col">
           <TabsList className="mx-5 mt-4 grid grid-cols-4 rounded-xl border border-border/40 bg-background/40 p-1 sm:mx-6">
-            <TabsTrigger value="perfil" className="rounded-lg">Perfil</TabsTrigger>
-            <TabsTrigger value="lectura" className="rounded-lg">Lectura</TabsTrigger>
-            <TabsTrigger value="apariencia" className="rounded-lg">Apariencia</TabsTrigger>
-            <TabsTrigger value="cuenta" className="rounded-lg">Cuenta</TabsTrigger>
+            <TabsTrigger value="perfil" className="rounded-lg px-1 text-xs sm:px-3 sm:text-sm">Perfil</TabsTrigger>
+            <TabsTrigger value="lectura" className="rounded-lg px-1 text-xs sm:px-3 sm:text-sm">Lectura</TabsTrigger>
+            <TabsTrigger value="apariencia" className="rounded-lg px-1 text-xs sm:px-3 sm:text-sm">Apariencia</TabsTrigger>
+            <TabsTrigger value="cuenta" className="rounded-lg px-1 text-xs sm:px-3 sm:text-sm">Cuenta</TabsTrigger>
           </TabsList>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
