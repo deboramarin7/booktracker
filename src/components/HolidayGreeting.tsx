@@ -41,9 +41,11 @@ export function HolidayGreeting({ name }: { name: string }) {
   const palette = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4dabff", "#ff8a3d", "#e86bff"];
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={greeting.title(name)} onClick={() => setOpen(false)}>
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={greeting.title(name)} onClick={() => setOpen(false)}>
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {Array.from({ length: 60 }, (_, i) => (
+        {/* Sin desenfoque de fondo y con menos confeti: en el móvil, el desenfoque sobre una página larga
+            llena de portadas puede agotar la memoria gráfica y dejar la pantalla en blanco. */}
+        {Array.from({ length: 28 }, (_, i) => (
           <span
             key={i}
             className="advent-fall absolute select-none"
