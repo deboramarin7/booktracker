@@ -23,8 +23,10 @@ export function HolidayGreeting({ name }: { name: string }) {
 
   useEffect(() => {
     if (!greeting) return;
+    // Con ?felicitacion en la dirección se vuelve a enseñar (para probarla).
+    const force = new URLSearchParams(window.location.search).has("felicitacion");
     try {
-      if (localStorage.getItem(storage)) return;
+      if (localStorage.getItem(storage) && !force) return;
       localStorage.setItem(storage, "1");
     } catch { /* sin almacenamiento: se muestra igualmente */ }
     setOpen(true);
