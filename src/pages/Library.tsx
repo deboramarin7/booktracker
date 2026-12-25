@@ -145,8 +145,9 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 // ---------------------------------------------------------------------------
 // Ficha del libro (una sola para todas las vistas)
 // ---------------------------------------------------------------------------
-function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist, onEditReread, onDeleteReread }: {
+function BookDetailDialog({ entry, readingNumber, bookRereads, sagaBooks, nav, onOpenBook, onClose, onUpdate, onDelete, onEdit, onFinish, onReread, onMoveToWishlist, onEditReread, onDeleteReread }: {
   entry: LibraryEntry | null;
+  readingNumber: { n: number; year: number } | null;
   bookRereads: Reread[];
   sagaBooks: Book[];
   nav: { index: number; total: number; onPrev: () => void; onNext: () => void } | null;
@@ -252,9 +253,10 @@ function BookDetailDialog({ entry, bookRereads, sagaBooks, nav, onOpenBook, onCl
                 {book.status !== "abandoned" && book.totalPages > 0 && <> · unas <strong className="text-foreground">{Math.round(book.totalPages / days)}</strong> páginas al día</>}
               </p>
             )}
+            {readingNumber && <p className="mt-1.5 text-center text-xs text-muted-foreground">Tu lectura <strong className="text-primary">nº {readingNumber.n}</strong> de {readingNumber.year}</p>}
           </div>
         )}
-        {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}{!reread && book.status === "paused" && book.endDate ? ` · en pausa desde el ${displayDate(book.endDate)}` : ""}</p>}
+        {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}{!reread && book.status === "paused" && book.endDate ? ` · en pausa desde el ${displayDate(book.endDate)}` : ""}{readingNumber ? ` · tu lectura nº ${readingNumber.n} de ${readingNumber.year}` : ""}</p>}
 
         {/* Reseña como cita */}
         {notes && (
@@ -662,6 +664,23 @@ export default function LibraryPage() {
   const finishingBook = books.find((book) => book.id === finishBookId);
   const finishingReread = activeRereads.find((item) => item.id === finishRereadId);
   const finishingRereadBook = books.find((book) => book.id === finishingReread?.bookId);
+  // Número de cada lectura dentro de su año (la 1.ª que terminaste, la 2.ª…), contando relecturas.
+  const readingNumbers = useMemo(() => {
+    const items: { key: string; end: string; start: string; added: string }[] = [];
+    books.forEach((b) => { if (b.status === "finished" && b.endDate) items.push({ key: b.id, end: b.endDate.slice(0, 10), start: (b.startDate || "").slice(0, 10), added: b.addedAt || "" }); });
+    rereads.forEach((rr) => { if (rr.finishedAt) items.push({ key: `reread-${rr.id}`, end: rr.finishedAt.slice(0, 10), start: (rr.startedAt || "").slice(0, 10), added: "" }); });
+    items.sort((a, b) => a.end.localeCompare(b.end) || a.start.localeCompare(b.start) || a.added.localeCompare(b.added));
+    const map = new Map<string, { n: number; year: number }>();
+    const perYear = new Map<number, number>();
+    items.forEach((it) => {
+      const year = Number(it.end.slice(0, 4));
+      const n = (perYear.get(year) || 0) + 1;
+      perYear.set(year, n);
+      map.set(it.key, { n, year });
+    });
+    return map;
+  }, [books, rereads]);
+
   const openEntry = openEntryId ? filtered.find((e) => e.id === openEntryId) || books.find((b) => b.id === openEntryId) || null : null;
   const openBookRereads = openEntry && !("reread" in openEntry && openEntry.reread)
     ? rereads.filter((r) => r.bookId === openEntry.id).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
@@ -1075,6 +1094,7 @@ export default function LibraryPage() {
 
       <BookDetailDialog
         entry={openEntry}
+        readingNumber={openEntry ? readingNumbers.get((openEntry as LibraryEntry).reread ? `reread-${(openEntry as LibraryEntry).reread!.id}` : openEntry.id) ?? null : null}
         bookRereads={openBookRereads}
         sagaBooks={openSagaBooks}
         nav={navIndex >= 0 ? { index: navIndex, total: navList.length, onPrev: () => goTo(-1), onNext: () => goTo(1) } : null}

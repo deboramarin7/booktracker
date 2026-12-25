@@ -57,7 +57,7 @@ const sections: Section[] = [
       },
       {
         title: "La ficha del libro",
-        text: "Pulsa una portada para abrir su ficha: datos, tu reseña, tus relecturas y botones para editar, marcarlo como abandonado, devolverlo a la Wish List, empezar una relectura o eliminarlo. Con las flechas del teclado pasas al libro anterior o siguiente."
+        text: "Pulsa una portada para abrir su ficha: datos, qué número de lectura fue en su año (por ejemplo «tu lectura nº 5 de 2026»; las relecturas también cuentan), tu reseña, tus relecturas y botones para editar, marcarlo como abandonado, devolverlo a la Wish List, empezar una relectura o eliminarlo. Con las flechas del teclado pasas al libro anterior o siguiente."
       },
       {
         title: "Tres formas de verla",
