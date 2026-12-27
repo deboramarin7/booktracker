@@ -750,7 +750,7 @@ export default function LibraryPage() {
     if (!finishingReread || !finishingRereadBook) return false;
     const saved = await addReread({
       bookId: finishingReread.bookId, startedAt, finishedAt,
-      pagesRead: finishingReread.pagesRead || finishingRereadBook.totalPages || 0, rating, notes,
+      pagesRead: Math.max(finishingReread.pagesRead || 0, finishingRereadBook.totalPages || 0), rating, notes,
     });
     if (!saved) return false;
     return clearActiveReread(finishingReread.id);

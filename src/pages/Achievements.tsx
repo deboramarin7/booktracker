@@ -206,7 +206,7 @@ export default function Achievements() {
     });
     return computeBingo([...yearFinished, ...rereadReadings], finishedBooks, selectedYear);
   }, [yearFinished, yearRereads, books, finishedBooks, selectedYear]);
-  const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, r) => s + (r.pagesRead || 0), 0), [yearFinished, yearRereads]);
+  const totalPages = useMemo(() => yearFinished.reduce((s, b) => s + b.totalPages, 0) + yearRereads.reduce((s, r) => s + Math.max(r.pagesRead || 0, books.find((b) => b.id === r.bookId)?.totalPages || 0), 0), [yearFinished, yearRereads, books]);
   const daysInYear = (selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365;
   const monthsWithReading = useMemo(() => {
     const months = new Set<number>(yearFinished.map((b) => getBookMonth(b)));

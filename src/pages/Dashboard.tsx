@@ -50,8 +50,9 @@ function makeRereadEvent(book: Book, reread: { id: string; finishedAt: string; p
     endDate: reread.finishedAt,
     addedAt: reread.finishedAt,
     rereadFinishedAt: reread.finishedAt,
-    pagesRead: reread.pagesRead || book.totalPages,
-    totalPages: reread.pagesRead || book.totalPages,
+    // Una relectura terminada cuenta el libro entero (antes se guardaba a veces la página en la que ibas).
+    pagesRead: Math.max(reread.pagesRead || 0, book.totalPages || 0),
+    totalPages: Math.max(reread.pagesRead || 0, book.totalPages || 0),
     rating: reread.rating || book.rating,
     notes: reread.notes,
   };

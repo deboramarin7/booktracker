@@ -47,7 +47,7 @@ export function FinishRereadDialog({ book, startedAt, pagesRead, open, onOpenCha
         </DialogHeader>
         <div className="flex gap-3 rounded-2xl border border-border/40 bg-muted/[0.16] p-3">
           <BookCoverImage src={book.coverUrl} alt={book.title} title={book.title} className="h-20 w-14 shrink-0 rounded-lg object-cover shadow-md" fallbackClassName="h-20 w-14 shrink-0 rounded-lg" />
-          <div className="min-w-0 self-center"><p className="font-display font-semibold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p><p className="mt-1 text-xs text-primary">{pagesRead || book.totalPages || 0} páginas recorridas</p></div>
+          <div className="min-w-0 self-center"><p className="font-display font-semibold leading-tight">{book.title}</p><p className="mt-1 text-sm text-muted-foreground">{book.author}</p><p className="mt-1 text-xs text-primary">{Math.max(pagesRead || 0, book.totalPages || 0)} páginas recorridas</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><p className="mb-1.5 text-sm font-medium">Inicio</p><input type="date" min="1900-01-01" value={startedAt} disabled className="h-10 w-full rounded-xl border border-border bg-muted/30 px-3 text-sm text-muted-foreground" /></div>
