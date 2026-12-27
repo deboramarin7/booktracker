@@ -11,7 +11,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const db = supabase as unknown as SupabaseClient;
 
 /** El calendario solo se muestra en diciembre. */
-export const isAdventMonth = (date = new Date()) => date.getMonth() === 11;
+import { isAdventMonth, storageKey } from "@/lib/advent";
+export { isAdventMonth };
 
 interface AdventDay {
   book: string;
@@ -76,9 +77,6 @@ const DAYS: AdventDay[] = [
 const ORDER = [7, 15, 1, 22, 11, 4, 18, 9, 13, 2, 20, 6, 16, 23, 10, 3, 19, 12, 24, 5, 14, 21, 8, 17];
 const DOOR_COLORS = ["#b3263a", "#1f6b45", "#c8952e", "#22466e", "#7a2a55"];
 
-function storageKey(userId: string | undefined, year: number) {
-  return `booktracker-advent-${userId ?? "anon"}-${year}`;
-}
 
 export default function Advent() {
   const { user } = useAuth();

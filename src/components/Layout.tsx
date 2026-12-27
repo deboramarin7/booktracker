@@ -34,6 +34,7 @@ import { useBirthdayGreeting } from "@/hooks/useBirthdayGreeting";
 import { useProfile } from "@/hooks/useProfile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { showAdventInMenu } from "@/lib/advent";
 
 
 
@@ -98,8 +99,8 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
       {/* Nav */}
       <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
         {navLinks.flatMap((link) => [
-          // «Adviento» solo aparece en diciembre, justo antes de Ayuda.
-          ...(link.to === "/ayuda" && new Date().getMonth() === 11
+          // «Adviento» aparece en diciembre, justo antes de Ayuda, y se va cuando ya has abierto las 24 casillas.
+          ...(link.to === "/ayuda" && showAdventInMenu(user?.id)
             ? [<NavItem key="/adviento" to="/adviento" label="Adviento" icon={<Gift className="h-5 w-5" />} onClick={onNavClick} />]
             : []),
           <NavItem
