@@ -26,8 +26,9 @@ type AddStatus = Exclude<ReadingStatus, "abandoned" | "paused">;
 type WishStatus = "Buscar" | "Comprado" | "En biblioteca" | "En kindle";
 
 interface AddBookDialogProps {
-  onAdd: (data: Omit<Book, "id" | "addedAt">) => void;
-  onAddToWishlist?: (data: Omit<WishItem, "id">) => void;
+  /** Si falla debe lanzar un error (o devolver false): así el libro no sale de la Wish List. */
+  onAdd: (data: Omit<Book, "id" | "addedAt">) => unknown;
+  onAddToWishlist?: (data: Omit<WishItem, "id">) => unknown;
   /** Deseos actuales: para avisar de duplicados y quitarlo de la lista al empezarlo. */
   wishItems?: WishItem[];
   onRemoveWish?: (id: string) => void;
@@ -101,9 +102,11 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const inLibrary = key ? books.find((b) => norm(b.title) === key) : undefined;
   const inWishlist = key ? wishItems.find((w) => norm(w.title) === key) : undefined;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !author.trim()) return;
+    if (!title.trim() || !author.trim() || saving) return;
     const base = {
       title: title.trim(), author: author.trim(), coverUrl: coverUrl.trim() || undefined,
       hasSaga: !!sagaName.trim(), saga: sagaName.trim() || undefined, sagaOrder: sagaOrder.trim() || undefined,
@@ -112,11 +115,16 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
       totalPages: Number(totalPages) || 0, tags,
     };
 
+    // Se espera a que se guarde de verdad antes de avisar, quitarlo de la Wish List o cerrar:
+    // si falla la conexión, el libro sigue donde estaba y el formulario sigue abierto.
+    setSaving(true);
+    try {
     if (status === "want-to-read" && onAddToWishlist) {
-      onAddToWishlist({ ...base, priority: wishPriority, status: wishStatus });
+      const ok = await onAddToWishlist({ ...base, priority: wishPriority, status: wishStatus });
+      if (ok === false) return;
       toast({ title: "Añadido a tu Wish List", description: `«${title.trim()}» ya está en tu lista de deseos.` });
     } else {
-      onAdd({
+      const ok = await onAdd({
         ...base,
         status,
         pagesRead: status === "finished" ? (Number(totalPages) || 0) : (Number(pagesRead) || 0),
@@ -126,8 +134,9 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
         notes: status === "finished" ? review.trim() : "",
         reviewPrivate: status === "finished" && !!review.trim() && reviewPrivate,
       });
-      // Si estaba en la Wish List, deja de estarlo.
-      if (inWishlist && onRemoveWish) onRemoveWish(inWishlist.id);
+      if (ok === false) return;
+      // Ya está guardado en la biblioteca: ahora sí, sale de la Wish List.
+      if (inWishlist && onRemoveWish) await onRemoveWish(inWishlist.id);
       toast({
         title: "Libro añadido",
         description: inWishlist && onRemoveWish ? `«${title.trim()}» ya está en tu biblioteca y ha salido de tu Wish List.` : `«${title.trim()}» ya forma parte de tu biblioteca.`,
@@ -135,6 +144,11 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
     }
     reset();
     setOpen(false);
+    } catch {
+      // El aviso del error ya lo muestra quien guarda; el formulario se queda abierto para reintentar.
+    } finally {
+      setSaving(false);
+    }
   };
 
   const buttonText = status === "want-to-read" ? "Añadir a mi Wish List" : "Añadir a mi biblioteca";
@@ -346,7 +360,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
           </div>
 
           <div className="border-t border-border/35 bg-background/95 px-5 py-4 backdrop-blur sm:px-7">
-            <Button type="submit" className="h-11 w-full gap-2 rounded-xl font-semibold"><Plus className="h-4 w-4" />{buttonText}</Button>
+            <Button type="submit" disabled={saving} className="h-11 w-full gap-2 rounded-xl font-semibold"><Plus className="h-4 w-4" />{saving ? "Guardando…" : buttonText}</Button>
           </div>
         </form>
       </DialogContent>

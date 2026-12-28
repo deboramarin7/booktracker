@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddBookDialog } from "@/components/AddBookDialog";
 import { EditBookDialog } from "@/components/EditBookDialog";
@@ -16,6 +16,40 @@ const libro: Book = {
   genre: "Romantasy", format: "Físico", source: "Comprado", price: "22,90", startDate: "2026-01-02", endDate: "2026-01-20",
   pagesRead: 730, totalPages: 730, rating: 4.5, notes: "", status: "finished", tags: [], addedAt: "2026-01-01",
 };
+
+describe("pasar un libro de la Wish List a la biblioteca", () => {
+  const deseo = { id: "w1", title: "Alas de ónix", author: "Rebecca Yarros", priority: 3, status: "Buscar" } as never;
+  const abrirConDeseo = (onAdd: ReturnType<typeof vi.fn>) => {
+    const onRemoveWish = vi.fn().mockResolvedValue(undefined);
+    const ctx = { books: [libro], loading: false } as unknown as BooksContextType;
+    render(<BooksContext.Provider value={ctx}><AddBookDialog onAdd={onAdd} wishItems={[deseo]} onRemoveWish={onRemoveWish} /></BooksContext.Provider>);
+    fireEvent.click(screen.getByRole("button", { name: "Añadir libro" }));
+    fireEvent.change(screen.getByPlaceholderText("Título del libro"), { target: { value: "Alas de ónix" } });
+    fireEvent.change(screen.getByPlaceholderText("Nombre del autor/a"), { target: { value: "Rebecca Yarros" } });
+    fireEvent.click(screen.getByRole("button", { name: "Añadir a mi biblioteca" }));
+    return { onRemoveWish };
+  };
+
+  it("si falla al guardar, el libro NO sale de la Wish List y el formulario sigue abierto", async () => {
+    const onAdd = vi.fn().mockRejectedValue(new Error("sin conexión"));
+    const { onRemoveWish } = abrirConDeseo(onAdd);
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Añadir a mi biblioteca" })).not.toBeDisabled());
+    expect(onRemoveWish).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText("Título del libro")).toHaveValue("Alas de ónix");
+  });
+
+  it("si se guarda bien, entonces sí sale de la Wish List", async () => {
+    let terminar: () => void = () => {};
+    const onAdd = vi.fn().mockImplementation(() => new Promise<void>((r) => { terminar = r; }));
+    const { onRemoveWish } = abrirConDeseo(onAdd);
+    // Mientras se guarda, todavía no se ha quitado de la Wish List.
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onRemoveWish).not.toHaveBeenCalled();
+    terminar();
+    await waitFor(() => expect(onRemoveWish).toHaveBeenCalledWith("w1"));
+  });
+});
 
 describe("ventana de añadir libro", () => {
   const abrir = () => {

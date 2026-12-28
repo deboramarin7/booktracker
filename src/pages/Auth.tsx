@@ -4,11 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { AtSign } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeUsername, USERNAME_RE } from "@/hooks/useReaders";
+import { translateAuthError } from "@/lib/authErrors";
 
 export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(true);
+  // Modo «He olvidado mi contraseña»: solo se pide el email.
+  const [forgot, setForgot] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -50,9 +53,15 @@ export default function Auth() {
     setError(null);
     setMessage(null);
 
-    if (isLogin) {
+    if (forgot) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: "https://mybooktracker.net/auth/restablecer",
+      });
+      if (error) setError(translateAuthError(error.message));
+      else setMessage("Si hay una cuenta con ese email, te hemos enviado un enlace para crear una contraseña nueva. Revisa también el spam.");
+    } else if (isLogin) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(error.message);
+      if (error) setError(translateAuthError(error.message));
       else navigate("/perfil");
     } else {
       if (!usernameValid || available === false) {
@@ -68,8 +77,8 @@ export default function Auth() {
           data: { username: cleanUsername },
         }
       });
-      if (error) setError(error.message);
-      else setMessage("Revisa tu email para confirmar tu cuenta!");
+      if (error) setError(translateAuthError(error.message));
+      else setMessage("¡Revisa tu email para confirmar tu cuenta!");
     }
     setLoading(false);
   };
@@ -93,7 +102,7 @@ export default function Auth() {
         <div className="rounded-3xl border border-white/10 p-6"
           style={{ background: "rgba(5,10,20,0.45)", backdropFilter: "blur(32px)", WebkitBackdropFilter: "blur(32px)", boxShadow: "0 8px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)" }}>
           <h2 className="text-white font-bold text-lg mb-6 text-center">
-            {isLogin ? "Iniciar sesión" : "Crear cuenta"}
+            {forgot ? "Recuperar contraseña" : isLogin ? "Iniciar sesión" : "Crear cuenta"}
           </h2>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -113,7 +122,9 @@ export default function Auth() {
               />
             </div>
 
-            {!isLogin && (
+            {forgot && <p className="-mt-2 text-center text-xs text-white/55">Escribe tu email y te mandamos un enlace para crear una contraseña nueva.</p>}
+
+            {!isLogin && !forgot && (
               <div>
                 <label htmlFor="auth-username" className="text-white/60 text-xs mb-1 block">Nombre de usuario</label>
                 <div className="flex items-center gap-1.5 w-full px-4 py-2.5 rounded-xl border border-white/10 focus-within:border-emerald-500/50 transition-colors"
@@ -148,8 +159,15 @@ export default function Auth() {
               </div>
             )}
 
-            <div>
-              <label htmlFor="auth-password" className="text-white/60 text-xs mb-1 block">Contraseña</label>
+            {!forgot && <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="auth-password" className="text-white/60 text-xs block">Contraseña</label>
+                {isLogin && (
+                  <button type="button" onClick={() => { setForgot(true); setError(null); setMessage(null); }} className="text-[11px] text-emerald-400 hover:text-emerald-300">
+                    ¿Has olvidado tu contraseña?
+                  </button>
+                )}
+              </div>
               <input
                 id="auth-password"
                 name="password"
@@ -162,7 +180,7 @@ export default function Auth() {
                 style={{ background: "rgba(255,255,255,0.06)", colorScheme: "dark" }}
                 placeholder="Mínimo 6 caracteres"
               />
-            </div>
+            </div>}
 
             {error && <p role="alert" className="text-red-400 text-xs text-center">{error}</p>}
             {message && <p aria-live="polite" className="text-emerald-400 text-xs text-center">{message}</p>}
@@ -173,16 +191,22 @@ export default function Auth() {
               className="w-full py-2.5 rounded-xl font-medium text-sm text-white transition-all hover:opacity-90 disabled:opacity-50"
               style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}
             >
-              {loading ? "..." : isLogin ? "Entrar" : "Registrarme"}
+              {loading ? "..." : forgot ? "Enviarme el enlace" : isLogin ? "Entrar" : "Registrarme"}
             </button>
           </form>
 
           <p className="text-center text-white/40 text-xs mt-4">
-            {isLogin ? "No tienes cuenta?" : "Ya tienes cuenta?"}{" "}
+            {forgot ? (
+              <button onClick={() => { setForgot(false); setError(null); setMessage(null); }} className="text-emerald-400 hover:text-emerald-300 transition-colors">
+                Volver a iniciar sesión
+              </button>
+            ) : <>
+            {isLogin ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
             <button onClick={() => { setIsLogin(!isLogin); setError(null); setMessage(null); }}
               className="text-emerald-400 hover:text-emerald-300 transition-colors">
               {isLogin ? "Regístrate" : "Inicia sesión"}
             </button>
+            </>}
           </p>
         </div>
       </div>

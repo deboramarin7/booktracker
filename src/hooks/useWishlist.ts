@@ -205,8 +205,9 @@ export function useWishlist() {
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
 
-  const addItem = async (data: Omit<WishItem, "id">) => {
-    if (!userId) return;
+  /** Devuelve true si se ha guardado. */
+  const addItem = async (data: Omit<WishItem, "id">): Promise<boolean> => {
+    if (!userId) return false;
     const { data: inserted, error } = await supabase.from("wishlist").insert({
       user_id: userId,
       ...wishToDb(data),
@@ -214,9 +215,10 @@ export function useWishlist() {
 
     if (error) {
       toast({ title: "Error añadiendo a wishlist", description: error.message, variant: "destructive" });
-    } else if (inserted) {
-      setItems((prev) => [dbToWish(inserted as unknown as DbWish), ...prev]);
+      return false;
     }
+    if (inserted) setItems((prev) => [dbToWish(inserted as unknown as DbWish), ...prev]);
+    return !!inserted;
   };
 
   const updateItem = async (id: string, data: Omit<WishItem, "id">) => {

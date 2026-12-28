@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { localToday } from "@/lib/formUtils";
 import { Upload, Download, Loader as Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -401,7 +402,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
     }));
     ws["!cols"] = colWidths;
 
-    XLSX.writeFile(wb, `mybooktracker_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `mybooktracker_${localToday()}.xlsx`);
     toast({ title: "Exportado correctamente", description: `${books.length} libros exportados a Excel` });
   };
 

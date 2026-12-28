@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { localToday } from "@/lib/formUtils";
 
 type Row = Record<string, unknown>;
 
@@ -135,7 +136,7 @@ export async function downloadMyData(userId: string, extra: { profile?: Record<s
     }));
     XLSX.utils.book_append_sheet(wb, ws, name);
   });
-  XLSX.writeFile(wb, `mybooktracker-mis-datos-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(wb, `mybooktracker-mis-datos-${localToday()}.xlsx`);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useState, useEffect, Suspense, lazy } from "react";
 import { BooksContext } from "@/components/BooksContext";
 import { useAuth } from "@/hooks/useAuth";
-import { Outlet, NavLink, Link } from "react-router-dom";
+import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
   UserRound,
@@ -34,6 +34,7 @@ import { useBirthdayGreeting } from "@/hooks/useBirthdayGreeting";
 import { useProfile } from "@/hooks/useProfile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { showAdventInMenu } from "@/lib/advent";
 
 
@@ -131,6 +132,7 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
 }
 
 export default function Layout() {
+  const routeLocation = useLocation();
   const { books, loading, addBook, addBooksInBatch, updateBook, deleteBook } = useBooks();
   const { addItem: addWishItem } = useWishlist();
   const [searchEditBook, setSearchEditBook] = useState<Book | null>(null);
@@ -193,7 +195,7 @@ export default function Layout() {
                 </div>
               }
             >
-              <Outlet />
+              <ErrorBoundary key={routeLocation.pathname}><Outlet /></ErrorBoundary>
             </Suspense>
           </main>
         </div>

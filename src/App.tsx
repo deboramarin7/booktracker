@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
@@ -30,6 +31,7 @@ function lazyPage<T extends ComponentType>(load: () => Promise<{ default: T }>) 
 
 const Auth = lazyPage(() => import("./pages/Auth"));
 const AuthCallback = lazyPage(() => import("./pages/AuthCallback"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const Library = lazyPage(() => import("./pages/Library"));
 const AuthorsSagas = lazyPage(() => import("./pages/AuthorsSagas"));
 const WishList = lazyPage(() => import("./pages/WishList"));
@@ -91,6 +93,7 @@ function ProtectedRoutes() {
 
 function App() {
   return (
+    <ErrorBoundary variant="app">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
@@ -99,6 +102,7 @@ function App() {
     <Routes>
       <Route path="/auth" element={<Auth />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/auth/restablecer" element={<ResetPassword />} />
       <Route path="/" element={<ProtectedRoutes />} />
       <Route path="/*" element={<ProtectedRoutes />} />
     </Routes>
@@ -108,6 +112,7 @@ function App() {
 </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

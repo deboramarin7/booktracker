@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BookCoverImage } from "@/components/BookCoverImage";
 import type { Book } from "@/hooks/useBooks";
 import { RatingInput } from "@/components/RatingStars";
+import { localToday } from "@/lib/formUtils";
 
 interface FinishRereadDialogProps {
   book: Book | null;
@@ -22,7 +23,7 @@ export function FinishRereadDialog({ book, startedAt, pagesRead, open, onOpenCha
 
   useEffect(() => {
     if (open && book) {
-      setFinishedAt(new Date().toISOString().slice(0, 10));
+      setFinishedAt(localToday());
       setRating(book.rating || 0);
       setNotes("");
     }
@@ -32,7 +33,7 @@ export function FinishRereadDialog({ book, startedAt, pagesRead, open, onOpenCha
 
   const finish = async () => {
     setSaving(true);
-    const saved = await onFinish({ startedAt, finishedAt: finishedAt || new Date().toISOString().slice(0, 10), rating, notes: notes.trim() });
+    const saved = await onFinish({ startedAt, finishedAt: finishedAt || localToday(), rating, notes: notes.trim() });
     setSaving(false);
     if (saved) onOpenChange(false);
   };

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { TablesUpdate } from "@/integrations/supabase/types";
+import { localToday } from "@/lib/formUtils";
 
 export type ReadingStatus = "want-to-read" | "reading" | "paused" | "finished" | "abandoned";
 
@@ -286,7 +287,8 @@ export function useBooks() {
 
   const updateBook = async (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => {
     const currentBook = books.find((b) => b.id === id);
-    const today = new Date().toISOString().split("T")[0];
+    // Fecha local (no UTC): si terminas un libro pasada la medianoche, cuenta como hoy y no como ayer.
+    const today = localToday();
 
     const updateData: TablesUpdate<"books"> = {};
     if (data.title !== undefined) updateData.title = data.title;
