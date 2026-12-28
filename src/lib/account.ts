@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { localToday } from "@/lib/formUtils";
+import { downloadWorkbook } from "@/lib/excel";
 
 type Row = Record<string, unknown>;
 
@@ -92,7 +93,6 @@ async function read(table: string, userId: string): Promise<Row[]> {
 
 /** Descarga un Excel con todos los datos del usuario, una hoja por tipo de dato. */
 export async function downloadMyData(userId: string, extra: { profile?: Record<string, unknown> }) {
-  const XLSX = await import("xlsx");
   const [books, wishlist, rereads, active, goals, monthly, habits, bookOfYear, custom] = await Promise.all([
     read("books", userId),
     read("wishlist", userId),
@@ -126,17 +126,8 @@ export async function downloadMyData(userId: string, extra: { profile?: Record<s
     ["Perfil", Object.entries(extra.profile ?? {}).map(([key, value]) => ({ Dato: key, Valor: withTitles(value, titles) }))],
   ];
 
-  const wb = XLSX.utils.book_new();
-  sheets.forEach(([name, rows]) => {
-    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "": "Sin datos" }]);
-    // Ancho de columna según el contenido (con un máximo para las reseñas).
-    const headers = Object.keys(rows[0] ?? { "": "" });
-    ws["!cols"] = headers.map((h) => ({
-      wch: Math.min(50, Math.max(h.length, ...rows.map((r) => String(r[h] ?? "").length)) + 2),
-    }));
-    XLSX.utils.book_append_sheet(wb, ws, name);
-  });
-  XLSX.writeFile(wb, `mybooktracker-mis-datos-${localToday()}.xlsx`);
+  // Ancho de columna según el contenido (con un máximo para las reseñas).
+  await downloadWorkbook(`mybooktracker-mis-datos-${localToday()}.xlsx`, sheets.map(([name, rows]) => ({ name, rows, maxWidth: 50 })));
 }
 
 /**

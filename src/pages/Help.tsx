@@ -581,6 +581,22 @@ export default function Help() {
           </form>
         )}
       </div>
+
+      {/* Instagram */}
+      <a
+        href="https://www.instagram.com/tudiariolector/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-3 rounded-2xl border border-border/30 bg-card p-4 transition-colors hover:border-primary/40"
+      >
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 text-white">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">Síguenos en Instagram</span>
+          <span className="block text-xs text-muted-foreground">@tudiariolector · novedades, recomendaciones y trucos</span>
+        </span>
+      </a>
     </div>
   );
 }

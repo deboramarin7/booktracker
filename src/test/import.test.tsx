@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as XLSX from "xlsx";
+import { buildWorkbook, readFirstSheet } from "@/lib/excel";
 import { ImportBooksDialog } from "@/components/ImportExportBooks";
 
 const fake = await vi.hoisted(async () => (await import("./fakeSupabase")).createFakeSupabase());
@@ -70,14 +70,30 @@ describe("importar", () => {
   });
 
   it("lee un Excel en español con decimales y fechas día/mes/año", async () => {
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ["Título", "Autor", "Páginas", "Valoración", "Fecha de lectura"],
-      ["Ñandú y otros cuentos", "José Núñez", 210, "4,3", "05/03/2026"],
-      ["", "Fila sin título", 1, 1, ""],
-    ]), "Libros");
-    const { biblioteca } = await importar(new File([XLSX.write(wb, { type: "array", bookType: "xlsx" })], "libros.xlsx"));
+    const blob = await buildWorkbook([{ name: "Libros", rows: [
+      { "Título": "Ñandú y otros cuentos", "Autor": "José Núñez", "Páginas": 210, "Valoración": "4,3", "Fecha de lectura": "05/03/2026" },
+      { "Título": "", "Autor": "Fila sin título", "Páginas": 1, "Valoración": 1, "Fecha de lectura": "" },
+    ] }]);
+    const { biblioteca } = await importar(new File([await blob.toArrayBuffer()], "libros.xlsx"));
     expect(biblioteca).toHaveLength(1);
     expect(biblioteca[0]).toMatchObject({ title: "Ñandú y otros cuentos", author: "José Núñez", totalPages: 210, rating: 4.3, endDate: "2026-03-05" });
+  });
+
+  it("lee las celdas que Excel guarda como fecha", async () => {
+    const blob = await buildWorkbook([{ name: "Libros", rows: [
+      { "Título": "Con fecha de verdad", "Autor": "Alguien", "Fecha de lectura": new Date(Date.UTC(2026, 11, 28)) },
+    ] }]);
+    const { biblioteca } = await importar(new File([await blob.toArrayBuffer()], "fechas.xlsx"));
+    expect(biblioteca[0]).toMatchObject({ title: "Con fecha de verdad", endDate: "2026-12-28" });
+  });
+
+  it("lo que se descarga se puede volver a leer igual (varias hojas, acentos, vacíos)", async () => {
+    const blob = await buildWorkbook([
+      { name: "Mis libros", rows: [{ "Título": "Alas de sangre", "Páginas": 730, "Notas": "" }] },
+      { name: "Sin nada", rows: [] },
+    ]);
+    const rows = await readFirstSheet(await blob.toArrayBuffer());
+    expect(rows[0]).toEqual(["Título", "Páginas", "Notas"]);
+    expect(rows[1].slice(0, 2)).toEqual(["Alas de sangre", 730]);
   });
 });

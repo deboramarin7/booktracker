@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { useToast } from "@/hooks/use-toast";
 import type { Book } from "@/hooks/useBooks";
 // La librería de Excel pesa mucho: se descarga sólo al importar o exportar.
-const loadXLSX = () => import("xlsx");
+import { downloadWorkbook, readFirstSheet } from "@/lib/excel";
 import { supabase } from "@/integrations/supabase/client";
 
 interface WishlistImportItem {
@@ -160,11 +160,8 @@ function parseCSV(text: string): ParsedBook[] {
 }
 
 async function parseExcel(buffer: ArrayBuffer): Promise<ParsedBook[]> {
-  const XLSX = await loadXLSX();
-  const wb = XLSX.read(buffer, { type: "array" });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" });
-  return normalizeRows(rows as string[][]);
+  const rows = await readFirstSheet(buffer);
+  return normalizeRows(rows as unknown as string[][]);
 }
 
 async function fetchCover(book: ParsedBook): Promise<string | undefined> {
@@ -215,7 +212,13 @@ export function ImportBooksDialog({ onImport, onImportWishlist, trigger, existin
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const isExcel = file.name.endsWith(".xlsx") || file.name.endsWith(".xls");
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".xls")) {
+      toast({ title: "Formato antiguo de Excel", description: "Abre el archivo en Excel y guárdalo como .xlsx (o .csv) para importarlo.", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
+    const isExcel = name.endsWith(".xlsx");
     const reader = new FileReader();
 
     reader.onload = async () => {
@@ -311,11 +314,11 @@ export function ImportBooksDialog({ onImport, onImportWishlist, trigger, existin
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" onChange={handleFile} className="hidden" />
+            <input ref={fileRef} type="file" accept=".csv,.xlsx" onChange={handleFile} className="hidden" />
             <Button variant="outline" onClick={() => fileRef.current?.click()} className="w-full">
               Seleccionar archivo CSV o Excel
             </Button>
-            <p className="text-xs text-muted-foreground mt-1.5 text-center">Formatos: .csv · .xlsx · .xls</p>
+            <p className="text-xs text-muted-foreground mt-1.5 text-center">Formatos: .csv · .xlsx (si tienes un .xls antiguo, guárdalo como .xlsx)</p>
           </div>
 
           {skipped > 0 && (
@@ -391,18 +394,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
       "Notas":         b.notes || "",
     }));
 
-    const XLSX = await loadXLSX();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Mis libros");
-
-    // Auto column width
-    const colWidths = Object.keys(rows[0]).map(key => ({
-      wch: Math.max(key.length, ...rows.map(r => String(r[key as keyof typeof r] || "").length)) + 2
-    }));
-    ws["!cols"] = colWidths;
-
-    XLSX.writeFile(wb, `mybooktracker_${localToday()}.xlsx`);
+    await downloadWorkbook(`mybooktracker_${localToday()}.xlsx`, [{ name: "Mis libros", rows, maxWidth: 80 }]);
     toast({ title: "Exportado correctamente", description: `${books.length} libros exportados a Excel` });
   };
 
