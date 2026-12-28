@@ -3,8 +3,9 @@
 **Tu diario de lectura** · [mybooktracker.net](https://mybooktracker.net)
 
 Web personal para registrar lo que lees: biblioteca por años, estantería con
-portadas, sagas y autores, wish list, relecturas, hábitos de lectura, logros
-y un dashboard con estadísticas y una tarjeta para compartir el año lector.
+portadas, sagas y autores, wish list, relecturas, cronómetro y hábitos de lectura,
+logros, otros lectores a los que seguir y un dashboard con estadísticas y una
+tarjeta para compartir el año lector.
 
 ---
 
@@ -12,14 +13,17 @@ y un dashboard con estadísticas y una tarjeta para compartir el año lector.
 
 | Página | Ruta | Para qué sirve |
 | --- | --- | --- |
-| Biblioteca | `/biblioteca` | Libros por año y mes, lecturas en curso, objetivo anual, relecturas |
+| Mi perfil | `/perfil` | Tu biblioteca: libros por año y mes, lecturas en curso, cronómetro, objetivo anual, relecturas (`/biblioteca` redirige aquí) |
+| Lectores | `/perfil?tab=lectores` | Buscar y seguir a otras personas, solicitudes pendientes (`/lectores` redirige aquí) |
+| Perfil de un lector | `/lectores/:username` | Libros terminados y reseñas no privadas de alguien que ha aceptado que le sigas |
 | Autores y Sagas | `/autores-sagas` | Libros agrupados por autor/a y por saga |
 | Wish List | `/wishlist` | Libros que quieres leer, con prioridad y estado |
 | Estantería | `/estanterias` | Portadas por año, ordenables arrastrando (el orden se guarda en la cuenta) |
-| Hábitos | `/reading-habits` | Calendario de días leídos y rachas |
-| Logros | `/logros` | Logros por año y logros personalizados («Tus retos») |
+| Hábitos | `/reading-habits` | Ritmo de lectura, días leídos, rachas y calendario de libros |
+| Logros | `/logros` | Logros por año, logros personalizados y bingo lector |
 | Retos | `/retos` | Meta de libros para cada mes |
 | Dashboard | `/dashboard` | Estadísticas del año, elección de «El libro del año» y tarjeta para compartir |
+| Adviento | `/adviento` | Calendario de adviento (sale en el menú en diciembre) |
 | Ayuda | `/ayuda` | Guía de uso |
 
 Valoraciones de 0 a 5 con un decimal (p. ej. 4,3).
@@ -28,7 +32,7 @@ Valoraciones de 0 a 5 con un decimal (p. ej. 4,3).
 
 - **React 18 + TypeScript + Vite**, estilos con **Tailwind** y componentes de **shadcn/ui**.
 - **Supabase**: base de datos (Postgres), inicio de sesión, fotos de perfil (Storage)
-  y la función `search-books` que busca libros y portadas en Google Books.
+  y la función `search-books`, que busca libros y portadas en Google Books y Open Library.
 - **Netlify**: publica la web automáticamente.
 - El proyecto empezó en Lovable; ahora se mantiene directamente en este repositorio.
 
@@ -39,7 +43,7 @@ src/
   pages/            Una página por ruta (se cargan bajo demanda)
   components/       Componentes propios (diálogos, tarjetas, estrellas…)
   components/ui/    Componentes base de shadcn/ui
-  hooks/            Acceso a datos: useBooks, useWishlist, useRereads, useShelfOrders…
+  hooks/            Acceso a datos: useBooks, useWishlist, useReaders, useReadingTimer…
   lib/              Utilidades (fechas, valoraciones, constantes)
   integrations/supabase/
     client.ts       Cliente de Supabase
@@ -91,18 +95,38 @@ del service worker para que los navegadores recojan la versión nueva.
 
 Proyecto: `unpoiewhxciisrxymuev`.
 
-Tablas principales: `books`, `wishlist`, `book_rereads`, `active_rereads`,
-`reading_goals`, `monthly_goals`, `reading_habits`, `collections`,
-`collection_books`, `book_of_year_selections`, `shelf_orders` y `custom_achievements`.
-Todas tienen RLS: cada persona sólo ve y modifica sus propios datos.
+| Tabla | Qué guarda |
+| --- | --- |
+| `books` | Los libros, con estado, fechas, valoración, reseña y precio |
+| `wishlist` | Libros que quieres leer |
+| `book_rereads` / `active_rereads` | Relecturas terminadas / en curso |
+| `reading_goals` / `monthly_goals` | Objetivo anual / metas mensuales |
+| `reading_habits` | Días leídos |
+| `reading_sessions` | Sesiones del cronómetro (minutos y páginas) |
+| `shelf_orders` | Orden de la estantería |
+| `book_of_year_selections` | «El libro del año» |
+| `custom_achievements` | Logros personalizados |
+| `reader_profiles` | Perfil de lector (@usuario, nombre, foto, frase) |
+| `follows` | Quién sigue a quién (pendiente o aceptado) |
+| `advent_opened` | Casillas abiertas del calendario de adviento |
 
-El esquema completo está en `supabase/migrations/`:
+El nombre, el cumpleaños y las preferencias se guardan en los datos de la cuenta
+(Supabase Auth), no en una tabla.
 
-- `20261130190000_esquema_real.sql`: copia fiel de la base de datos a 30/11/2026
-  (tablas, restricciones, índices, seguridad y Storage de avatares).
-- `20261130190100_shelf_orders.sql`: orden de la estantería guardado en la cuenta.
-- `20261130210000_delete_my_account.sql`: función para que cada persona elimine su cuenta.
-- `20261130220000_custom_achievements.sql`: logros personalizados.
+### Seguridad
+
+Todas las tablas tienen RLS: cada persona sólo accede a sus propios datos (en
+`follows`, a los seguimientos en los que participa). Lo que se ve de otros
+lectores sale de funciones SQL: `reader_books()` devuelve sólo los libros
+terminados, sin las reseñas privadas, y sólo si esa persona te ha aceptado.
+
+### Migraciones
+
+El esquema completo está en `supabase/migrations/`. El punto de partida es
+`20261130190000_esquema_real.sql`, copia de la base de datos a 30/11/2026; los
+demás archivos son los cambios posteriores, en orden de fecha.
+
+**Netlify no ejecuta estos archivos:** hay que lanzar cada uno a mano en Supabase.
 
 ### Cómo hacer un cambio en la base de datos
 
@@ -121,3 +145,6 @@ desde cero ejecutando las migraciones en orden.
 Su código está en `supabase/functions/search-books/`. No la publica Netlify:
 si se cambia, hay que desplegarla en Supabase (con la CLI:
 `supabase functions deploy search-books`).
+
+Opcional: el secreto `GOOGLE_BOOKS_API_KEY` (Supabase → *Edge Functions* → *Secrets*)
+evita depender del cupo anónimo de Google Books.
