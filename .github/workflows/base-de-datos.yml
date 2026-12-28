@@ -1,0 +1,28 @@
+name: Avisar de cambios de base de datos
+
+# Este repositorio es público, así que aquí no hay acceso a la base de datos: solo
+# se avisa al repositorio privado booktracker-backups, que hace la copia y ejecuta el SQL.
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lanzar los cambios
+        env:
+          TOKEN: ${{ secrets.BACKUPS_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "Falta el secreto BACKUPS_TOKEN"; exit 1; }
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/deboramarin7/booktracker-backups/actions/workflows/cambios.yml/dispatches \
+            -d '{"ref":"main"}'
+          echo "Avisado. El resultado está en booktracker-backups → Actions."

@@ -43,6 +43,7 @@ src/
   pages/            Una página por ruta (se cargan bajo demanda)
   components/       Componentes propios (diálogos, tarjetas, estrellas…)
   components/ui/    Componentes base de shadcn/ui
+  test/             Tests, con una base de datos simulada
   hooks/            Acceso a datos: useBooks, useWishlist, useReaders, useReadingTimer…
   lib/              Utilidades (fechas, valoraciones, constantes)
   integrations/supabase/
@@ -84,7 +85,8 @@ npm test           # tests
 ## Publicar
 
 Cada commit en la rama `main` se publica solo en Netlify (unos 2 minutos).
-Netlify ejecuta `npm run build` y sirve la carpeta `dist` (ver `netlify.toml`).
+Netlify ejecuta `npm test && npm run build` y sirve la carpeta `dist` (ver `netlify.toml`).
+Si falla un test, no se publica y la web sigue con la versión anterior.
 Las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` están configuradas
 en Netlify → *Site configuration* → *Environment variables*.
 
@@ -126,16 +128,21 @@ El esquema completo está en `supabase/migrations/`. El punto de partida es
 `20261130190000_esquema_real.sql`, copia de la base de datos a 30/11/2026; los
 demás archivos son los cambios posteriores, en orden de fecha.
 
-**Netlify no ejecuta estos archivos:** hay que lanzar cada uno a mano en Supabase.
+Al subir un archivo nuevo a `main`, el workflow `base-de-datos.yml` avisa al repositorio
+privado `booktracker-backups`, que hace una copia de seguridad y lo ejecuta en Supabase.
+Necesita el secreto `BACKUPS_TOKEN`: un token de GitHub que solo puede lanzar los
+workflows de ese repositorio. Cuando caduque hay que renovarlo.
 
 ### Cómo hacer un cambio en la base de datos
 
 1. Crea un archivo nuevo en `supabase/migrations/` con la fecha y hora delante,
    por ejemplo `20270115120000_nueva_columna.sql`, con el SQL del cambio.
-2. Ejecuta ese SQL en Supabase → *SQL Editor*.
-3. Actualiza `src/integrations/supabase/types.ts` para que el código conozca
+2. Actualiza `src/integrations/supabase/types.ts` para que el código conozca
    las columnas nuevas.
-4. Haz commit de todo junto.
+3. Haz commit de todo junto: el SQL se ejecuta solo. Comprueba que sale en verde en
+   `booktracker-backups` → *Actions*.
+
+No lo ejecutes también a mano, y no edites un archivo ya ejecutado: crea otro nuevo.
 
 Así el repositorio siempre refleja la base de datos real y se puede recrear
 desde cero ejecutando las migraciones en orden.
