@@ -45,6 +45,30 @@ describe("importar", () => {
     expect(deseos).toEqual([expect.objectContaining({ title: "Deseo", author: "Autora Dos", totalPages: 300 })]);
   });
 
+  it("usa el estado de Goodreads aunque el libro esté también en estanterías propias", async () => {
+    const csv = [
+      "Title,Author,Bookshelves,Bookshelves with positions,Exclusive Shelf",
+      'Pendiente,A,"fantasia, to-read","fantasia (#1), to-read (#2)",to-read',
+      'Pendiente sin repetir,B,fantasia,fantasia (#2),to-read',
+      'En curso,C,"fantasia, currently-reading","fantasia (#3), currently-reading (#1)",currently-reading',
+      "Leído,D,fantasia,fantasia (#4),read",
+      "Dejado,E,dnf,dnf (#1),read",
+      "Dejado aparte,F,did-not-finish,did-not-finish (#1),did-not-finish",
+    ].join("\n");
+    const { biblioteca, deseos } = await importar(new File([csv], "goodreads.csv"));
+    expect(deseos.map((b) => b.title)).toEqual(["Pendiente", "Pendiente sin repetir"]);
+    expect(biblioteca.map((b) => [b.title, b.status])).toEqual([
+      ["En curso", "reading"], ["Leído", "finished"], ["Dejado", "abandoned"], ["Dejado aparte", "abandoned"],
+    ]);
+  });
+
+  it("si solo hay columna de estanterías, busca el estado entre ellas", async () => {
+    const csv = 'Title,Author,Bookshelves\nPendiente,A,"fantasia, to-read"\nEn curso,B,"currently-reading, fantasia"\nLeído,C,fantasia';
+    const { biblioteca, deseos } = await importar(new File([csv], "goodreads.csv"));
+    expect(deseos.map((b) => b.title)).toEqual(["Pendiente"]);
+    expect(biblioteca.map((b) => [b.title, b.status])).toEqual([["En curso", "reading"], ["Leído", "finished"]]);
+  });
+
   it("lee un Excel en español con decimales y fechas día/mes/año", async () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([

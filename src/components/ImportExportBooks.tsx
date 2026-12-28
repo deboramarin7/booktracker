@@ -94,7 +94,9 @@ function normalizeRows(rows: string[][]): ParsedBook[] {
     author:    findIdx(header, "author", "autor", "autora"),
     pages:     findIdx(header, "number of pages", "num pages", "páginas", "paginas", "pages"),
     rating:    findIdx(header, "my rating", "rating", "puntuación", "puntuacion", "valoración"),
-    shelf:     findIdx(header, "exclusive shelf", "bookshelves", "shelf", "estado", "estante"),
+    // «Exclusive Shelf» es el estado real en Goodreads; «Bookshelves» lleva también las estanterías propias.
+    status:    findIdx(header, "exclusive shelf"),
+    shelf:     findIdx(header, "bookshelves", "shelf", "estado", "estante"),
     dateRead:  findIdx(header, "date read", "fecha de lectura", "fecha leído"),
     dateAdded: findIdx(header, "date added", "fecha añadido", "fecha agregado"),
     isbn13:    findIdx(header, "isbn13"),
@@ -114,10 +116,14 @@ function normalizeRows(rows: string[][]): ParsedBook[] {
       const author = idx.author >= 0 ? fixEncoding(String(cols[idx.author] ?? "").trim()) : "";
       if (!title || !author) continue;
 
-      const shelf      = idx.shelf >= 0 ? String(cols[idx.shelf] ?? "").trim().toLowerCase() : "";
-      const isWishlist = ["to-read", "quiero-leer", "quiero leer", "want to read"].includes(shelf);
-      const status     = shelf === "currently-reading" || shelf === "leyendo" ? "reading" as const
-        : /dnf|did-not-finish|abandon/.test(shelf) ? "abandoned" as const : "finished" as const;
+      const shelves    = (i: number) => i >= 0 ? String(cols[i] ?? "").toLowerCase().split(",").map(x => x.trim()).filter(Boolean) : [];
+      const own        = shelves(idx.shelf);
+      const exclusive  = shelves(idx.status);
+      const state      = exclusive.length ? exclusive : own;
+      const isWishlist = state.some(x => ["to-read", "quiero-leer", "quiero leer", "want to read"].includes(x));
+      // Los abandonados suelen estar en «read» y, además, en una estantería propia como «dnf».
+      const status     = state.some(x => x === "currently-reading" || x === "leyendo") ? "reading" as const
+        : [...state, ...own].some(x => /dnf|did-not-finish|abandon/.test(x)) ? "abandoned" as const : "finished" as const;
       const rating     = idx.rating >= 0 ? Math.min(5, Math.max(0, Math.round((parseFloat(String(cols[idx.rating] ?? "0").replace(",", ".")) || 0) * 10) / 10)) : 0;
       const totalPages = idx.pages >= 0 ? parseInt(String(cols[idx.pages] ?? "0").replace(/\D/g, "") || "0") || 0 : 0;
       const dateRead   = idx.dateRead  >= 0 ? toIsoDate(String(cols[idx.dateRead]  ?? "")) : "";
