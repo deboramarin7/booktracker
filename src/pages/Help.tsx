@@ -250,7 +250,7 @@ const sections: Section[] = [
       },
       {
         title: "Tus gustos y cómo lees",
-        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das."
+        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das. El gasto suma el precio de tus libros comprados en la fecha en que los terminaste o, si pusiste «Fecha de compra» en la ficha, en la fecha en que los compraste."
       },
       {
         title: "El libro del año",

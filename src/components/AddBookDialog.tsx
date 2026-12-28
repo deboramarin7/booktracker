@@ -67,6 +67,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const [format, setFormat] = useState(FORMATS[0]);
   const [source, setSource] = useState(SOURCES[0]);
   const [price, setPrice] = useState("");
+  const [purchaseDate, setPurchaseDate] = useState("");
   const [status, setStatus] = useState<AddStatus>(initialStatus);
   const [totalPages, setTotalPages] = useState("");
   const [pagesRead, setPagesRead] = useState("");
@@ -107,6 +108,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
       title: title.trim(), author: author.trim(), coverUrl: coverUrl.trim() || undefined,
       hasSaga: !!sagaName.trim(), saga: sagaName.trim() || undefined, sagaOrder: sagaOrder.trim() || undefined,
       genre, format, source, price: source === "Comprado" ? price.trim() || undefined : undefined,
+      purchaseDate: source === "Comprado" ? purchaseDate || undefined : undefined,
       totalPages: Number(totalPages) || 0, tags,
     };
 
@@ -270,6 +272,13 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
                     <div className="animate-fade-in space-y-1.5">
                       <Label className="text-sm">Precio</Label>
                       <Input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="22,90 €" />
+                    </div>
+                  )}
+                  {source === "Comprado" && (
+                    <div className="animate-fade-in space-y-1.5 sm:col-span-2">
+                      <Label className="text-sm">Fecha de compra <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                      <Input type="date" min="1900-01-01" value={purchaseDate} onChange={(event) => setPurchaseDate(event.target.value)} />
+                      <p className="text-xs text-muted-foreground">Si lo compraste en otro momento que cuando lo leíste, el gasto contará en esa fecha.</p>
                     </div>
                   )}
                 </div>

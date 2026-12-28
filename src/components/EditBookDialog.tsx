@@ -42,6 +42,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
   const [format, setFormat] = useState(book.format);
   const [source, setSource] = useState(book.source || SOURCES[0]);
   const [price, setPrice] = useState(book.price || "");
+  const [purchaseDate, setPurchaseDate] = useState(book.purchaseDate || "");
   const [status, setStatus] = useState<ReadingStatus>(book.status);
   const [totalPages, setTotalPages] = useState(String(book.totalPages || ""));
   const [pagesRead, setPagesRead] = useState(String(book.pagesRead || ""));
@@ -78,6 +79,8 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
       format,
       source,
       price: source === "Comprado" ? price.trim() : "",
+      // Sólo se envía si cambia, para no tocar la columna si no hace falta.
+      ...((source === "Comprado" ? purchaseDate : "") !== (book.purchaseDate || "") ? { purchaseDate: source === "Comprado" ? purchaseDate : "" } : {}),
       status,
       totalPages: pages,
       pagesRead: status === "finished" ? pages : Math.min(Number(pagesRead) || 0, pages || Infinity),
@@ -173,6 +176,13 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
                     <div className="animate-fade-in space-y-1.5">
                       <Label className="text-sm">Precio</Label>
                       <Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="22,90 €" />
+                    </div>
+                  )}
+                  {source === "Comprado" && (
+                    <div className="animate-fade-in space-y-1.5 sm:col-span-2">
+                      <Label className="text-sm">Fecha de compra <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                      <Input type="date" min="1900-01-01" max={localToday()} value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className={dateInput} />
+                      <p className="text-xs text-muted-foreground">Si lo compraste en otro momento (por ejemplo, en físico después de leerlo en digital), el gasto contará en esa fecha.</p>
                     </div>
                   )}
                 </div>

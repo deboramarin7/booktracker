@@ -377,6 +377,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
       "Saga":          b.hasSaga && b.saga ? b.saga : "",
       "Orden en saga": b.sagaOrder || "",
       "Precio (€)":    b.price || "",
+      "Fecha de compra": b.purchaseDate || "",
       "Procedencia":   b.source || "",
       "Fecha inicio":  b.startDate || "",
       "Fecha fin":     b.endDate || "",

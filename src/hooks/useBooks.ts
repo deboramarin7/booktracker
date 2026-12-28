@@ -17,6 +17,8 @@ export interface Book {
   format: string;
   source: string;
   price?: string;
+  /** Cuándo lo compraste, si no fue cuando lo leíste (el gasto cuenta en esa fecha). */
+  purchaseDate?: string;
   startDate?: string;
   endDate?: string;
   pagesRead: number;
@@ -43,6 +45,7 @@ interface DbBook {
   format: string;
   source: string;
   price: string | null;
+  purchase_date?: string | null;
   start_date: string | null;
   end_date: string | null;
   pages_read: number;
@@ -68,6 +71,7 @@ function dbToBook(db: DbBook): Book {
     format: db.format,
     source: db.source,
     price: db.price || undefined,
+    purchaseDate: db.purchase_date || undefined,
     startDate: db.start_date || undefined,
     endDate: db.end_date || undefined,
     pagesRead: db.pages_read,
@@ -197,6 +201,7 @@ export function useBooks() {
       format: data.format,
       source: data.source,
       price: data.price || null,
+      ...(data.purchaseDate ? { purchase_date: data.purchaseDate } : {}),
       start_date: startDate || null,
       end_date: endDate || null,
       pages_read: data.pagesRead,
@@ -246,6 +251,7 @@ export function useBooks() {
           format: data.format,
           source: data.source,
           price: data.price || null,
+          ...(data.purchaseDate ? { purchase_date: data.purchaseDate } : {}),
           start_date: startDate || null,
           end_date: endDate || null,
           pages_read: data.pagesRead,
@@ -293,6 +299,7 @@ export function useBooks() {
     if (data.format !== undefined) updateData.format = data.format;
     if (data.source !== undefined) updateData.source = data.source;
     if (data.price !== undefined) updateData.price = data.price || null;
+    if (data.purchaseDate !== undefined) updateData.purchase_date = data.purchaseDate || null;
     if (data.startDate !== undefined) updateData.start_date = data.startDate || null;
     if (data.endDate !== undefined) updateData.end_date = data.endDate || null;
     if (data.pagesRead !== undefined) updateData.pages_read = data.pagesRead;

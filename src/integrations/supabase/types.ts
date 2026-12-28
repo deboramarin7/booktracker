@@ -123,6 +123,7 @@ export type Database = {
           notes: string | null
           pages_read: number | null
           price: string | null
+          purchase_date: string | null
           rating: number | null
           review_private: boolean
           saga: string | null
@@ -148,6 +149,7 @@ export type Database = {
           notes?: string | null
           pages_read?: number | null
           price?: string | null
+          purchase_date?: string | null
           rating?: number | null
           review_private?: boolean
           saga?: string | null
@@ -173,6 +175,7 @@ export type Database = {
           notes?: string | null
           pages_read?: number | null
           price?: string | null
+          purchase_date?: string | null
           rating?: number | null
           review_private?: boolean
           saga?: string | null

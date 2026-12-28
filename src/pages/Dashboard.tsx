@@ -568,10 +568,21 @@ export default function Dashboard() {
     yearReadingEvents.forEach((b) => { const f = b.format || "Sin formato"; map.set(f, (map.get(f) ?? 0) + 1); });
     return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   }, [yearReadingEvents]);
-  const spentOf = (events: ReadingEvent[]) => events.filter((b) => !b.rereadFinishedAt).reduce((s, b) => s + parsePrice(b.price), 0);
-  const spent = useMemo(() => spentOf(yearReadingEvents), [yearReadingEvents]);
-  const prevSpent = useMemo(() => spentOf(prevYearEvents), [prevYearEvents]);
-  const paidBooks = yearReadingEvents.filter((b) => !b.rereadFinishedAt && parsePrice(b.price) > 0).length;
+  // El gasto cuenta en la fecha de compra si la apuntaste; si no, cuando terminaste el libro.
+  const purchasesIn = (year: number, events: ReadingEvent[]) => {
+    const byReading = events.filter((b) => !b.rereadFinishedAt && !b.purchaseDate && parsePrice(b.price) > 0);
+    const byPurchase = books.filter((b) => {
+      if (!b.purchaseDate || parsePrice(b.price) <= 0) return false;
+      const [y, m] = b.purchaseDate.split("-").map(Number);
+      return y === year && (selectedMonth === "all" || m - 1 === selectedMonth);
+    });
+    return [...byReading, ...byPurchase];
+  };
+  const spentOf = (list: Book[]) => list.reduce((s, b) => s + parsePrice(b.price), 0);
+  const purchases = useMemo(() => purchasesIn(selectedYear, yearReadingEvents), [books, selectedYear, selectedMonth, yearReadingEvents]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spent = spentOf(purchases);
+  const prevSpent = useMemo(() => spentOf(purchasesIn(selectedYear - 1, prevYearEvents)), [books, selectedYear, selectedMonth, prevYearEvents]); // eslint-disable-line react-hooks/exhaustive-deps
+  const paidBooks = purchases.length;
 
   // —— Destacados ——
   const withPages = yearReadingEvents.filter((b) => b.totalPages > 0);
