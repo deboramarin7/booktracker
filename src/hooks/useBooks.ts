@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { localToday } from "@/lib/formUtils";
+import { cleanAspects, hasAspects, sameAspects, type AspectRatings } from "@/lib/aspects";
 
 export type ReadingStatus = "want-to-read" | "reading" | "paused" | "finished" | "abandoned";
 
@@ -25,6 +26,8 @@ export interface Book {
   pagesRead: number;
   totalPages: number;
   rating: number;
+  /** Notas opcionales por aspecto (trama, personajes…), de 1 a 5. */
+  aspectRatings?: AspectRatings;
   notes: string;
   status: ReadingStatus;
   tags: string[];
@@ -52,6 +55,7 @@ interface DbBook {
   pages_read: number;
   total_pages: number;
   rating: number;
+  aspect_ratings?: unknown;
   notes: string;
   status: string;
   tags: string[] | null;
@@ -78,6 +82,7 @@ function dbToBook(db: DbBook): Book {
     pagesRead: db.pages_read,
     totalPages: db.total_pages,
     rating: Number(db.rating) || 0,
+    aspectRatings: hasAspects(db.aspect_ratings as AspectRatings) ? cleanAspects(db.aspect_ratings) : undefined,
     notes: db.notes,
     status: db.status as ReadingStatus,
     tags: db.tags || [],
@@ -208,6 +213,7 @@ export function useBooks() {
       pages_read: data.pagesRead,
       total_pages: data.totalPages,
       rating: data.rating,
+      ...(hasAspects(data.aspectRatings) ? { aspect_ratings: cleanAspects(data.aspectRatings) } : {}),
       notes: data.notes,
       status: data.status,
       tags: data.tags || [],
@@ -258,6 +264,7 @@ export function useBooks() {
           pages_read: data.pagesRead,
           total_pages: data.totalPages,
           rating: data.rating,
+          ...(hasAspects(data.aspectRatings) ? { aspect_ratings: cleanAspects(data.aspectRatings) } : {}),
           notes: data.notes,
           status: data.status,
           tags: data.tags || [],
@@ -307,6 +314,10 @@ export function useBooks() {
     if (data.pagesRead !== undefined) updateData.pages_read = data.pagesRead;
     if (data.totalPages !== undefined) updateData.total_pages = data.totalPages;
     if (data.rating !== undefined) updateData.rating = data.rating;
+    // Solo se envía si cambia, para no depender de la columna en los demás casos.
+    if (data.aspectRatings !== undefined && !sameAspects(data.aspectRatings, currentBook?.aspectRatings)) {
+      updateData.aspect_ratings = hasAspects(data.aspectRatings) ? cleanAspects(data.aspectRatings) : null;
+    }
     if (data.notes !== undefined) updateData.notes = data.notes;
     if (data.status !== undefined) updateData.status = data.status;
     if (data.tags !== undefined) updateData.tags = data.tags;

@@ -14,6 +14,8 @@ import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import { GENRES, FORMATS, SOURCES } from "@/lib/constants";
 import { RatingInput } from "@/components/RatingStars";
 import { normalizeRating } from "@/lib/rating";
+import { AspectRatingsInput } from "@/components/AspectRatings";
+import type { AspectRatings } from "@/lib/aspects";
 import { localToday, themedScrollbar } from "@/lib/formUtils";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +51,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
   const [startDate, setStartDate] = useState(book.startDate || "");
   const [endDate, setEndDate] = useState(book.endDate || "");
   const [rating, setRating] = useState(book.rating || 0);
+  const [aspects, setAspects] = useState<AspectRatings>(book.aspectRatings || {});
   const [notes, setNotes] = useState(book.notes);
   const [reviewPrivate, setReviewPrivate] = useState(book.reviewPrivate ?? false);
   const [tags, setTags] = useState<string[]>(book.tags || []);
@@ -89,6 +92,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
       // el libro seguiría contando en el mes en que lo terminaste.
       endDate: hasEnd ? endDate || localToday() : "",
       rating: status === "finished" ? normalizeRating(rating) : 0,
+      aspectRatings: status === "finished" ? aspects : book.aspectRatings,
       notes,
       tags,
       reviewPrivate,
@@ -211,6 +215,7 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
                       <div className="space-y-2 sm:col-span-2">
                         <Label className="text-sm">Tu valoración <span className="font-normal text-muted-foreground">admite un decimal</span></Label>
                         <RatingInput value={rating} onChange={setRating} sizeClassName="h-6 w-6" emptyClassName="text-muted-foreground/35" />
+                        <AspectRatingsInput value={aspects} onChange={setAspects} />
                       </div>
                     )}
                   </div>

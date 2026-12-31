@@ -19,6 +19,8 @@ import { GENRES, FORMATS, SOURCES } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { RatingInput } from "@/components/RatingStars";
 import { normalizeRating } from "@/lib/rating";
+import { AspectRatingsInput } from "@/components/AspectRatings";
+import type { AspectRatings } from "@/lib/aspects";
 import { localToday, themedScrollbar } from "@/lib/formUtils";
 import { cn } from "@/lib/utils";
 
@@ -75,6 +77,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const [startDate, setStartDate] = useState(localToday());
   const [endDate, setEndDate] = useState(localToday());
   const [rating, setRating] = useState(0);
+  const [aspects, setAspects] = useState<AspectRatings>({});
   const [review, setReview] = useState("");
   const [reviewPrivate, setReviewPrivate] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -93,7 +96,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
     setTitle(""); setAuthor(""); setCoverUrl(""); setSagaName(""); setSagaOrder("");
     setGenre(genreOptions[0]); setFormat(defaultFormat); setSource(SOURCES[0]); setPrice("");
     setStatus(initialStatus); setTotalPages(""); setPagesRead("");
-    setStartDate(localToday()); setEndDate(localToday()); setRating(0); setReview("");
+    setStartDate(localToday()); setEndDate(localToday()); setRating(0); setAspects({}); setReview("");
     setTags([]); setWishStatus("Buscar"); setWishPriority(3); setShowCoverEditor(false); setShowTags(false);
   };
 
@@ -131,6 +134,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
         startDate: startDate || undefined,
         endDate: status === "finished" ? endDate || localToday() : undefined,
         rating: status === "finished" ? normalizeRating(rating) : 0,
+        aspectRatings: status === "finished" ? aspects : undefined,
         notes: status === "finished" ? review.trim() : "",
         reviewPrivate: status === "finished" && !!review.trim() && reviewPrivate,
       });
@@ -333,6 +337,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
                         <div className="space-y-2 sm:col-span-2">
                           <Label className="text-sm">¿Cuánto te gustó?</Label>
                           <RatingInput value={rating} onChange={setRating} sizeClassName="h-6 w-6" emptyClassName="text-muted-foreground/35" />
+                          <AspectRatingsInput value={aspects} onChange={setAspects} />
                         </div>
                         <div className="space-y-1.5 sm:col-span-2">
                           <Label className="text-sm">Tu reseña <span className="font-normal text-muted-foreground">opcional</span></Label>

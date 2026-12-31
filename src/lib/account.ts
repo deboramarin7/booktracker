@@ -1,3 +1,4 @@
+import { aspectsToText, type AspectRatings } from "@/lib/aspects";
 import { supabase } from "@/integrations/supabase/client";
 import { localToday } from "@/lib/formUtils";
 import { downloadWorkbook } from "@/lib/excel";
@@ -31,6 +32,7 @@ const HEADERS: Record<string, string> = {
   started_at: "Empezado",
   finished_at: "Terminado",
   rating: "Valoración",
+  aspect_ratings: "Por aspectos",
   notes: "Notas / reseña",
   tags: "Etiquetas",
   synopsis: "Sinopsis",
@@ -55,6 +57,7 @@ const HIDDEN = new Set(["id", "user_id", "book_id", "winner_id", "notes_backup"]
 /** Fechas con hora → solo el día, listas → texto, estados → en español. */
 function cell(key: string, value: unknown): unknown {
   if (value === null || value === undefined) return "";
+  if (key === "aspect_ratings") return aspectsToText(value as AspectRatings);
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (key === "status" && typeof value === "string") return STATUS[value] ?? value;

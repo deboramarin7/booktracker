@@ -29,6 +29,8 @@ import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
 import { EditRereadDialog } from "@/components/EditRereadDialog";
 import { RatingInput, StarRating } from "@/components/RatingStars";
+import { AspectRatingsInput, AspectRatingsView } from "@/components/AspectRatings";
+import type { AspectRatings } from "@/lib/aspects";
 import { RichNotesDisplay } from "@/components/RichNotesEditor";
 import { formatRating } from "@/lib/rating";
 import { useToast } from "@/hooks/use-toast";
@@ -87,12 +89,14 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
   onFinish: (id: string, data: Partial<Omit<Book, "id" | "addedAt">>) => void;
 }) {
   const [rating, setRating] = useState(0);
+  const [aspects, setAspects] = useState<AspectRatings>({});
   const [review, setReview] = useState("");
   const [endDate, setEndDate] = useState(today());
 
   useEffect(() => {
     if (open && book) {
       setRating(book.rating || 0);
+      setAspects(book.aspectRatings || {});
       setReview(book.notes || "");
       setEndDate(today());
     }
@@ -107,6 +111,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
       startDate: book.startDate || endDate,
       endDate: endDate || today(),
       rating,
+      aspectRatings: aspects,
       notes: review.trim() || book.notes,
     });
     onOpenChange(false);
@@ -114,7 +119,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-3xl sm:max-w-md">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl sm:max-w-md">
         <DialogHeader>
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Capítulo cerrado</p>
           <DialogTitle className="font-display text-2xl">¡Libro terminado!</DialogTitle>
@@ -131,6 +136,7 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
         <div>
           <p className="mb-2 text-sm font-medium">¿Cuánto te gustó?</p>
           <RatingInput value={rating} onChange={setRating} sizeClassName="h-8 w-8" emptyLabel="Opcional" filledClassName="text-primary fill-primary" />
+          <div className="mt-3"><AspectRatingsInput value={aspects} onChange={setAspects} /></div>
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium" htmlFor="finish-review">Tu reseña <span className="font-normal text-muted-foreground">opcional</span></label>
@@ -140,6 +146,24 @@ function FinishReadingDialog({ book, open, onOpenChange, onFinish }: {
       </DialogContent>
     </Dialog>
   );
+}
+
+// Aspectos en la ficha: se ven en pequeño y se cambian ahí mismo.
+function BookAspects({ value, onSave }: { value?: AspectRatings; onSave: (v: AspectRatings) => void }) {
+  const [editing, setEditing] = useState(false);
+  const has = !!value && Object.keys(value).length > 0;
+  if (has && !editing) {
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Por aspectos</p>
+          <button type="button" onClick={() => setEditing(true)} className="text-xs font-medium text-primary hover:underline">Cambiar</button>
+        </div>
+        <AspectRatingsView value={value} />
+      </div>
+    );
+  }
+  return <AspectRatingsInput value={value || {}} onChange={onSave} defaultOpen={editing} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -257,6 +281,9 @@ function BookDetailDialog({ entry, readingNumber, bookRereads, sagaBooks, nav, o
           </div>
         )}
         {!(start && end) && (start || end) && <p className="text-xs text-muted-foreground">{start ? `Empezado el ${displayDate(start)}` : `Terminado el ${displayDate(end)}`}{!reread && book.status === "paused" && book.endDate ? ` · en pausa desde el ${displayDate(book.endDate)}` : ""}{readingNumber ? ` · tu lectura nº ${readingNumber.n} de ${readingNumber.year}` : ""}</p>}
+
+        {/* Valoración por aspectos (solo de la primera lectura) */}
+        {!reread && book.status === "finished" && <BookAspects value={book.aspectRatings} onSave={(v) => onUpdate(book.id, { aspectRatings: v })} />}
 
         {/* Reseña como cita */}
         {notes && (

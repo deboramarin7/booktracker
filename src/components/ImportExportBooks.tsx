@@ -1,3 +1,4 @@
+import { aspectsToText } from "@/lib/aspects";
 import { useRef, useState } from "react";
 import { localToday } from "@/lib/formUtils";
 import { Upload, Download, Loader as Loader2 } from "lucide-react";
@@ -384,6 +385,7 @@ export function ExportBooksButton({ books }: { books: Book[] }) {
       "Formato":       b.format || "",
       "Páginas":       b.totalPages || "",
       "Valoración":    b.rating || "",
+      "Por aspectos":  aspectsToText(b.aspectRatings),
       "Saga":          b.hasSaga && b.saga ? b.saga : "",
       "Orden en saga": b.sagaOrder || "",
       "Precio (€)":    b.price || "",

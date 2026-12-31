@@ -5,7 +5,7 @@ import { useBooksContext } from "@/components/BooksContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Lock, BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Tag, Clock, Zap, Hourglass, Wallet } from "lucide-react";
+import { Sparkles, Lock, BookOpen, TrendingUp, TrendingDown, User, Library, ChartBar as BarChart3, Star, BookMarked, Trophy, RotateCcw, Trash2, Heart, Layers, Tag, Clock, Zap, Hourglass, Wallet, SlidersHorizontal } from "lucide-react";
 import { BookCoverImage } from "@/components/BookCoverImage";
 import { ShareableStats } from "@/components/ShareableStats";
 import { getBookYear, getBookMonth, parseFlexibleDate } from "@/lib/dateUtils";
@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useRereads } from "@/hooks/useRereads";
 import { formatRating } from "@/lib/rating";
+import { summarizeAspects } from "@/lib/aspects";
 import { YearWrapped } from "@/components/YearWrapped";
 import { useProfile } from "@/hooks/useProfile";
 
@@ -517,6 +518,10 @@ export default function Dashboard() {
     return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "es")).slice(0, 12);
   }, [yearReadingEvents]);
 
+  // Valoración por aspectos: qué es lo que mejor puntúas (cada libro cuenta una vez).
+  const aspectSummary = useMemo(() => summarizeAspects(yearReadingEvents), [yearReadingEvents]);
+  const aspectBooks = useMemo(() => new Set(yearReadingEvents.filter((b) => b.aspectRatings && Object.keys(b.aspectRatings).length).map((b) => b.id)).size, [yearReadingEvents]);
+
   const topSagas = useMemo(() => {
     const map = new Map<string, number>();
     yearReadingEvents.forEach((b) => { if (b.hasSaga && b.saga) map.set(b.saga, (map.get(b.saga) ?? 0) + 1); });
@@ -742,6 +747,32 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <p className="mt-2 text-sm text-muted-foreground">Ponles etiquetas a tus libros al añadirlos o editarlos (por ejemplo «enemies to lovers», «club de lectura» o «lloré») y aquí verás cuáles lees más y qué nota les das.</p>
+                )}
+              </CardContent>
+            </Card>
+            <Card className="mt-4 border-border/30">
+              <CardContent className="p-6">
+                <p className="flex items-center gap-2 font-display text-base font-semibold"><SlidersHorizontal className="h-4 w-4 text-primary" /> Lo que más valoras</p>
+                {aspectSummary.length ? (
+                  <>
+                    <p className="mt-1 text-xs text-muted-foreground">Media de {aspectBooks} {aspectBooks === 1 ? "libro valorado" : "libros valorados"} por aspectos, de lo que mejor a lo que peor puntúas.</p>
+                    <div className="mt-4 space-y-3">
+                      {aspectSummary.map((a, i) => (
+                        <div key={a.key}>
+                          <div className="flex items-baseline justify-between gap-3 text-sm">
+                            <span className={i === 0 ? "font-semibold" : "font-medium"}>{a.label}</span>
+                            <span className="shrink-0 font-semibold tabular-nums text-primary">★ {a.average.toLocaleString("es-ES", { maximumFractionDigits: 1 })}</span>
+                          </div>
+                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted/40">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${(a.average / 5) * 100}%` }} />
+                          </div>
+                          {a.best.length > 0 && <p className="mt-1 truncate text-[11px] text-muted-foreground">Mejor: {a.best.map((b) => `«${b.title}»`).join(", ")}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">Al terminar o editar un libro, abre «Valorar por aspectos» y puntúa la trama, los personajes, la escritura, el ritmo y la ambientación. Aquí verás qué es lo que más te gusta de lo que lees.</p>
                 )}
               </CardContent>
             </Card>

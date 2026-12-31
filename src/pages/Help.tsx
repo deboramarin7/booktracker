@@ -44,6 +44,10 @@ const sections: Section[] = [
         text: "«Estoy leyendo» lo guarda para que sigas tu progreso, «Ya lo terminé» te deja poner fechas y valoración, y «Quiero leerlo» lo manda directamente a tu Wish List."
       },
       {
+        title: "Valorar por aspectos",
+        text: "Además de las estrellas, al terminar o editar un libro puedes abrir «Valorar por aspectos» y puntuar de 1 a 5 la trama, los personajes, la escritura, el ritmo y la ambientación. Es opcional: puntúa solo los que quieras. Se ven en la ficha del libro (con «Cambiar» para corregirlos) y en el Dashboard, en «Lo que más valoras»."
+      },
+      {
         title: "Lo que estás leyendo",
         text: "Los libros que estás leyendo salen en la franja «Leyendo ahora», justo encima del objetivo anual. Ahí apuntas la página por la que vas, ves el porcentaje y pulsas «Terminado» al acabarlo. En «Más», o pulsando la portada, abres su ficha. La lista de abajo muestra los terminados y los abandonados; los que pausas van a la Wish List."
       },
@@ -250,7 +254,7 @@ const sections: Section[] = [
       },
       {
         title: "Tus gustos y cómo lees",
-        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das. El gasto suma el precio de tus libros comprados en la fecha en que los terminaste o, si pusiste «Fecha de compra» en la ficha, en la fecha en que los compraste."
+        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das, y en «Lo que más valoras», la media de cada aspecto si valoras tus libros por aspectos. El gasto suma el precio de tus libros comprados en la fecha en que los terminaste o, si pusiste «Fecha de compra» en la ficha, en la fecha en que los compraste."
       },
       {
         title: "El libro del año",
