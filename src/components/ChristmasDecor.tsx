@@ -82,13 +82,22 @@ export function SnowCap() {
 
 /** Ramita de acebo para la placa. */
 export function Holly({ flip = false }: { flip?: boolean }) {
+  const id = useId().replace(/:/g, "");
+  // Dos hojas de acebo con los bordes en pico y tres bayas con brillo.
   return (
     <svg width="30" height="18" viewBox="0 0 30 18" className="shrink-0" style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden="true">
-      <path d="M15 9 C10 2 4 3 1 5 C4 6 4 9 2 11 C6 10 9 13 15 9 Z" fill="#2f7a3e" />
-      <path d="M15 9 C17 2 24 1 28 3 C25 5 26 8 28 10 C23 10 20 13 15 9 Z" fill="#3a8f4a" />
-      <circle cx="13" cy="11" r="2.6" fill="#d6283a" />
-      <circle cx="17" cy="12" r="2.6" fill="#e33547" />
-      <circle cx="15" cy="8.5" r="2.4" fill="#c51f31" />
+      <defs>
+        <linearGradient id={`${id}-leaf`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4c9a5c" /><stop offset="1" stopColor="#1d5230" /></linearGradient>
+        <radialGradient id={`${id}-berry`} cx="0.35" cy="0.3" r="0.75"><stop offset="0" stopColor="#ff8a8a" /><stop offset="0.4" stopColor="#d01f2f" /><stop offset="1" stopColor="#6a0b14" /></radialGradient>
+      </defs>
+      <path d="M15 9.5 L12.5 7.2 L11.8 4.4 L9.6 5.6 L7.6 3.4 L6.6 6 L3.6 5 L3.8 7.8 L1 8.8 L3.4 10.4 L2.6 12.6 L6 12 L7.4 13.8 L9.6 11.8 L12 12.6 Z" fill={`url(#${id}-leaf)`} />
+      <path d="M15 9.5 L9 8.2 L3 8.4" stroke="#a8d8a8" strokeWidth="0.4" fill="none" opacity="0.7" />
+      <path d="M15 9.5 L17.6 7 L18.4 4 L20.6 5.4 L22.8 3 L23.6 5.8 L26.8 4.8 L26.4 7.8 L29.2 9 L26.6 10.4 L27.4 12.8 L24 12.2 L22.6 14 L20.4 11.8 L18 12.6 Z" fill={`url(#${id}-leaf)`} />
+      <path d="M15 9.5 L21 8 L27.4 8.6" stroke="#a8d8a8" strokeWidth="0.4" fill="none" opacity="0.7" />
+      <circle cx="13" cy="11.6" r="2.5" fill={`url(#${id}-berry)`} />
+      <circle cx="17.2" cy="12.2" r="2.5" fill={`url(#${id}-berry)`} />
+      <circle cx="15.1" cy="8.6" r="2.3" fill={`url(#${id}-berry)`} />
+      {[[12.3, 10.8], [16.5, 11.4], [14.4, 7.9]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="0.6" fill="#fff" opacity="0.7" />)}
     </svg>
   );
 }

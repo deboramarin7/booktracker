@@ -8,84 +8,155 @@ import type { Season } from "@/components/SeasonalBackground";
 
 const shadow = "drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]";
 
+/** Id único por dibujo, para que los degradados de dos copias no se pisen. */
+const useSvgId = () => useId().replace(/:/g, "");
+
 function Candles() {
+  const id = useSvgId();
   return (
-    <svg width="44" height="86" viewBox="0 0 44 86" className={shadow} aria-hidden>
+    <svg width="46" height="88" viewBox="0 0 46 88" className={shadow} aria-hidden>
       <defs>
-        <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#ffd88a" stopOpacity="0.55" /><stop offset="1" stopColor="#ffd88a" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-glow`}><stop offset="0" stopColor="#ffe3a3" stopOpacity="0.75" /><stop offset="0.4" stopColor="#ffc46b" stopOpacity="0.25" /><stop offset="1" stopColor="#ffb648" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-wax`} x1="0" x2="1"><stop offset="0" stopColor="#fff8ea" /><stop offset="0.55" stopColor="#efe3c9" /><stop offset="1" stopColor="#c9b48d" /></linearGradient>
+        <linearGradient id={`${id}-flame`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff6d6" /><stop offset="0.45" stopColor="#ffc24d" /><stop offset="1" stopColor="#e0661f" /></linearGradient>
+        <linearGradient id={`${id}-plate`} x1="0" x2="1"><stop offset="0" stopColor="#8a6418" /><stop offset="0.35" stopColor="#f2d27a" /><stop offset="0.7" stopColor="#b8892c" /><stop offset="1" stopColor="#5e3f0e" /></linearGradient>
       </defs>
-      <circle cx="13" cy="26" r="14" fill="url(#glow)" />
-      <circle cx="31" cy="40" r="12" fill="url(#glow)" />
-      <rect x="6" y="34" width="14" height="50" rx="2" fill="#efe4cf" />
-      <rect x="6" y="34" width="5" height="50" fill="#fff" opacity="0.35" />
-      <rect x="25" y="47" width="12" height="37" rx="2" fill="#e5d5b8" />
-      <path d="M13 34 L13 29" stroke="#3a2a1a" strokeWidth="1.2" />
-      <path d="M31 47 L31 42" stroke="#3a2a1a" strokeWidth="1.2" />
-      <path d="M13 29 C10 25 12 20 13 17 C14 20 16 25 13 29 Z" fill="#ffb648" />
-      <path d="M31 42 C28.5 38.5 30 34 31 31.5 C32 34 33.5 38.5 31 42 Z" fill="#ffb648" />
-      <rect x="2" y="82" width="40" height="4" rx="2" fill="#6b4a2e" />
+      <circle cx="14" cy="24" r="16" fill={`url(#${id}-glow)`} />
+      <circle cx="32" cy="38" r="13" fill={`url(#${id}-glow)`} />
+      {/* vela alta: cera que gotea por el borde */}
+      <path d="M6 35 Q14 32.5 22 35 L22 82 L6 82 Z" fill={`url(#${id}-wax)`} />
+      <path d="M8.5 35 L8.5 41 Q8.5 43 9.6 43 Q10.7 43 10.7 41 L10.7 34.6 M17 34.4 L17 38.5 Q17 40 18 40 Q19 40 19 38.5 L19 34.8" fill="#fffaf0" />
+      <ellipse cx="14" cy="35" rx="8" ry="1.6" fill="#f6ecd6" />
+      <path d="M14 35 L14 30" stroke="#2a1d12" strokeWidth="1" strokeLinecap="round" />
+      <path d="M14 30.5 C10.8 26.5 12.6 21 14 17.5 C15.4 21 17.2 26.5 14 30.5 Z" fill={`url(#${id}-flame)`} />
+      <ellipse cx="14" cy="27.5" rx="1" ry="1.8" fill="#6aa6ff" opacity="0.55" />
+      {/* vela baja */}
+      <path d="M25 48.5 Q32 46.5 39 48.5 L39 82 L25 82 Z" fill={`url(#${id}-wax)`} />
+      <path d="M33.5 48 L33.5 52 Q33.5 53.4 34.5 53.4 Q35.5 53.4 35.5 52 L35.5 48.2" fill="#fffaf0" />
+      <ellipse cx="32" cy="48.5" rx="7" ry="1.4" fill="#f6ecd6" />
+      <path d="M32 48.5 L32 44" stroke="#2a1d12" strokeWidth="1" strokeLinecap="round" />
+      <path d="M32 44.5 C29.4 41 30.9 36.5 32 33.6 C33.1 36.5 34.6 41 32 44.5 Z" fill={`url(#${id}-flame)`} />
+      {/* bandeja dorada */}
+      <ellipse cx="23" cy="83.5" rx="21" ry="3.4" fill={`url(#${id}-plate)`} />
+      <ellipse cx="23" cy="82.6" rx="17" ry="2" fill="#000" opacity="0.18" />
     </svg>
   );
 }
 
 function Mug() {
+  const id = useSvgId();
   return (
-    <svg width="46" height="62" viewBox="0 0 46 62" className={shadow} aria-hidden>
-      <path d="M14 18 C10 12 18 9 14 2" stroke="#d8d2c6" strokeWidth="2" fill="none" opacity="0.5" />
-      <path d="M22 18 C18 12 26 9 22 2" stroke="#d8d2c6" strokeWidth="2" fill="none" opacity="0.35" />
-      <path d="M32 32 C42 32 42 48 32 48" stroke="#b55a3c" strokeWidth="4" fill="none" />
-      <rect x="4" y="22" width="30" height="38" rx="5" fill="#c8664a" />
-      <rect x="4" y="22" width="8" height="38" rx="4" fill="#fff" opacity="0.15" />
-      <rect x="4" y="22" width="30" height="5" rx="2" fill="#a24e35" />
+    <svg width="48" height="64" viewBox="0 0 48 64" className={shadow} aria-hidden>
+      <defs>
+        <linearGradient id={`${id}-cer`} x1="0" x2="1"><stop offset="0" stopColor="#e07d5d" /><stop offset="0.35" stopColor="#c45f42" /><stop offset="1" stopColor="#7a3220" /></linearGradient>
+        <linearGradient id={`${id}-steam`} x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#f2ede4" stopOpacity="0.55" /><stop offset="1" stopColor="#f2ede4" stopOpacity="0" /></linearGradient>
+        <radialGradient id={`${id}-coffee`} cx="0.4" cy="0.4"><stop offset="0" stopColor="#8a5a36" /><stop offset="1" stopColor="#3b2112" /></radialGradient>
+      </defs>
+      <path d="M15 20 C10 14 19 10 14 2" stroke={`url(#${id}-steam)`} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M23 21 C18 15 27 11 22 4" stroke={`url(#${id}-steam)`} strokeWidth="2" fill="none" strokeLinecap="round" />
+      {/* asa */}
+      <path d="M33 31 C44 30 44 49 33 48" stroke="#8f3f28" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M33 31 C42 30.5 42 48.5 33 48" stroke="#d9785a" strokeWidth="1.4" fill="none" opacity="0.6" />
+      {/* cuerpo */}
+      <path d="M4 24 L36 24 L34.5 58 Q34.3 61 31 61 L9 61 Q5.7 61 5.5 58 Z" fill={`url(#${id}-cer)`} />
+      <path d="M8 27 L11 27 L10.4 57 L8.6 57 Z" fill="#fff" opacity="0.22" />
+      <ellipse cx="20" cy="24" rx="16" ry="3.2" fill="#a84a30" />
+      <ellipse cx="20" cy="24.4" rx="13.6" ry="2.3" fill={`url(#${id}-coffee)`} />
+      <ellipse cx="20" cy="61" rx="14" ry="1.4" fill="#000" opacity="0.25" />
     </svg>
   );
 }
 
 function StackedBooks() {
+  const id = useSvgId();
+  const book = (y: number, x: number, w: number, h: number, c1: string, c2: string, k: string) => (
+    <g key={k}>
+      <linearGradient id={`${id}-${k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient>
+      <rect x={x} y={y} width={w} height={h} rx="1.6" fill={`url(#${id}-${k})`} />
+      {/* páginas */}
+      <rect x={x + w - 4} y={y + 1.2} width="3.4" height={h - 2.4} fill="#efe5cf" />
+      {[0.3, 0.55, 0.8].map((f) => <rect key={f} x={x + w - 4} y={y + 1.2 + (h - 2.4) * f} width="3.4" height="0.4" fill="#cdbf9f" />)}
+      {/* lomo con nervios dorados */}
+      <rect x={x + 3} y={y + 1.5} width="1.2" height={h - 3} fill="#d8b46a" opacity="0.85" />
+      <rect x={x + 7} y={y + 1.5} width="0.6" height={h - 3} fill="#d8b46a" opacity="0.6" />
+      <rect x={x + 10} y={y + h / 2 - 1} width={w * 0.38} height="2" rx="0.5" fill="#d8b46a" opacity="0.75" />
+    </g>
+  );
   return (
-    <svg width="58" height="44" viewBox="0 0 58 44" className={shadow} aria-hidden>
-      <rect x="2" y="30" width="54" height="13" rx="2" fill="#2f4a36" />
-      <rect x="52" y="31" width="3" height="11" fill="#efe6d2" />
-      <rect x="6" y="18" width="46" height="12" rx="2" fill="#7a2e22" />
-      <rect x="48" y="19" width="3" height="10" fill="#efe6d2" />
-      <rect x="4" y="7" width="48" height="11" rx="2" fill="#1f3a4d" />
-      <rect x="48" y="8" width="3" height="9" fill="#efe6d2" />
-      <rect x="10" y="11" width="22" height="2" fill="#d8b46a" opacity="0.8" />
-      <rect x="12" y="23" width="18" height="2" fill="#d8b46a" opacity="0.8" />
-      <circle cx="40" cy="4" r="3.5" fill="#d8b46a" />
+    <svg width="60" height="48" viewBox="0 0 60 48" className={shadow} aria-hidden>
+      {book(33, 2, 55, 13, "#3c5e45", "#1f3626", "a")}
+      {book(20, 6, 47, 13, "#8f3a2b", "#4e1a12", "b")}
+      {book(8, 3, 50, 12, "#2c5068", "#14283a", "c")}
+      {/* cinta de punto de libro que asoma */}
+      <path d="M30 8 L30 2 L32.4 3.6 L34.8 2 L34.8 8" fill="#b8312f" />
     </svg>
   );
 }
 
 function Cat() {
+  const id = useSvgId();
   return (
-    <svg width="40" height="70" viewBox="0 0 40 70" className={shadow} aria-hidden>
-      <path d="M30 66 C40 64 40 50 32 50" stroke="#e9e4da" strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M8 68 C4 50 8 34 14 30 L26 30 C32 34 34 50 30 68 Z" fill="#f1ece2" />
-      <circle cx="20" cy="22" r="11" fill="#f1ece2" />
-      <path d="M10 16 L11 4 L18 12 Z" fill="#f1ece2" />
-      <path d="M30 16 L29 4 L22 12 Z" fill="#f1ece2" />
-      <path d="M12 14 L12.5 7 L16.5 12 Z" fill="#e6b9a6" />
-      <path d="M28 14 L27.5 7 L23.5 12 Z" fill="#e6b9a6" />
-      <path d="M15 22 Q16.5 24 18 22" stroke="#3a3030" strokeWidth="1.2" fill="none" />
-      <path d="M22 22 Q23.5 24 25 22" stroke="#3a3030" strokeWidth="1.2" fill="none" />
-      <path d="M19 26 L21 26 L20 27.2 Z" fill="#d49a8a" />
-      <rect x="6" y="66" width="28" height="3" rx="1.5" fill="#d8d0c2" />
+    <svg width="42" height="72" viewBox="0 0 42 72" className={shadow} aria-hidden>
+      <defs>
+        <linearGradient id={`${id}-fur`} x1="0" x2="1"><stop offset="0" stopColor="#5d554e" /><stop offset="0.45" stopColor="#3b3530" /><stop offset="1" stopColor="#1c1917" /></linearGradient>
+        <radialGradient id={`${id}-eye`} cx="0.5" cy="0.5"><stop offset="0" stopColor="#f6e27a" /><stop offset="1" stopColor="#b88a1c" /></radialGradient>
+      </defs>
+      {/* cola que rodea las patas */}
+      <path d="M31 68 C42 66 42 50 33 47" stroke="#2a2522" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+      {/* cuerpo sentado de perfil a tres cuartos */}
+      <path d="M8 70 C3 56 6 40 13 33 L27 32 C34 38 36 55 32 70 Z" fill={`url(#${id}-fur)`} />
+      <path d="M14 70 C13 60 15 50 18 44 C20 52 21 61 21 70 Z" fill="#6a625a" opacity="0.5" />
+      {/* cabeza */}
+      <path d="M9 24 C9 14 31 14 31 24 C31 31 26 35 20 35 C14 35 9 31 9 24 Z" fill={`url(#${id}-fur)`} />
+      <path d="M10 18 L11 4.5 L18.5 13.5 Z" fill="#3b3530" />
+      <path d="M30 18 L29 4.5 L21.5 13.5 Z" fill="#2a2522" />
+      <path d="M12 15.5 L12.6 8.5 L16.4 13 Z" fill="#a27b70" opacity="0.8" />
+      <path d="M28 15.5 L27.4 8.5 L23.6 13 Z" fill="#8a6a60" opacity="0.8" />
+      {/* ojos */}
+      <ellipse cx="15.5" cy="23" rx="2.4" ry="2" fill={`url(#${id}-eye)`} />
+      <ellipse cx="24.5" cy="23" rx="2.4" ry="2" fill={`url(#${id}-eye)`} />
+      <ellipse cx="15.5" cy="23" rx="0.6" ry="1.7" fill="#111" />
+      <ellipse cx="24.5" cy="23" rx="0.6" ry="1.7" fill="#111" />
+      <circle cx="16.2" cy="22.2" r="0.45" fill="#fff" />
+      <circle cx="25.2" cy="22.2" r="0.45" fill="#fff" />
+      {/* hocico y bigotes */}
+      <path d="M19 27 L21 27 L20 28.3 Z" fill="#c78c80" />
+      <path d="M20 28.3 Q18.6 29.8 17.4 29 M20 28.3 Q21.4 29.8 22.6 29" stroke="#141110" strokeWidth="0.5" fill="none" />
+      <path d="M17 27.6 L9 26.4 M17 28.4 L9.5 29.4 M23 27.6 L31 26.4 M23 28.4 L30.5 29.4" stroke="#d9d2c8" strokeWidth="0.35" opacity="0.7" />
+      {/* patas */}
+      <path d="M13 70 L13 63 Q15.5 61 18 63 L18 70 M22 70 L22 63 Q24.5 61 27 63 L27 70" fill="#4a433d" />
     </svg>
   );
 }
 
 function Lantern() {
+  const id = useSvgId();
   return (
-    <svg width="40" height="84" viewBox="0 0 40 84" className={shadow} aria-hidden>
-      <defs><radialGradient id="lglow" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stopColor="#ffd88a" stopOpacity="0.9" /><stop offset="1" stopColor="#ffb648" stopOpacity="0.15" /></radialGradient></defs>
-      <path d="M14 10 C14 2 26 2 26 10" stroke="#2a2a2a" strokeWidth="2.5" fill="none" />
-      <path d="M8 14 L32 14 L28 22 L12 22 Z" fill="#2c2c2c" />
-      <rect x="10" y="22" width="20" height="46" fill="url(#lglow)" />
-      <rect x="10" y="22" width="20" height="46" fill="none" stroke="#2c2c2c" strokeWidth="2.5" />
-      <path d="M20 22 L20 68 M10 45 L30 45" stroke="#2c2c2c" strokeWidth="1.5" />
-      <rect x="6" y="68" width="28" height="7" rx="1" fill="#2c2c2c" />
-      <rect x="9" y="75" width="22" height="7" rx="1" fill="#1f1f1f" />
+    <svg width="42" height="86" viewBox="0 0 42 86" className={shadow} aria-hidden>
+      <defs>
+        <radialGradient id={`${id}-light`} cx="0.5" cy="0.62" r="0.6"><stop offset="0" stopColor="#fff1c2" stopOpacity="0.95" /><stop offset="0.5" stopColor="#ffc461" stopOpacity="0.6" /><stop offset="1" stopColor="#7a4a18" stopOpacity="0.35" /></radialGradient>
+        <radialGradient id={`${id}-halo`}><stop offset="0" stopColor="#ffd88a" stopOpacity="0.35" /><stop offset="1" stopColor="#ffd88a" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-iron`} x1="0" x2="1"><stop offset="0" stopColor="#5a524a" /><stop offset="0.4" stopColor="#2e2a26" /><stop offset="1" stopColor="#141210" /></linearGradient>
+        <linearGradient id={`${id}-flame`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff6d6" /><stop offset="0.5" stopColor="#ffc24d" /><stop offset="1" stopColor="#e0661f" /></linearGradient>
+      </defs>
+      <circle cx="21" cy="50" r="22" fill={`url(#${id}-halo)`} />
+      {/* asa */}
+      <path d="M14 12 C14 2 28 2 28 12" stroke={`url(#${id}-iron)`} strokeWidth="2.4" fill="none" />
+      {/* tejadillo */}
+      <path d="M21 9 L35 18 L7 18 Z" fill={`url(#${id}-iron)`} />
+      <rect x="9" y="18" width="24" height="4" fill="#24201c" />
+      {/* cristal con vela */}
+      <rect x="11" y="22" width="20" height="44" fill={`url(#${id}-light)`} />
+      <rect x="18.5" y="49" width="5" height="15" rx="0.8" fill="#f2e7d0" />
+      <path d="M21 49 C19 46 20.2 42.5 21 40.5 C21.8 42.5 23 46 21 49 Z" fill={`url(#${id}-flame)`} />
+      <rect x="12.5" y="24" width="2.2" height="40" fill="#fff" opacity="0.28" />
+      {/* marco */}
+      <rect x="11" y="22" width="20" height="44" fill="none" stroke={`url(#${id}-iron)`} strokeWidth="2.4" />
+      <path d="M21 22 L21 40 M11 44 L31 44" stroke="#24201c" strokeWidth="1.2" opacity="0.8" />
+      {/* base */}
+      <path d="M7 66 L35 66 L33 74 L9 74 Z" fill={`url(#${id}-iron)`} />
+      <rect x="10" y="74" width="22" height="9" rx="1" fill="#1a1714" />
+      <rect x="10" y="74" width="22" height="1.2" fill="#5a524a" opacity="0.6" />
     </svg>
   );
 }
@@ -93,44 +164,92 @@ function Lantern() {
 /* ——— De temporada ——— */
 
 function TulipVase() {
+  const id = useSvgId();
+  const tulip = (x: number, y: number, rot: number, c1: string, c2: string, k: string) => (
+    <g key={k} transform={`rotate(${rot} ${x} ${y + 8})`}>
+      <linearGradient id={`${id}-${k}`} x1="0" x2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient>
+      {/* copa cerrada con tres pétalos en punta */}
+      <path d={`M${x - 6} ${y + 3} C${x - 6.5} ${y + 12} ${x + 6.5} ${y + 12} ${x + 6} ${y + 3} L${x + 4.2} ${y - 2.5} L${x + 2} ${y + 1.5} L${x} ${y - 3.5} L${x - 2} ${y + 1.5} L${x - 4.2} ${y - 2.5} Z`} fill={`url(#${id}-${k})`} />
+      <path d={`M${x} ${y - 3.5} L${x - 2} ${y + 1.5} C${x - 2.6} ${y + 6} ${x - 1} ${y + 9.5} ${x} ${y + 10.4} C${x + 1} ${y + 9.5} ${x + 2.6} ${y + 6} ${x + 2} ${y + 1.5} Z`} fill="#fff" opacity="0.18" />
+    </g>
+  );
   return (
-    <svg width="46" height="104" viewBox="0 0 46 104" className={shadow} aria-hidden>
-      <path d="M23 70 C22 50 14 38 10 28" stroke="#4f8445" strokeWidth="2.5" fill="none" />
-      <path d="M23 70 L23 22" stroke="#4f8445" strokeWidth="2.5" />
-      <path d="M23 70 C25 52 32 40 36 32" stroke="#4f8445" strokeWidth="2.5" fill="none" />
-      <path d="M5 30 C4 20 8 16 10 22 C12 16 16 20 15 30 Q10 34 5 30 Z" fill="#e88fb0" />
-      <path d="M18 24 C17 12 21 8 23 15 C25 8 29 12 28 24 Q23 28 18 24 Z" fill="#f2c14e" />
-      <path d="M31 34 C30 24 34 20 36 26 C38 20 42 24 41 34 Q36 38 31 34 Z" fill="#e2675a" />
-      <path d="M12 68 L34 68 L37 102 L9 102 Z" fill="#9fc4d8" opacity="0.85" />
-      <path d="M14 70 L18 70 L17 100 L12 100 Z" fill="#fff" opacity="0.3" />
+    <svg width="48" height="106" viewBox="0 0 48 106" className={shadow} aria-hidden>
+      <defs>
+        <linearGradient id={`${id}-glass`} x1="0" x2="1"><stop offset="0" stopColor="#d9eef7" stopOpacity="0.55" /><stop offset="0.5" stopColor="#9fc4d8" stopOpacity="0.35" /><stop offset="1" stopColor="#5f8aa3" stopOpacity="0.55" /></linearGradient>
+        <linearGradient id={`${id}-stem`} x1="0" x2="1"><stop offset="0" stopColor="#6fa35f" /><stop offset="1" stopColor="#365f2e" /></linearGradient>
+      </defs>
+      {/* tallos y hojas */}
+      <path d="M24 72 C23 52 15 40 11 30" stroke="#4f8445" strokeWidth="2" fill="none" />
+      <path d="M24 72 L24 22" stroke="#4f8445" strokeWidth="2" />
+      <path d="M24 72 C26 54 33 42 37 34" stroke="#4f8445" strokeWidth="2" fill="none" />
+      <path d="M23 70 C14 62 12 50 15 42 C19 50 22 58 23 70 Z" fill={`url(#${id}-stem)`} />
+      <path d="M25 70 C34 62 36 52 33 44 C29 52 26 60 25 70 Z" fill={`url(#${id}-stem)`} />
+      {tulip(10, 22, -14, "#f6a9c4", "#c9567f", "t1")}
+      {tulip(24, 13, 0, "#fbd979", "#d99a1e", "t2")}
+      {tulip(37, 26, 14, "#f08a76", "#b33a2e", "t3")}
+      {/* jarrón de cristal con agua */}
+      <path d="M13 68 L35 68 L38 102 Q38 104 36 104 L12 104 Q10 104 10 102 Z" fill={`url(#${id}-glass)`} />
+      <path d="M12.3 80 L35.7 80 L37.8 102 Q37.8 103.6 36 103.6 L12 103.6 Q10.2 103.6 10.2 102 Z" fill="#8fc0d8" opacity="0.35" />
+      <path d="M15 70 L18 70 L16.6 101 L13 101 Z" fill="#fff" opacity="0.35" />
+      <ellipse cx="24" cy="68" rx="11" ry="1.6" fill="none" stroke="#e6f3fb" strokeWidth="0.8" opacity="0.7" />
     </svg>
   );
 }
 
 function SunflowerJar() {
+  const id = useSvgId();
   return (
-    <svg width="48" height="104" viewBox="0 0 48 104" className={shadow} aria-hidden>
-      <path d="M24 70 L24 32" stroke="#4f8445" strokeWidth="3" />
-      <path d="M24 56 C16 54 12 48 12 44 C18 44 22 48 24 54" fill="#5e9150" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <ellipse key={i} cx="24" cy="14" rx="4" ry="10" fill="#f2c14e" transform={`rotate(${i * 30} 24 24)`} />
+    <svg width="50" height="106" viewBox="0 0 50 106" className={shadow} aria-hidden>
+      <defs>
+        <linearGradient id={`${id}-petal`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ffe27a" /><stop offset="1" stopColor="#e0a21c" /></linearGradient>
+        <radialGradient id={`${id}-seed`} cx="0.45" cy="0.4"><stop offset="0" stopColor="#7a4a22" /><stop offset="1" stopColor="#2e1a0c" /></radialGradient>
+        <linearGradient id={`${id}-jar`} x1="0" x2="1"><stop offset="0" stopColor="#e8f1f6" stopOpacity="0.6" /><stop offset="0.5" stopColor="#c3d6e2" stopOpacity="0.35" /><stop offset="1" stopColor="#7d98aa" stopOpacity="0.6" /></linearGradient>
+      </defs>
+      <path d="M25 72 L25 34" stroke="#4f8445" strokeWidth="2.6" />
+      <path d="M25 58 C16 56 12 49 12 44 C19 45 23 50 25 56 Z" fill="#4f8445" />
+      <path d="M25 52 C33 50 37 44 37 40 C31 41 27 45 25 50 Z" fill="#3f7037" />
+      {/* pétalos en dos coronas */}
+      {Array.from({ length: 14 }, (_, i) => (
+        <ellipse key={`a${i}`} cx="25" cy="13" rx="3.6" ry="10" fill="#d9951a" transform={`rotate(${i * (360 / 14) + 12} 25 24)`} />
       ))}
-      <circle cx="24" cy="24" r="8" fill="#6b3f1d" />
-      <rect x="10" y="66" width="28" height="36" rx="5" fill="#d9e6ef" opacity="0.8" />
-      <rect x="8" y="64" width="32" height="6" rx="2" fill="#b98a4e" />
+      {Array.from({ length: 14 }, (_, i) => (
+        <ellipse key={`b${i}`} cx="25" cy="14" rx="3.4" ry="9.5" fill={`url(#${id}-petal)`} transform={`rotate(${i * (360 / 14)} 25 24)`} />
+      ))}
+      <circle cx="25" cy="24" r="8.5" fill={`url(#${id}-seed)`} />
+      {Array.from({ length: 10 }, (_, i) => <circle key={`s${i}`} cx={25 + 4.5 * Math.cos(i * 0.63)} cy={24 + 4.5 * Math.sin(i * 0.63)} r="0.6" fill="#a77a3c" opacity="0.7" />)}
+      {/* tarro de cristal con tapa de tela */}
+      <rect x="11" y="68" width="28" height="35" rx="5" fill={`url(#${id}-jar)`} />
+      <rect x="11.6" y="82" width="26.8" height="20.4" rx="4.4" fill="#9cc6db" opacity="0.3" />
+      <rect x="14" y="71" width="3" height="29" rx="1.5" fill="#fff" opacity="0.35" />
+      <path d="M9 64 L41 64 L40 70 L10 70 Z" fill="#b98a4e" />
+      <path d="M9 64 L41 64" stroke="#8a6232" strokeWidth="1" />
+      <path d="M10 70 L40 70" stroke="#e3c48e" strokeWidth="0.8" opacity="0.7" />
     </svg>
   );
 }
 
 function Pumpkin() {
+  const id = useSvgId();
   return (
-    <svg width="58" height="56" viewBox="0 0 58 56" className={shadow} aria-hidden>
-      <path d="M29 14 C29 8 32 4 36 3" stroke="#5a4020" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M33 10 C40 6 46 10 44 14 C40 12 36 12 33 10 Z" fill="#5e9150" />
-      <ellipse cx="17" cy="35" rx="14" ry="19" fill="#d9772b" />
-      <ellipse cx="41" cy="35" rx="14" ry="19" fill="#d9772b" />
-      <ellipse cx="29" cy="35" rx="13" ry="20" fill="#ea8a35" />
-      <path d="M29 16 L29 54" stroke="#c4651f" strokeWidth="1.5" opacity="0.6" />
+    <svg width="60" height="58" viewBox="0 0 60 58" className={shadow} aria-hidden>
+      <defs>
+        <radialGradient id={`${id}-p`} cx="0.38" cy="0.35" r="0.75"><stop offset="0" stopColor="#ffb562" /><stop offset="0.45" stopColor="#e07a24" /><stop offset="1" stopColor="#8a3f0c" /></radialGradient>
+        <linearGradient id={`${id}-stem`} x1="0" x2="1"><stop offset="0" stopColor="#7a5a2e" /><stop offset="1" stopColor="#3e2a12" /></linearGradient>
+      </defs>
+      {/* tallo y hoja */}
+      <path d="M28 16 C27.5 10 30 5 35 3 L36.5 5 C33 7 31.5 11 31.6 16 Z" fill={`url(#${id}-stem)`} />
+      <path d="M34 11 C40 5 49 8 47 14 C43 12 38 13 34 11 Z" fill="#4f7a3c" />
+      <path d="M34.5 11 C40 9 44 10 46.5 13" stroke="#2e4a22" strokeWidth="0.6" fill="none" />
+      {/* gajos */}
+      <ellipse cx="15" cy="36" rx="13" ry="18" fill={`url(#${id}-p)`} />
+      <ellipse cx="45" cy="36" rx="13" ry="18" fill={`url(#${id}-p)`} />
+      <ellipse cx="22.5" cy="36" rx="12" ry="19.5" fill={`url(#${id}-p)`} />
+      <ellipse cx="37.5" cy="36" rx="12" ry="19.5" fill={`url(#${id}-p)`} />
+      <ellipse cx="30" cy="36" rx="11" ry="20.5" fill={`url(#${id}-p)`} />
+      <path d="M30 16 C27 26 27 46 30 56 M30 16 C33 26 33 46 30 56" stroke="#9a4a10" strokeWidth="0.8" fill="none" opacity="0.5" />
+      <ellipse cx="24" cy="26" rx="3" ry="6" fill="#fff" opacity="0.18" />
+      <ellipse cx="30" cy="56" rx="22" ry="1.6" fill="#000" opacity="0.25" />
     </svg>
   );
 }

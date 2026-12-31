@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useId, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Holly, LightString, MiniTree, SnowCap, Snowfall, useChristmasDecor } from "@/components/ChristmasDecor";
 import { useBooksContext } from "@/components/BooksContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -101,18 +101,35 @@ function Bookend() {
 
 /** Plantita para el fondo del último estante (dibujo propio). */
 function Plant({ height }: { height: number }) {
+  const id = useId().replace(/:/g, "");
+  // Planta de interior en maceta de barro: hojas con nervio, luz por la izquierda.
+  const leaf = (x: number, y: number, rot: number, len: number, k: string, dark = false) => (
+    <g key={k} transform={`rotate(${rot} ${x} ${y})`}>
+      <path d={`M${x} ${y} C${x - len * 0.35} ${y - len * 0.35} ${x - len * 0.2} ${y - len * 0.9} ${x} ${y - len} C${x + len * 0.2} ${y - len * 0.9} ${x + len * 0.35} ${y - len * 0.35} ${x} ${y} Z`} fill={`url(#${id}-${dark ? "leafd" : "leaf"})`} />
+      <path d={`M${x} ${y} L${x} ${y - len * 0.92}`} stroke="#bfe3b0" strokeWidth="0.5" opacity="0.6" />
+    </g>
+  );
   return (
-    <svg width="46" height={Math.min(height, 120)} viewBox="0 0 46 120" className="pointer-events-none ml-auto shrink-0 drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]" aria-hidden>
-      <path d="M8 120 L38 120 L33 88 L13 88 Z" fill="#a5523a" />
-      <rect x="6" y="84" width="34" height="7" rx="2" fill="#b9634a" />
-      <path d="M23 86 C22 60 16 44 6 34" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
-      <path d="M23 86 C24 58 30 40 40 28" stroke="#3f6b3a" strokeWidth="2.5" fill="none" />
-      <path d="M23 86 L23 22" stroke="#3f6b3a" strokeWidth="2.5" />
-      <ellipse cx="9" cy="36" rx="9" ry="5" transform="rotate(-35 9 36)" fill="#5e9150" />
-      <ellipse cx="16" cy="56" rx="9" ry="4.5" transform="rotate(-20 16 56)" fill="#4f8445" />
-      <ellipse cx="37" cy="30" rx="9" ry="5" transform="rotate(35 37 30)" fill="#5e9150" />
-      <ellipse cx="31" cy="52" rx="9" ry="4.5" transform="rotate(25 31 52)" fill="#4f8445" />
-      <ellipse cx="23" cy="20" rx="5" ry="9" fill="#6aa05a" />
+    <svg width="48" height={Math.min(height, 120)} viewBox="0 0 48 120" className="pointer-events-none ml-auto shrink-0 drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]" aria-hidden>
+      <defs>
+        <linearGradient id={`${id}-leaf`} x1="0" x2="1"><stop offset="0" stopColor="#7cb86a" /><stop offset="1" stopColor="#3d7436" /></linearGradient>
+        <linearGradient id={`${id}-leafd`} x1="0" x2="1"><stop offset="0" stopColor="#5a9a4e" /><stop offset="1" stopColor="#24502a" /></linearGradient>
+        <linearGradient id={`${id}-pot`} x1="0" x2="1"><stop offset="0" stopColor="#d07a58" /><stop offset="0.4" stopColor="#b25a3c" /><stop offset="1" stopColor="#6e2f1c" /></linearGradient>
+      </defs>
+      {leaf(24, 88, -58, 30, "l1", true)}
+      {leaf(24, 88, 55, 30, "l2", true)}
+      {leaf(24, 88, -32, 40, "l3")}
+      {leaf(24, 88, 30, 40, "l4")}
+      {leaf(24, 88, -10, 52, "l5", true)}
+      {leaf(24, 88, 12, 48, "l6")}
+      {leaf(24, 88, -78, 22, "l7")}
+      {leaf(24, 88, 76, 22, "l8")}
+      {/* maceta de barro */}
+      <path d="M10 92 L38 92 L34.5 118 Q34.3 119.5 32.6 119.5 L15.4 119.5 Q13.7 119.5 13.5 118 Z" fill={`url(#${id}-pot)`} />
+      <rect x="7.5" y="86" width="33" height="7.5" rx="1.6" fill={`url(#${id}-pot)`} />
+      <rect x="7.5" y="86" width="33" height="1.2" rx="0.6" fill="#e8a084" opacity="0.6" />
+      <path d="M12 95 L14.5 117" stroke="#fff" strokeWidth="1.4" opacity="0.15" />
+      <ellipse cx="24" cy="86.6" rx="15" ry="1.6" fill="#3a2414" />
     </svg>
   );
 }
