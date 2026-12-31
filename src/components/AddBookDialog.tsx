@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useProfile } from "@/hooks/useProfile";
-import { TagInput } from "@/components/TagInput";
 import { BookSearch } from "@/components/BookSearch";
 import { CoverSearch } from "@/components/CoverSearch";
 import { RichNotesEditor } from "@/components/RichNotesEditor";
@@ -12,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, ChevronDown, Heart, Image as ImageIcon, Info, Plus, Search, Sparkles } from "lucide-react";
+import { AlertCircle, ChevronDown, Heart, Image as ImageIcon, Info, Plus, Search } from "lucide-react";
 import type { ReadingStatus, Book } from "@/hooks/useBooks";
 import type { WishItem } from "@/hooks/useWishlist";
 import { GENRES, FORMATS, SOURCES } from "@/lib/constants";
@@ -84,7 +83,6 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
   const [wishStatus, setWishStatus] = useState<WishStatus>("Buscar");
   const [wishPriority, setWishPriority] = useState(3);
   const [showCoverEditor, setShowCoverEditor] = useState(false);
-  const [showTags, setShowTags] = useState(false);
 
   // Al abrir, partir de tus preferencias (formato, género favorito y estado).
   useEffect(() => {
@@ -97,7 +95,7 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
     setGenre(genreOptions[0]); setFormat(defaultFormat); setSource(SOURCES[0]); setPrice("");
     setStatus(initialStatus); setTotalPages(""); setPagesRead("");
     setStartDate(localToday()); setEndDate(localToday()); setRating(0); setAspects({}); setReview("");
-    setTags([]); setWishStatus("Buscar"); setWishPriority(3); setShowCoverEditor(false); setShowTags(false);
+    setTags([]); setWishStatus("Buscar"); setWishPriority(3); setShowCoverEditor(false);
   };
 
   // ¿Ya lo tienes? Se compara por título (sin tildes ni mayúsculas).
@@ -350,17 +348,6 @@ export function AddBookDialog({ onAdd, onAddToWishlist, wishItems = [], onRemove
                 </FormSection>
               )}
 
-              <div>
-                <button type="button" onClick={() => setShowTags((value) => !value)} className="flex w-full items-center justify-between rounded-xl px-1 py-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground">
-                  <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> Etiquetas <span className="text-xs font-normal">opcional{tags.length > 0 ? ` · ${tags.length}` : ""}</span></span>
-                  <ChevronDown className={cn("h-4 w-4 transition-transform", showTags && "rotate-180")} />
-                </button>
-                {showTags && (
-                  <div className="mt-2 animate-fade-in rounded-2xl border border-border/35 bg-muted/[0.16] p-4">
-                    <TagInput tags={tags} onChange={setTags} placeholder="vacaciones, recomendado..." />
-                  </div>
-                )}
-              </div>
             </div>
           </div>
 

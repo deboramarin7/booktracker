@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { RichNotesEditor } from "@/components/RichNotesEditor";
 import { PrivateReviewToggle } from "@/components/PrivateReviewToggle";
-import { TagInput } from "@/components/TagInput";
 import { CoverSearch } from "@/components/CoverSearch";
 import { CoverHero, FormSection, StatusPicker } from "@/components/BookFormParts";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -54,7 +53,6 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
   const [aspects, setAspects] = useState<AspectRatings>(book.aspectRatings || {});
   const [notes, setNotes] = useState(book.notes);
   const [reviewPrivate, setReviewPrivate] = useState(book.reviewPrivate ?? false);
-  const [tags, setTags] = useState<string[]>(book.tags || []);
   const [showCoverSearch, setShowCoverSearch] = useState(false);
 
   // Si el libro tiene un género que no está en la lista, se mantiene como opción.
@@ -94,7 +92,6 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
       rating: status === "finished" ? normalizeRating(rating) : 0,
       aspectRatings: status === "finished" ? aspects : book.aspectRatings,
       notes,
-      tags,
       reviewPrivate,
     });
     onOpenChange(false);
@@ -222,16 +219,12 @@ export function EditBookDialog({ book, open, onOpenChange, onSave }: EditBookDia
                 </FormSection>
               )}
 
-              <FormSection title="Reseña y etiquetas">
+              <FormSection title="Tu reseña">
                 <div className="space-y-4">
                   <div className="space-y-1.5">
                     <Label className="text-sm">Tu reseña o notas</Label>
                     <RichNotesEditor value={notes} onChange={setNotes} maxLength={2000} placeholder="¿Qué te ha parecido esta historia?" />
                     {notes.trim() && <PrivateReviewToggle checked={reviewPrivate} onChange={setReviewPrivate} />}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Etiquetas</Label>
-                    <TagInput tags={tags} onChange={setTags} placeholder="vacaciones, recomendado..." />
                   </div>
                 </div>
               </FormSection>

@@ -256,7 +256,6 @@ function BookDetailDialog({ entry, readingNumber, bookRereads, sagaBooks, nav, o
             const { icon: Icon, text } = chip as { icon: typeof Bookmark; text: string };
             return <span key={text} className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-muted/30 px-2.5 py-1 text-xs font-medium"><Icon className="h-3.5 w-3.5 text-primary" />{text}</span>;
           })}
-          {book.tags?.map((tag) => <span key={`tag-${tag}`} className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs text-primary">#{tag}</span>)}
         </div>
 
         {/* Tu lectura en una línea */}

@@ -214,7 +214,7 @@ const sections: Section[] = [
       },
       {
         title: "Logros personales",
-        text: "Pulsa «Crear logro» para inventar el tuyo: libros de un género, de una autora o autor, de una saga, con una etiqueta, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con los libros que terminas ese año."
+        text: "Pulsa «Crear logro» para inventar el tuyo: libros de un género, de una autora o autor, de una saga, en un formato, de más de N páginas o libros en total. El progreso se calcula solo con los libros que terminas ese año."
       }
     ],
     tips: [
@@ -254,7 +254,7 @@ const sections: Section[] = [
       },
       {
         title: "Tus gustos y cómo lees",
-        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Tus etiquetas» ves las etiquetas que más pones a tus libros y la nota media que les das, y en «Lo que más valoras», la media de cada aspecto si valoras tus libros por aspectos. El gasto suma el precio de tus libros comprados en la fecha en que los terminaste o, si pusiste «Fecha de compra» en la ficha, en la fecha en que los compraste."
+        text: "Géneros, autores y sagas que más te han acompañado, cómo puntúas, en qué formato lees y tu ritmo mes a mes. En «Lo que más valoras» ves la media de cada aspecto si valoras tus libros por aspectos. El gasto suma el precio de tus libros comprados en la fecha en que los terminaste o, si pusiste «Fecha de compra» en la ficha, en la fecha en que los compraste."
       },
       {
         title: "El libro del año",

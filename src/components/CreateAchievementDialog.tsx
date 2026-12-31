@@ -9,7 +9,7 @@ import { describeRule, RULE_LABELS, type CustomRuleType, type NewCustomAchieveme
 
 const EMOJIS = ["🏅", "🏆", "⭐", "🔥", "📚", "💘", "🐉", "🧙‍♀️", "🗡️", "🌙", "☕", "🌸", "🎧", "🕵️‍♀️", "👑", "✨"];
 const VALUE_LABELS: Partial<Record<CustomRuleType, string>> = { genre: "Género", author: "Autora o autor", format: "Formato", tag: "Etiqueta", saga: "Saga" };
-const RULE_ORDER: CustomRuleType[] = ["genre", "author", "saga", "tag", "format", "pages_over", "books"];
+const RULE_ORDER: CustomRuleType[] = ["genre", "author", "saga", "format", "pages_over", "books"];
 
 const inputClass = "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50";
 const labelClass = "mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground";

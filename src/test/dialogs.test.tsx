@@ -111,8 +111,11 @@ describe("ventana de editar libro", () => {
   it("guardar sin cambiar nada conserva los datos", () => {
     const onSave = abrir();
     guardar();
-    const { id, addedAt, ...datos } = libro;
+    // Las etiquetas ya no se editan: no se envían y así se conservan las que hubiera.
+    const { id, addedAt, tags, ...datos } = libro;
     expect(onSave).toHaveBeenCalledWith(id, expect.objectContaining({ ...datos }));
+    expect(onSave.mock.calls[0][1]).not.toHaveProperty("tags");
+    expect(tags).toEqual([]);
     expect(addedAt).toBeTruthy();
   });
 
