@@ -249,7 +249,7 @@ export function ShareableStats({ year, books, month, daysRead, open, onOpenChang
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5" aria-label={monthly ? `Compartir el resumen de ${monthName}` : "Compartir el resumen del año"}>
           <Share2 className="h-4 w-4" />
           <span className="hidden sm:inline">Compartir</span>
         </Button>

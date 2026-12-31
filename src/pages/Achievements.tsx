@@ -81,7 +81,7 @@ function AchievementCard({ a }: { a: Achievement }) {
         >
           {a.unlocked || isInProgress ? a.icon : <Lock className="h-5 w-5" />}
           {a.unlocked && (
-            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card" style={{ color: a.color, boxShadow: `0 0 0 2px ${a.color}` }} aria-label="Conseguido">
+            <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-card" style={{ color: a.color, boxShadow: `0 0 0 2px ${a.color}` }} role="img" aria-label="Conseguido">
               <Check className="h-3 w-3" strokeWidth={3} />
             </span>
           )}
@@ -94,7 +94,7 @@ function AchievementCard({ a }: { a: Achievement }) {
           )}>
             {a.title}
           </p>
-          <p className={cn("mt-0.5 text-[11px]", a.unlocked ? "text-muted-foreground" : "text-muted-foreground/50")}>
+          <p className={cn("mt-0.5 text-[11px]", a.unlocked ? "text-foreground/75" : "text-muted-foreground")}>
             {a.description}
           </p>
 
@@ -109,7 +109,7 @@ function AchievementCard({ a }: { a: Achievement }) {
               />
             </div>
             <div className="flex min-h-[22px] items-center justify-between gap-2">
-              <p className={cn("text-[10px] tabular-nums", a.unlocked ? "text-muted-foreground" : "text-muted-foreground/50")}>
+              <p className={cn("text-[10px] tabular-nums", a.unlocked ? "text-foreground/75" : "text-muted-foreground")}>
                 {a.progress.current.toLocaleString("es-ES")} / {a.progress.target.toLocaleString("es-ES")}
               </p>
               {a.onDelete && (

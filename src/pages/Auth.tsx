@@ -195,7 +195,7 @@ export default function Auth() {
             </button>
           </form>
 
-          <p className="text-center text-white/40 text-xs mt-4">
+          <p className="text-center text-white/60 text-xs mt-4">
             {forgot ? (
               <button onClick={() => { setForgot(false); setError(null); setMessage(null); }} className="text-emerald-400 hover:text-emerald-300 transition-colors">
                 Volver a iniciar sesión

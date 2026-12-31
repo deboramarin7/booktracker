@@ -312,7 +312,7 @@ function BookOfYear({ year, books, monthBooksList, userId }: { year: number; boo
                 <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{month}</p>
                 {monthBooks.length > 0 ? (
                   <Select value={pickedBook ? pickedBook.id : "none"} onValueChange={(value) => selectMonth(index, value === "none" ? "" : value)}>
-                    <SelectTrigger className="mt-2 h-8 w-full border-0 bg-transparent px-0 text-xs font-medium shadow-none focus:ring-0">
+                    <SelectTrigger aria-label={`Tu libro favorito de ${month}`} className="mt-2 h-8 w-full border-0 bg-transparent px-0 text-xs font-medium shadow-none focus:ring-0">
                       <SelectValue placeholder="Elegir libro…" />
                     </SelectTrigger>
                     <SelectContent>

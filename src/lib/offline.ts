@@ -80,7 +80,10 @@ function readQueue(): Queued[] {
 }
 
 function writeQueue(q: Queued[]) {
-  try { q.length ? store()?.setItem(QUEUE_KEY, JSON.stringify(q)) : store()?.removeItem(QUEUE_KEY); } catch { /* sin espacio */ }
+  try {
+    if (q.length) store()?.setItem(QUEUE_KEY, JSON.stringify(q));
+    else store()?.removeItem(QUEUE_KEY);
+  } catch { /* sin espacio */ }
   emit();
 }
 

@@ -93,7 +93,7 @@ export function generateCustomTheme(accentHex: string, bgHex: string): ThemeDefi
       "--card-foreground": fgLightMode,
       "--border": hslToHex(bg.h, Math.max(bg.s - 20, 5), 88),
       "--muted": hslToHex(bg.h, Math.max(bg.s - 20, 5), 88),
-      "--muted-foreground": hslToHex(bg.h, Math.max(bg.s - 10, 10), 40),
+      "--muted-foreground": hslToHex(bg.h, Math.max(bg.s - 10, 10), 35), // contraste suficiente (WCAG AA) sobre las tarjetas
       "--accent": hslToHex(accent.h, Math.min(accent.s + 10, 100), 40),
       "--accent-foreground": "#FFFFFF",
       "--popover": hslToHex(bg.h, Math.max(bg.s - 15, 5), 95),
@@ -119,7 +119,7 @@ export function generateCustomTheme(accentHex: string, bgHex: string): ThemeDefi
       "--card-foreground": fgDark,
       "--border": hslToHex(bg.h, Math.max(bg.s - 5, 8), Math.min(bg.l + 10, 18)),
       "--muted": hslToHex(bg.h, Math.max(bg.s - 5, 8), Math.min(bg.l + 10, 18)),
-      "--muted-foreground": hslToHex(bg.h, Math.max(bg.s - 5, 10), 55),
+      "--muted-foreground": hslToHex(bg.h, Math.max(bg.s - 5, 10), 63), // contraste suficiente (WCAG AA) sobre las tarjetas
       "--accent": hslToHex(accent.h, Math.min(accent.s + 10, 100), 55),
       "--accent-foreground": hslToHex(bg.h, Math.max(bg.s - 10, 8), 6),
       "--popover": hslToHex(bg.h, Math.max(bg.s - 5, 8), Math.min(bg.l + 4, 12)),
