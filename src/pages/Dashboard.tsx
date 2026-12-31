@@ -414,9 +414,19 @@ export default function Dashboard() {
     return Array.from(yearSet).sort((a, b) => b - a);
   }, [books, rereads]);
 
-  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = useState(() => {
+    const m = new URLSearchParams(window.location.search).get("resumen")?.match(/^(\d{4})-\d{2}$/);
+    return m ? Number(m[1]) : new Date().getFullYear();
+  });
   // Mes: "all" = todo el año; si no, 0-11. Filtra el resumen, los gustos, cómo lees y los destacados.
-  const [selectedMonth, setSelectedMonth] = useState<"all" | number>("all");
+  // «?resumen=2026-11» (desde el aviso de principio de mes) abre directamente el resumen de ese mes.
+  const recapParam = new URLSearchParams(window.location.search).get("resumen");
+  const recapMatch = recapParam?.match(/^(\d{4})-(\d{2})$/);
+  const [selectedMonth, setSelectedMonth] = useState<"all" | number>(() => recapMatch ? Number(recapMatch[2]) - 1 : "all");
+  const [recapOpen, setRecapOpen] = useState(!!recapMatch);
+  useEffect(() => {
+    if (!recapOpen && recapParam) window.history.replaceState(null, "", window.location.pathname);
+  }, [recapOpen, recapParam]);
   const monthName = selectedMonth === "all" ? "" : new Date(2000, selectedMonth, 1).toLocaleDateString("es-ES", { month: "long" });
   const periodLabel = selectedMonth === "all" ? String(selectedYear) : `${monthName} de ${selectedYear}`;
   const inPeriod = (e: ReadingEvent) => selectedMonth === "all" || getReadingEventMonth(e) === selectedMonth;
@@ -637,7 +647,9 @@ export default function Dashboard() {
               Tu año lector
             </button>
           )}
-          {fullYearEvents.length > 0 && <ShareableStats year={selectedYear} books={fullYearEvents} />}
+          {selectedMonth === "all"
+            ? fullYearEvents.length > 0 && <ShareableStats year={selectedYear} books={fullYearEvents} />
+            : yearReadingEvents.length > 0 && <ShareableStats key={`${selectedYear}-${selectedMonth}`} year={selectedYear} month={selectedMonth} books={yearReadingEvents} daysRead={daysRead} open={recapOpen} onOpenChange={setRecapOpen} />}
         </>}
       />
 

@@ -27,6 +27,7 @@ import { useReadingGoals } from "@/hooks/useReadingGoals";
 import { useRereads, type Reread } from "@/hooks/useRereads";
 import { useActiveReread } from "@/hooks/useActiveReread";
 import { FinishRereadDialog } from "@/components/FinishRereadDialog";
+import { MonthRecapNudge } from "@/components/MonthRecapNudge";
 import { EditRereadDialog } from "@/components/EditRereadDialog";
 import { RatingInput, StarRating } from "@/components/RatingStars";
 import { AspectRatingsInput, AspectRatingsView } from "@/components/AspectRatings";
@@ -923,6 +924,7 @@ export default function LibraryPage() {
             })}
           </div>
         )}
+        {!loading && <MonthRecapNudge books={books} rereads={rereads} />}
         {selectedYear && !loading && (
           <div className="border-t border-border/40 pt-4">
             {editingGoal ? (

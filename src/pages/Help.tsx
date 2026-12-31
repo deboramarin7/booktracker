@@ -266,7 +266,7 @@ const sections: Section[] = [
       },
       {
         title: "Compartir",
-        text: "El botón de compartir crea una imagen con el resumen del año para que la publiques donde quieras."
+        text: "El botón de compartir crea una imagen en formato historia para que la publiques donde quieras. Con «Todo el año» es el resumen del año; si eliges un mes, es «Mi <mes> en libros»: las portadas de lo que leíste, páginas, días leyendo, tu favorito y tu género del mes. Los primeros días de cada mes, en tu perfil te avisamos de que ya está listo el del mes anterior."
       },
       {
         title: "Tu año lector",

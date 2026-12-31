@@ -105,6 +105,12 @@ async function shareOrDownloadImage(node: HTMLElement, filename: string) {
 interface ShareableStatsProps {
   year: number;
   books: Book[];
+  /** Si se indica (0–11), la tarjeta es el resumen de ese mes. */
+  month?: number;
+  /** Días que leíste en ese periodo (para el resumen del mes). */
+  daysRead?: number;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -136,7 +142,20 @@ function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function ShareableStats({ year, books }: ShareableStatsProps) {
+/** Columnas del mosaico según cuántas portadas haya: pocas portadas, más grandes. */
+function mosaicLayout(n: number, monthly: boolean): { columns: number; rows: number } {
+  if (!monthly) return { columns: MOSAIC_COLUMNS, rows: MOSAIC_ROWS };
+  if (n <= 2) return { columns: 2, rows: 1 };
+  if (n <= 3) return { columns: 3, rows: 1 };
+  if (n <= 6) return { columns: 3, rows: 2 };
+  if (n <= 8) return { columns: 4, rows: 2 };
+  if (n <= 15) return { columns: 5, rows: 3 };
+  return { columns: 6, rows: 3 };
+}
+
+export function ShareableStats({ year, books, month, daysRead, open, onOpenChange }: ShareableStatsProps) {
+  const monthly = month !== undefined;
+  const monthName = monthly ? MONTH_NAMES[month] : "";
   const cardRef = useRef<HTMLDivElement>(null);
   // Escala para que la tarjeta de 420 px quepa en pantallas más estrechas.
   const [scale, setScale] = useState(1);
@@ -167,18 +186,37 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
         return true;
       });
   }, [entries]);
-  const maxTiles = MOSAIC_COLUMNS * MOSAIC_ROWS;
+  const layout = mosaicLayout(mosaic.length, monthly);
+  const maxTiles = layout.columns * layout.rows;
   const overflow = mosaic.length > maxTiles ? mosaic.length - (maxTiles - 1) : 0;
   const tiles = overflow ? mosaic.slice(0, maxTiles - 1) : mosaic.slice(0, maxTiles);
 
   const facts = useMemo(() => {
     const list: { label: string; value: string; detail?: string }[] = [];
+    if (monthly) {
+      const rated = entries.filter((b) => b.rating > 0);
+      if (rated.length) {
+        const best = [...rated].sort((a, b) => b.rating - a.rating || entryDate(b).getTime() - entryDate(a).getTime())[0];
+        list.push({ label: "Favorito del mes", value: best.title, detail: `${formatRating(best.rating)} ★ · ${splitAuthors(best.author)[0] || best.author}` });
+      }
+      const genre = mostCommon(entries.map((b) => b.genre));
+      if (genre) list.push({ label: "Género del mes", value: genre.value, detail: `${genre.count} libro${genre.count !== 1 ? "s" : ""}` });
+      if (daysRead) {
+        const inMonth = new Date(year, month + 1, 0).getDate();
+        list.push({ label: "Días leyendo", value: `${daysRead} de ${inMonth}`, detail: totalPages ? `unas ${Math.round(totalPages / Math.max(1, daysRead))} págs. al día` : undefined });
+      }
+      if (rated.length) {
+        const avg = rated.reduce((sum, b) => sum + b.rating, 0) / rated.length;
+        list.push({ label: "Valoración media", value: `${avg.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★`, detail: `${rated.length} libro${rated.length !== 1 ? "s" : ""} valorado${rated.length !== 1 ? "s" : ""}` });
+      }
+      return list.slice(0, 4);
+    }
     const genre = mostCommon(entries.map((b) => b.genre));
     if (genre) list.push({ label: "Género favorito", value: genre.value, detail: `${genre.count} libro${genre.count !== 1 ? "s" : ""}` });
     const author = mostCommon(entries.flatMap((b) => splitAuthors(b.author)));
     if (author) list.push({ label: "Autor/a del año", value: author.value, detail: `${author.count} libro${author.count !== 1 ? "s" : ""}` });
-    const month = mostCommon(entries.map((b) => String(entryDate(b).getMonth())));
-    if (month) list.push({ label: "Mes más lector", value: capitalize(MONTH_NAMES[Number(month.value)]), detail: `${month.count} libro${month.count !== 1 ? "s" : ""}` });
+    const topMonth = mostCommon(entries.map((b) => String(entryDate(b).getMonth())));
+    if (topMonth) list.push({ label: "Mes más lector", value: capitalize(MONTH_NAMES[Number(topMonth.value)]), detail: `${topMonth.count} libro${topMonth.count !== 1 ? "s" : ""}` });
     const rated = entries.filter((b) => b.rating > 0);
     if (rated.length) {
       const avg = rated.reduce((s, b) => s + b.rating, 0) / rated.length;
@@ -186,13 +224,13 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
       list.push({ label: "Valoración media", value: `${avg.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★`, detail: `tu mejor nota: ${formatRating(best)} ★` });
     }
     return list;
-  }, [entries]);
+  }, [entries, monthly, month, year, daysRead, totalPages]);
 
   const handleDownload = useCallback(async () => {
     if (!cardRef.current) return;
     setIsGenerating(true);
     try {
-      await shareOrDownloadImage(cardRef.current, `mi-año-lector-${year}.png`);
+      await shareOrDownloadImage(cardRef.current, monthly ? `mi-${monthName}-lector-${year}.png` : `mi-año-lector-${year}.png`);
     } catch (err) {
       console.error("Error generating image", err);
       toast({
@@ -203,13 +241,13 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
     } finally {
       setIsGenerating(false);
     }
-  }, [year, toast]);
+  }, [year, toast, monthly, monthName]);
 
   const sans = "system-ui, -apple-system, 'Segoe UI', sans-serif";
   const accent = "#74eee0";
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Share2 className="h-4 w-4" />
@@ -218,7 +256,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display">Tu Año Lector {year}</DialogTitle>
+          <DialogTitle className="font-display">{monthly ? `Tu ${monthName} lector` : `Tu Año Lector ${year}`}</DialogTitle>
         </DialogHeader>
 
         {/* Contenedor de bloque: dentro del grid del diálogo la tarjeta 9:16 se solapaba con el botón. */}
@@ -251,12 +289,12 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
               <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "9px", fontWeight: 700, letterSpacing: "2.2px", textTransform: "uppercase" }}>
                 <BookOpen style={{ width: "13px", height: "13px", color: accent }} /> Book Tracker
               </span>
-              <span style={{ fontSize: "9px", fontWeight: 700, letterSpacing: "2px", padding: "3px 9px", borderRadius: "999px", border: `1px solid ${accent}`, color: accent }}>{year}</span>
+              <span style={{ fontSize: "9px", fontWeight: 700, letterSpacing: "2px", padding: "3px 9px", borderRadius: "999px", border: `1px solid ${accent}`, color: accent }}>{monthly ? `${monthName.slice(0, 3).toUpperCase()} ${year}` : year}</span>
             </div>
 
             {/* Título */}
             <div style={{ marginTop: "14px", textAlign: "center" }}>
-              <p style={{ fontSize: "38px", lineHeight: 1, letterSpacing: "-1.2px", margin: 0 }}>Mi año en libros</p>
+              <p style={{ fontSize: monthly && monthName.length > 7 ? "33px" : "38px", lineHeight: 1, letterSpacing: "-1.2px", margin: 0 }}>{monthly ? `Mi ${monthName} en libros` : "Mi año en libros"}</p>
               <p style={{ fontSize: "12.5px", lineHeight: 1.35, fontStyle: "italic", opacity: 0.85, margin: "9px auto 0", maxWidth: "300px" }}>
                 «Estar a solas con un buen libro es ser capaz de comprenderte más a ti mismo.»
               </p>
@@ -264,7 +302,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
             </div>
 
             {/* Mosaico de portadas */}
-            <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: `repeat(${MOSAIC_COLUMNS}, 1fr)`, gap: "4px" }}>
+            <div style={{ marginTop: "14px", display: "grid", gridTemplateColumns: `repeat(${layout.columns}, 1fr)`, gap: monthly ? "10px" : "4px", ...(monthly && layout.columns <= 3 ? { padding: `0 ${layout.columns === 2 ? 70 : 30}px` } : {}) }}>
               {tiles.map((book, i) => {
                 return book.coverUrl && !failedCovers.has(book.id) ? (
                   <CoverImg
@@ -278,7 +316,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
                     key={book.id}
                     style={{ width: "100%", aspectRatio: "2 / 3", borderRadius: "4px", background: SPINE_COLORS[i % SPINE_COLORS.length], display: "flex", alignItems: "center", justifyContent: "center", padding: "3px", boxShadow: "0 4px 10px rgba(0,0,0,0.45)" }}
                   >
-                    <span style={{ fontSize: "6.5px", lineHeight: 1.15, textAlign: "center", fontFamily: sans, fontWeight: 700, overflow: "hidden", maxHeight: "100%" }}>{book.title}</span>
+                    <span style={{ fontSize: monthly ? "11px" : "6.5px", lineHeight: 1.15, textAlign: "center", fontFamily: sans, fontWeight: 700, overflow: "hidden", maxHeight: "100%" }}>{book.title}</span>
                   </div>
                 );
               })}
