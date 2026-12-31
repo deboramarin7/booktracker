@@ -54,6 +54,23 @@ function CoverImg({ url, style, onFail }: { url: string; style: React.CSSPropert
 async function shareOrDownloadImage(node: HTMLElement, filename: string) {
   // La tarjeta está centrada con margen automático; al exportar hay que quitarlo,
   // porque la librería lo copia y desplaza la imagen (franja blanca y borde cortado).
+  // Cada portada se copia dentro de la propia tarjeta (como data URL). Así la librería no
+  // tiene que volver a pedirlas, que en Safari a veces repetía la misma portada en varios huecos.
+  await Promise.all([...node.querySelectorAll("img")].map(async (img) => {
+    if (!img.src || img.src.startsWith("data:")) return;
+    try {
+      const res = await fetch(img.src, { mode: "cors", cache: "force-cache" });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      img.src = dataUrl;
+    } catch { /* si no se puede, se queda la original */ }
+  }));
   // Antes de «fotografiar» la tarjeta, espera a que todas las portadas y el fondo estén cargados.
   await Promise.all([...node.querySelectorAll("img")].map((img) =>
     img.complete && img.naturalWidth ? img.decode().catch(() => undefined)
@@ -66,9 +83,10 @@ async function shareOrDownloadImage(node: HTMLElement, filename: string) {
     pixelRatio: isMobile ? 2 : 3,
     cacheBust: false,
     skipFonts: true,
-    width: node.offsetWidth,
-    height: node.offsetHeight,
-    style: { margin: "0" },
+    width: CARD_W,
+    height: CARD_H,
+    // La tarjeta se muestra encogida en pantallas estrechas; la imagen se saca siempre a tamaño real.
+    style: { margin: "0", transform: "none" },
   };
   let dataUrl = await toPng(node, options);
   if (isMobile) {
@@ -90,6 +108,9 @@ interface ShareableStatsProps {
 }
 
 const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** Tamaño real de la tarjeta (9:16). En el móvil se ve encogida, pero se exporta siempre así. */
+const CARD_W = 420;
+const CARD_H = Math.round((CARD_W * 16) / 9);
 const MOSAIC_COLUMNS = 8;
 const MOSAIC_ROWS = 4;
 const SPINE_COLORS = ["#7c3aed", "#0f766e", "#b91c1c", "#b45309", "#1d4ed8", "#be185d", "#15803d", "#c2410c", "#0e7490"];
@@ -117,6 +138,15 @@ function capitalize(text: string) {
 
 export function ShareableStats({ year, books }: ShareableStatsProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  // Escala para que la tarjeta de 420 px quepa en pantallas más estrechas.
+  const [scale, setScale] = useState(1);
+  const frameRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const update = () => setScale(Math.min(1, el.clientWidth / CARD_W));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+  }, []);
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [failedCovers, setFailedCovers] = useState<Set<string>>(new Set());
@@ -192,15 +222,21 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
         </DialogHeader>
 
         {/* Contenedor de bloque: dentro del grid del diálogo la tarjeta 9:16 se solapaba con el botón. */}
-        <div className="space-y-3">
-        {/* Tarjeta 9:16 para historias. */}
+        <div className="min-w-0 space-y-3">
+        {/* Tarjeta 9:16 para historias: siempre mide 420 px; en pantallas estrechas se encoge con una escala. */}
+        <div ref={frameRef} className="relative mx-auto w-full min-w-0 overflow-hidden rounded-2xl" style={{ maxWidth: `${CARD_W}px`, height: `${CARD_H * scale}px` }}>
         <div
           ref={cardRef}
-          className="rounded-2xl overflow-hidden relative mx-auto"
+          className="rounded-2xl overflow-hidden"
           style={{
-            aspectRatio: "9 / 16",
-            width: "100%",
-            maxWidth: "420px",
+            // Fuera del flujo: así sus 420 px no ensanchan la ventana en el móvil.
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: `${CARD_W}px`,
+            height: `${CARD_H}px`,
+            transform: scale < 1 ? `scale(${scale})` : undefined,
+            transformOrigin: "top left",
             backgroundImage: "linear-gradient(180deg, rgba(4, 8, 16, 0.55) 0%, rgba(4, 8, 16, 0.78) 45%, rgba(4, 8, 16, 0.92) 100%), url('/login.webp')",
             backgroundPosition: "center",
             backgroundSize: "cover",
@@ -285,6 +321,7 @@ export function ShareableStats({ year, books }: ShareableStatsProps) {
               <p style={{ fontFamily: sans, fontSize: "9px", letterSpacing: "1.6px", opacity: 0.75, margin: 0 }}>mybooktracker.net</p>
             </div>
           </div>
+        </div>
         </div>
 
         <Button onClick={handleDownload} disabled={isGenerating} className="w-full gap-2">
