@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useBooksContext } from "@/components/BooksContext";
 import { getBookYear } from "@/lib/dateUtils";
+import { useRereads } from "@/hooks/useRereads";
 
 /**
  * Felicitación especial el 24 y el 25 de diciembre y el 31 (Nochevieja).
@@ -15,6 +16,7 @@ const GREETINGS: Record<string, { emoji: string; title: (name: string) => string
 
 export function HolidayGreeting({ name }: { name: string }) {
   const { books } = useBooksContext();
+  const { rereads } = useRereads();
   const now = new Date();
   const key = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const greeting = GREETINGS[key];
@@ -36,9 +38,11 @@ export function HolidayGreeting({ name }: { name: string }) {
 
   if (!greeting || !open) return null;
 
-  const finished = books.filter((b) => b.status === "finished" && getBookYear(b) === now.getFullYear()).length;
+  // Igual que en el Dashboard: libros terminados este año + relecturas terminadas este año.
+  const yearRereads = rereads.filter((r) => r.finishedAt && Number(r.finishedAt.slice(0, 4)) === now.getFullYear()).length;
+  const finished = books.filter((b) => b.status === "finished" && getBookYear(b) === now.getFullYear()).length + yearRereads;
   const extra = key === "12-31" && finished > 0
-    ? `Este año has terminado ${finished} ${finished === 1 ? "libro" : "libros"}. 📚`
+    ? `Este año has terminado ${finished} ${finished === 1 ? "libro" : "libros"}${yearRereads ? ` (${yearRereads} ${yearRereads === 1 ? "relectura" : "relecturas"})` : ""}. 📚`
     : null;
   const palette = ["#ff4d4d", "#ffd23f", "#3ddc84", "#4dabff", "#ff8a3d", "#e86bff"];
 

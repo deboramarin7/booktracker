@@ -54,14 +54,27 @@ function CoverImg({ url, style, onFail }: { url: string; style: React.CSSPropert
 async function shareOrDownloadImage(node: HTMLElement, filename: string) {
   // La tarjeta está centrada con margen automático; al exportar hay que quitarlo,
   // porque la librería lo copia y desplaza la imagen (franja blanca y borde cortado).
-  const dataUrl = await toPng(node, {
-    pixelRatio: 3,
-    cacheBust: true,
+  // Antes de «fotografiar» la tarjeta, espera a que todas las portadas y el fondo estén cargados.
+  await Promise.all([...node.querySelectorAll("img")].map((img) =>
+    img.complete && img.naturalWidth ? img.decode().catch(() => undefined)
+      : new Promise<void>((resolve) => { img.addEventListener("load", () => resolve(), { once: true }); img.addEventListener("error", () => resolve(), { once: true }); setTimeout(resolve, 4000); })));
+  // En el móvil (sobre todo Safari en iPhone) la imagen gigante se queda sin memoria
+  // y la primera captura sale sin portadas ni fondo: se usa menos resolución y se
+  // repite la captura, quedándose con la última, que ya trae todas las imágenes.
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const options = {
+    pixelRatio: isMobile ? 2 : 3,
+    cacheBust: false,
     skipFonts: true,
     width: node.offsetWidth,
     height: node.offsetHeight,
     style: { margin: "0" },
-  });
+  };
+  let dataUrl = await toPng(node, options);
+  if (isMobile) {
+    dataUrl = await toPng(node, options);
+    dataUrl = await toPng(node, options);
+  }
   const link = document.createElement("a");
   link.download = filename;
   link.href = dataUrl;
