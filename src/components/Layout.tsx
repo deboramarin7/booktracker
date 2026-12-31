@@ -35,6 +35,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { showAdventInMenu } from "@/lib/advent";
 
 
@@ -186,6 +187,7 @@ export default function Layout() {
 
         {/* Main Content */}
         <div className="relative z-[1] lg:pl-64">
+          <OfflineBanner />
           <main className="px-4 py-6 md:px-8 md:py-8">
             {/* La barra lateral se queda mientras se descarga la página. */}
             <Suspense

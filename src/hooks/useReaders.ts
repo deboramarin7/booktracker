@@ -204,6 +204,7 @@ export function useReaderProfileSync() {
     db.from("reader_profiles")
       .update({ display_name: displayName, avatar_url: avatar, motto, updated_at: new Date().toISOString() })
       .eq("user_id", user.id)
+      .setHeader("x-bt-no-queue", "1") // sin conexión no hace falta guardarlo para luego: se repite en cada visita
       .then(() => undefined, () => undefined);
   }, [user, displayName, motto, avatarPath]);
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { localToday } from "@/lib/formUtils";
@@ -92,17 +93,8 @@ function dbToBook(db: DbBook): Book {
 }
 
 export function useBooks() {
-  const [userId, setUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUserId(session?.user?.id ?? null);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      setUserId(session?.user?.id ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  // La sesión viene de useAuth, que la mantiene también sin conexión.
+  const userId = useAuth().user?.id ?? null;
   const { toast } = useToast();
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,6 +129,13 @@ export function useBooks() {
   }, [toast, userId]);
 
   useEffect(() => { fetchBooks(); }, [fetchBooks]);
+
+  // Al enviarse los cambios hechos sin conexión, se recarga la lista con lo que hay en el servidor.
+  useEffect(() => {
+    const reload = () => { fetchBooks(); };
+    window.addEventListener("bt-synced", reload);
+    return () => window.removeEventListener("bt-synced", reload);
+  }, [fetchBooks]);
 
   // ─── SINCRONIZACIÓN EN TIEMPO REAL ───
   // Escucha cambios en la tabla "books" para el usuario actual.

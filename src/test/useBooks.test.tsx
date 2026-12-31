@@ -5,6 +5,9 @@ import { USER_ID } from "./fakeSupabase";
 
 const fake = await vi.hoisted(async () => (await import("./fakeSupabase")).createFakeSupabase());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: fake.client }));
+// La sesión llega de useAuth (también sin conexión).
+const auth = vi.hoisted(() => ({ user: { id: "" } }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => auth }));
 
 const HOY = "2026-06-15";
 const nuevo: Omit<Book, "id" | "addedAt"> = {
@@ -22,6 +25,7 @@ async function abrir() {
 }
 
 beforeEach(() => {
+  auth.user.id = USER_ID;
   fake.reset();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${HOY}T12:00:00Z`) });
 });

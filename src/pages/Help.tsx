@@ -82,6 +82,10 @@ const sections: Section[] = [
       {
         title: "Descargar tus datos",
         text: "En Ajustes → Cuenta, «Descargar mis datos» te baja un Excel con todo: libros, Wish List, relecturas, objetivos, días de lectura y tu perfil."
+      },
+      {
+        title: "Sin conexión",
+        text: "Si te quedas sin internet (en el metro, en un avión…), la web se sigue abriendo con tus libros tal y como los viste la última vez. Puedes apuntar páginas, terminar libros o valorarlos: arriba verás un aviso con los cambios pendientes, y se guardan solos en cuanto vuelve la conexión. Lo que necesita internet (buscar libros nuevos, subir fotos, entrar con tu cuenta) tendrá que esperar."
       }
     ],
     tips: [

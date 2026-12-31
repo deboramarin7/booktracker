@@ -1,6 +1,17 @@
 import React, { useState, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
+import { clearOfflineData } from "@/lib/offline";
+
+/** Sin conexión, Supabase no puede renovar la sesión y la da por vacía, pero la deja guardada.
+ *  En ese caso se usa la guardada para seguir viendo tus datos; al volver internet se renueva sola. */
+function storedSession(): Session | null {
+  try {
+    const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+    const s = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
+    return s?.user && s?.refresh_token ? (s as Session) : null;
+  } catch { return null; }
+}
 
 interface AuthContextType {
   user: User | null;
@@ -28,16 +39,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const apply = (session: Session | null, signedOut = false) => {
+      const s = session ?? (signedOut ? null : storedSession());
+      setSession(s);
+      setUser((prev) => (sameUser(prev, s?.user ?? null) ? prev : s?.user ?? null));
+      setLoading(false);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) { apply(null); return; }
       setSession(session);
       setUser((prev) => (sameUser(prev, session?.user ?? null) ? prev : session?.user ?? null));
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser((prev) => (sameUser(prev, session?.user ?? null) ? prev : session?.user ?? null));
-      setLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") clearOfflineData();
+      apply(session, event === "SIGNED_OUT");
     });
 
     return () => subscription.unsubscribe();
@@ -45,6 +63,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    clearOfflineData();
+    // Por si no había conexión y Supabase no pudo avisar: se borra la sesión guardada igualmente.
+    try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token$/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* nada */ }
+    setSession(null); setUser(null);
   };
 
   return (
