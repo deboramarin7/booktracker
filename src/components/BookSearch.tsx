@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
-import { Search, Loader as Loader2 } from "lucide-react";
+import { Search, Loader as Loader2, ScanBarcode } from "lucide-react";
+import { BarcodeScanner, canScan } from "@/components/BarcodeScanner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,21 +61,34 @@ export function BookSearch({ onSelect }: BookSearchProps) {
   const [loading, setLoading]   = useState(false);
   const [searched, setSearched] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState<string | null>(null);
 
-  const search = async (q: string) => {
-    if (!q.trim()) { setResults([]); setSearched(false); return; }
+  const search = async (q: string): Promise<BookSearchResult[]> => {
+    if (!q.trim()) { setResults([]); setSearched(false); return []; }
     setLoading(true);
     setSearched(true);
     setResults([]);
     try {
       const books = await searchBooks(q.trim());
       setResults(books);
+      return books;
     } finally {
       setLoading(false);
     }
   };
 
+  // Código leído con la cámara: se busca por ISBN y, si sale un único libro, se elige solo.
+  const handleScanned = async (isbn: string) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setQuery(isbn);
+    setScanned(isbn);
+    const books = await search(isbn);
+    if (books.length === 1) { onSelect(books[0]); setResults([]); setQuery(""); setSearched(false); setScanned(null); }
+  };
+
   const handleChange = (value: string) => {
+    setScanned(null);
     setQuery(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (value.trim().length < 2) { setResults([]); setSearched(false); return; }
@@ -97,6 +111,11 @@ export function BookSearch({ onSelect }: BookSearchProps) {
             }
           }}
         />
+        {canScan() && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setScanning(true)} className="h-10 w-10 shrink-0 px-0" title="Escanear código de barras" aria-label="Escanear código de barras">
+            <ScanBarcode className="h-4 w-4" />
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -141,8 +160,12 @@ export function BookSearch({ onSelect }: BookSearchProps) {
       )}
 
       {searched && results.length === 0 && !loading && (
-        <p className="text-xs text-muted-foreground text-center py-2">No se encontraron resultados</p>
+        <p className="text-xs text-muted-foreground text-center py-2">
+          {scanned ? `No hemos encontrado el ISBN ${scanned}. Prueba a buscarlo por título.` : "No se encontraron resultados"}
+        </p>
       )}
+
+      <BarcodeScanner open={scanning} onOpenChange={setScanning} onDetected={handleScanned} />
     </div>
   );
 }

@@ -37,7 +37,7 @@ const sections: Section[] = [
     steps: [
       {
         title: "Añadir un libro",
-        text: "Pulsa «Añadir libro». Busca por título, autor o ISBN: la búsqueda mira en Open Library y en Google Books y rellena sola el título, el autor, la portada, las páginas y la saga. Si no aparece, rellénalo a mano. Si ya lo tienes en la biblioteca o en la Wish List, te avisa."
+        text: "Pulsa «Añadir libro». Busca por título, autor o ISBN: la búsqueda mira en Open Library y en Google Books y rellena sola el título, el autor, la portada, las páginas y la saga. Con el botón del código de barras, junto al buscador, puedes apuntar la cámara del móvil a la contraportada: lee el ISBN y, si encuentra un solo libro, lo rellena directamente (la primera vez el navegador te pedirá permiso para usar la cámara). Si no aparece, rellénalo a mano. Si ya lo tienes en la biblioteca o en la Wish List, te avisa."
       },
       {
         title: "Elige cómo lo añades",
