@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Season } from "@/components/SeasonalBackground";
 
 /**
@@ -135,17 +136,40 @@ function Pumpkin() {
 }
 
 function SnowGlobe() {
+  // Bola de cristal con reflejos, un abeto nevado dentro y base de madera torneada con aro dorado.
+  const id = useId().replace(/:/g, "");
+  const flakes: [number, number, number][] = [[13, 15, 0.9], [33, 12, 0.7], [37, 24, 0.8], [11, 27, 0.6], [20, 9, 0.6], [29, 19, 0.5], [16, 21, 0.7], [39, 17, 0.5], [24, 14, 0.4]];
   return (
-    <svg width="48" height="62" viewBox="0 0 48 62" className={shadow} aria-hidden>
-      <circle cx="24" cy="26" r="21" fill="#cfe6f2" opacity="0.35" />
-      <circle cx="24" cy="26" r="21" fill="none" stroke="#e9f4fa" strokeWidth="1.5" opacity="0.8" />
-      <path d="M24 12 L33 32 L15 32 Z" fill="#2f6b45" />
-      <path d="M24 8 L30 22 L18 22 Z" fill="#3b7f52" />
-      <rect x="22" y="32" width="4" height="5" fill="#6b4a2e" />
-      <ellipse cx="24" cy="40" rx="17" ry="4" fill="#ffffff" opacity="0.9" />
-      {[[12, 16], [34, 14], [30, 30], [16, 34], [20, 20]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#fff" />)}
-      <path d="M7 44 L41 44 L37 60 L11 60 Z" fill="#7a2e22" />
-      <rect x="7" y="44" width="34" height="4" fill="#d8b46a" />
+    <svg width="48" height="66" viewBox="0 0 48 66" className={shadow} aria-hidden>
+      <defs>
+        <radialGradient id={`${id}-glass`} cx="0.5" cy="0.45" r="0.55">
+          <stop offset="0" stopColor="#1c2f45" stopOpacity="0.55" /><stop offset="0.75" stopColor="#3a5b7a" stopOpacity="0.45" /><stop offset="1" stopColor="#c9e4f5" stopOpacity="0.55" />
+        </radialGradient>
+        <linearGradient id={`${id}-fir`} x1="0" x2="1"><stop offset="0" stopColor="#4c8a5c" /><stop offset="0.5" stopColor="#2a5e3c" /><stop offset="1" stopColor="#143826" /></linearGradient>
+        <linearGradient id={`${id}-snow`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#c9d8e4" /></linearGradient>
+        <linearGradient id={`${id}-wood`} x1="0" x2="1"><stop offset="0" stopColor="#7a4a26" /><stop offset="0.35" stopColor="#5a321a" /><stop offset="1" stopColor="#2a160a" /></linearGradient>
+        <linearGradient id={`${id}-brass`} x1="0" x2="1"><stop offset="0" stopColor="#8a6418" /><stop offset="0.3" stopColor="#f2d27a" /><stop offset="0.6" stopColor="#c79a35" /><stop offset="1" stopColor="#6e4a10" /></linearGradient>
+        <clipPath id={`${id}-clip`}><circle cx="24" cy="25" r="20" /></clipPath>
+      </defs>
+      <circle cx="24" cy="25" r="20" fill={`url(#${id}-glass)`} />
+      <g clipPath={`url(#${id}-clip)`}>
+        {/* abeto nevado */}
+        <rect x="22.8" y="35" width="2.4" height="4" fill="#3d2412" />
+        <path d="M24 9 Q27 15 31 22 L28.5 21.5 L33 29 L29.5 28.5 L35 36 L13 36 L18.5 28.5 L15 29 L19.5 21.5 L17 22 Q21 15 24 9 Z" fill={`url(#${id}-fir)`} />
+        <path d="M17.6 22 Q21 20.8 24 22.2 Q27 20.8 30.4 22 M15.4 29 Q19.5 27.6 24 29.2 Q28.5 27.6 32.6 29 M13.4 36 Q18.5 34.4 24 36.2 Q29.5 34.4 34.6 36" stroke="#f4f8fb" strokeWidth="1.1" fill="none" strokeLinecap="round" opacity="0.9" />
+        {/* suelo nevado */}
+        <path d="M2 38 Q14 33 24 36 Q34 33 46 38 L46 46 L2 46 Z" fill={`url(#${id}-snow)`} />
+        {flakes.map(([x, y, o]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="0.85" fill="#fff" opacity={o} />)}
+      </g>
+      {/* reflejos del cristal */}
+      <path d="M10.5 15 A16 16 0 0 1 21 7.2" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" opacity="0.55" />
+      <path d="M36.5 33 A16 16 0 0 1 31 39.5" stroke="#ffffff" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.25" />
+      <circle cx="24" cy="25" r="20" fill="none" stroke="#e6f3fb" strokeWidth="0.8" opacity="0.55" />
+      {/* base de madera con aro dorado */}
+      <path d="M9 43.5 L39 43.5 L41.5 58 Q24 61 6.5 58 Z" fill={`url(#${id}-wood)`} />
+      <path d="M12 47.5 L36 47.5" stroke="#000" strokeWidth="0.6" opacity="0.25" />
+      <rect x="8" y="41.5" width="32" height="3.2" rx="1.4" fill={`url(#${id}-brass)`} />
+      <path d="M5.5 58 Q24 61.5 42.5 58 L43 62 Q24 66 5 62 Z" fill="#24130a" />
     </svg>
   );
 }

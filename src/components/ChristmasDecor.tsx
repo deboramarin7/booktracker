@@ -1,3 +1,4 @@
+import { useId } from "react";
 /**
  * Decoración navideña de la estantería (dibujos propios).
  * Solo se muestra en temporada: del 1 de diciembre al 6 de enero.
@@ -95,18 +96,66 @@ export function Holly({ flip = false }: { flip?: boolean }) {
 /** Arbolito de Navidad para el hueco del último estante. */
 export function MiniTree({ height }: { height: number }) {
   const h = Math.min(height, 120);
+  const id = useId().replace(/:/g, "");
+  // Abeto «de verdad»: ramas en capas con puntas caídas, luz por la izquierda,
+  // luces cálidas, bolas con brillo y una maceta de cestería.
+  const bulbs: [number, number][] = [[24, 38], [38, 46], [21, 55], [34, 62], [45, 70], [17, 76], [28, 82], [41, 84], [30, 27]];
+  const balls: [number, number, string][] = [[27, 48, "red"], [42, 58, "gold"], [19, 66, "silver"], [36, 76, "red"], [25, 72, "gold"], [47, 82, "silver"], [33, 36, "gold"]];
   return (
-    <svg width={h * 0.62} height={h} viewBox="0 0 62 100" className="pointer-events-none ml-auto shrink-0 drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)]" aria-hidden="true">
-      <rect x="26" y="86" width="10" height="10" fill="#6b4226" />
-      <path d="M12 98 L50 98 L46 88 L16 88 Z" fill="#a83232" />
-      <path d="M31 10 L54 52 L41 50 L58 80 L4 80 L21 50 L8 52 Z" fill="#2c6e3f" />
-      <path d="M31 10 L45 36 L36 35 L31 22 Z" fill="#3a8a50" opacity="0.6" />
-      <path d="M14 66 Q31 74 50 60" stroke="#e8c15a" strokeWidth="1.5" fill="none" />
-      <path d="M18 44 Q31 50 44 40" stroke="#e8c15a" strokeWidth="1.5" fill="none" />
-      {[[20, 70, "#ff4d4d"], [40, 66, "#4dabff"], [30, 56, "#ffd23f"], [24, 46, "#e86bff"], [38, 44, "#3ddc84"], [31, 32, "#ff8a3d"], [48, 74, "#ffd23f"], [12, 76, "#4dabff"]].map(([x, y, c], i) => (
-        <circle key={i} className="xmas-bulb" cx={x as number} cy={y as number} r="2.6" fill={c as string} style={{ animationDelay: `${i * 0.37}s` }} />
+    <svg width={h * 0.62} height={h} viewBox="0 0 62 100" className="pointer-events-none ml-auto shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-fir`} x1="0" x2="1" y1="0" y2="0.3">
+          <stop offset="0" stopColor="#4c8a5c" /><stop offset="0.45" stopColor="#2a5e3c" /><stop offset="1" stopColor="#123222" />
+        </linearGradient>
+        <radialGradient id={`${id}-red`} cx="0.35" cy="0.3" r="0.75"><stop offset="0" stopColor="#ff8a8a" /><stop offset="0.35" stopColor="#c0262c" /><stop offset="1" stopColor="#5a0d12" /></radialGradient>
+        <radialGradient id={`${id}-gold`} cx="0.35" cy="0.3" r="0.75"><stop offset="0" stopColor="#fff3c4" /><stop offset="0.35" stopColor="#d9a93a" /><stop offset="1" stopColor="#6e4a10" /></radialGradient>
+        <radialGradient id={`${id}-silver`} cx="0.35" cy="0.3" r="0.75"><stop offset="0" stopColor="#ffffff" /><stop offset="0.4" stopColor="#b9c3cc" /><stop offset="1" stopColor="#4a545e" /></radialGradient>
+        <radialGradient id={`${id}-glow`}><stop offset="0" stopColor="#fff2c8" stopOpacity="0.95" /><stop offset="0.35" stopColor="#ffd27a" stopOpacity="0.45" /><stop offset="1" stopColor="#ffb648" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-star`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#fff4c2" /><stop offset="0.5" stopColor="#e3b341" /><stop offset="1" stopColor="#8a5f12" /></linearGradient>
+        <pattern id={`${id}-needles`} width="3.2" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+          <path d="M0 2.6 L1.5 0.6 M1.6 2.9 L3.1 0.9" stroke="#7fbf8c" strokeWidth="0.3" opacity="0.22" />
+          <path d="M0.8 2.9 L0.2 1.2 M2.4 2.6 L1.9 0.9" stroke="#0b2416" strokeWidth="0.3" opacity="0.22" />
+        </pattern>
+        <linearGradient id={`${id}-pot`} x1="0" x2="1"><stop offset="0" stopColor="#a87a4a" /><stop offset="0.5" stopColor="#8a5f36" /><stop offset="1" stopColor="#4f3219" /></linearGradient>
+      </defs>
+      {/* tronco */}
+      <rect x="28.5" y="84" width="5" height="7" fill="#4a2e18" />
+      <path d="M31 8 Q35.05 17.9 40 29 L40.0 29.4 L35.5 32.2 L31.0 29.4 L26.5 32.2 L22.0 29.4 Q26.95 17.9 31 8 Z" fill={`url(#${id}-fir)`} />
+      <path d="M31 8 Q35.05 17.9 40 29 L40.0 29.4 L35.5 32.2 L31.0 29.4 L26.5 32.2 L22.0 29.4 Q26.95 17.9 31 8 Z" fill={`url(#${id}-needles)`} />
+      <path d="M31 12 Q34.15 20.1 38 29 L38.0 29.4 L34.5 32.2 L31.0 29.4 L27.5 32.2 L24.0 29.4 Q27.85 20.1 31 12 Z" fill="#0f2a1b" opacity="0.28" />
+      <path d="M31 20 Q37.3 30.8 45 43 L45.0 43.4 L38.0 46.2 L31.0 43.4 L24.0 46.2 L17.0 43.4 Q24.7 30.8 31 20 Z" fill={`url(#${id}-fir)`} />
+      <path d="M31 20 Q37.3 30.8 45 43 L45.0 43.4 L38.0 46.2 L31.0 43.4 L24.0 46.2 L17.0 43.4 Q24.7 30.8 31 20 Z" fill={`url(#${id}-needles)`} />
+      <path d="M31 24 Q36.4 33.0 43 43 L43.0 43.4 L37.0 46.2 L31.0 43.4 L25.0 46.2 L19.0 43.4 Q25.6 33.0 31 24 Z" fill="#0f2a1b" opacity="0.28" />
+      <path d="M31 32 Q39.55 43.7 50 57 L50.0 60.2 L42.4 57.4 L34.8 60.2 L27.2 57.4 L19.6 60.2 L12.0 57.4 Q22.45 43.7 31 32 Z" fill={`url(#${id}-fir)`} />
+      <path d="M31 32 Q39.55 43.7 50 57 L50.0 60.2 L42.4 57.4 L34.8 60.2 L27.2 57.4 L19.6 60.2 L12.0 57.4 Q22.45 43.7 31 32 Z" fill={`url(#${id}-needles)`} />
+      <path d="M31 36 Q38.65 45.9 48 57 L48.0 60.2 L41.2 57.4 L34.4 60.2 L27.6 57.4 L20.8 60.2 L14.0 57.4 Q23.35 45.9 31 36 Z" fill="#0f2a1b" opacity="0.28" />
+      <path d="M31 44 Q41.8 56.6 55 71 L55.0 74.2 L48.1 71.4 L41.3 74.2 L34.4 71.4 L27.6 74.2 L20.7 71.4 L13.9 74.2 L7.0 71.4 Q20.2 56.6 31 44 Z" fill={`url(#${id}-fir)`} />
+      <path d="M31 44 Q41.8 56.6 55 71 L55.0 74.2 L48.1 71.4 L41.3 74.2 L34.4 71.4 L27.6 74.2 L20.7 71.4 L13.9 74.2 L7.0 71.4 Q20.2 56.6 31 44 Z" fill={`url(#${id}-needles)`} />
+      <path d="M31 48 Q40.9 58.8 53 71 L53.0 71.4 L45.7 74.2 L38.3 71.4 L31.0 74.2 L23.7 71.4 L16.3 74.2 L9.0 71.4 Q21.1 58.8 31 48 Z" fill="#0f2a1b" opacity="0.28" />
+      <path d="M31 56 Q44.05 69.5 60 85 L60.0 88.2 L53.6 85.4 L47.1 88.2 L40.7 85.4 L34.2 88.2 L27.8 85.4 L21.3 88.2 L14.9 85.4 L8.4 88.2 L2.0 85.4 Q17.95 69.5 31 56 Z" fill={`url(#${id}-fir)`} />
+      <path d="M31 56 Q44.05 69.5 60 85 L60.0 88.2 L53.6 85.4 L47.1 88.2 L40.7 85.4 L34.2 88.2 L27.8 85.4 L21.3 88.2 L14.9 85.4 L8.4 88.2 L2.0 85.4 Q17.95 69.5 31 56 Z" fill={`url(#${id}-needles)`} />
+      <path d="M31 60 Q43.15 71.7 58 85 L58.0 85.4 L51.2 88.2 L44.5 85.4 L37.8 88.2 L31.0 85.4 L24.2 88.2 L17.5 85.4 L10.8 88.2 L4.0 85.4 Q18.85 71.7 31 60 Z" fill="#0f2a1b" opacity="0.28" />
+      {/* luces cálidas */}
+      {bulbs.map(([x, y], i) => (
+        <g key={`b${i}`} className="xmas-bulb" style={{ animationDelay: `${i * 0.41}s` }}>
+          <circle cx={x} cy={y} r="4.2" fill={`url(#${id}-glow)`} />
+          <circle cx={x} cy={y} r="0.9" fill="#fff8e0" />
+        </g>
       ))}
-      <path d="M31 2 L33.2 7.4 L39 7.6 L34.4 11 L36 16.6 L31 13.4 L26 16.6 L27.6 11 L23 7.6 L28.8 7.4 Z" fill="#ffd23f" />
+      {/* bolas */}
+      {balls.map(([x, y, c], i) => (
+        <g key={`o${i}`}>
+          <rect x={x - 0.7} y={y - 3.4} width="1.4" height="1.2" fill="#c9b26a" />
+          <circle cx={x} cy={y} r="2.5" fill={`url(#${id}-${c})`} />
+        </g>
+      ))}
+      {/* estrella */}
+      <circle cx="31" cy="7" r="6" fill={`url(#${id}-glow)`} />
+      <path d="M31 1.2 L32.7 5.4 L37.2 5.6 L33.7 8.4 L34.9 12.8 L31 10.3 L27.1 12.8 L28.3 8.4 L24.8 5.6 L29.3 5.4 Z" fill={`url(#${id}-star)`} stroke="#7a5310" strokeWidth="0.4" />
+      {/* maceta de cestería */}
+      <path d="M19 89 L43 89 L40.5 99 L21.5 99 Z" fill={`url(#${id}-pot)`} />
+      {[91.5, 94, 96.5].map((y) => <path key={y} d={`M${19.6 + (y - 89) * 0.25} ${y} L${42.4 - (y - 89) * 0.25} ${y}`} stroke="#3e2712" strokeWidth="0.5" opacity="0.6" />)}
+      <rect x="18" y="88" width="26" height="2.4" rx="1" fill="#b98c58" />
     </svg>
   );
 }
